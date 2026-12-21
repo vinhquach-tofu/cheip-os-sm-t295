@@ -1,0 +1,7 @@
+// The rectangle (window coordinates) of the text field that owns the
+// on-screen keyboard. The Rust touch hook reads it to tell a tap on the field
+// from a tap on the empty space above the keyboard (which dismisses it).
+export global KbField {
+    callback rect(length, length, length, length);
+    callback clear();
+}

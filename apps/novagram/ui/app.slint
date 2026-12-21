@@ -5,6 +5,8 @@ import { Ph } from "phosphor.slint";
 import { Theme } from "../../../shell/ui/theme.slint";
 import { Icons } from "../../../shell/ui/icons.slint";
 import { CheipLoader } from "../../../shell/ui/components.slint";
+import { Kbd } from "../../../shell/ui/keyboard.slint";
+import { KbField } from "../../../shell/ui/kb-field.slint";
 
 component Ic inherits Path {
     in property <string> d;
@@ -219,6 +221,8 @@ export global Nova {
     callback close();
     callback older();
     callback send(string);
+    // the keyboard's Enter key in send mode: send the draft (same as the send button)
+    callback submit();
     callback copy(string);
     callback logout();
     callback attach();
@@ -314,6 +318,9 @@ component Input inherits Rectangle {
         single-line: true; input-type: root.secret ? InputType.text : root.kind;
         selection-background-color: Ink.amber.with-alpha(0.4);
         accepted => { root.accepted(self.text); }
+        changed has-focus => {
+            if (self.has-focus) { KbField.rect(self.absolute-position.x, self.absolute-position.y, self.width, self.height); }
+        }
     }
     if root.secret: Rectangle {
         x: 16px; width: parent.width - 32px; height: parent.height; clip: true;
@@ -864,6 +871,14 @@ component Chat inherits Rectangle {
                     text <=> Nova.draft;
                     color: Ink.cream; font-family: Ink.body; font-size: 16px; wrap: word-wrap; single-line: false;
                     selection-background-color: Ink.amber.with-alpha(0.4);
+                    changed has-focus => {
+                        if (self.has-focus) {
+                            KbField.rect(self.absolute-position.x, self.absolute-position.y, self.width, self.height);
+                            Kbd.enter-mode = "send";
+                        } else if (Kbd.enter-mode == "send") {
+                            Kbd.enter-mode = "done";
+                        }
+                    }
                 }
             }
             // recording: the red dot, the time, where to slide

@@ -482,6 +482,8 @@ pub fn key_bytes(key: &str, ctrl: bool) -> Vec<u8> {
         "\u{f703}" => b"\x1b[C".to_vec(),
         "\u{f729}" => b"\x1b[H".to_vec(),
         "\u{f72b}" => b"\x1b[F".to_vec(),
+        "\u{f72c}" => b"\x1b[5~".to_vec(),
+        "\u{f72d}" => b"\x1b[6~".to_vec(),
         "\u{7f}" => b"\x1b[3~".to_vec(),
         k if ctrl && k.chars().count() == 1 => {
             let c = k.chars().next().unwrap_or(' ').to_ascii_lowercase();

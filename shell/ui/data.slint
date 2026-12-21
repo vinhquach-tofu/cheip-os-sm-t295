@@ -414,6 +414,12 @@ export global Shell {
     in-out property <bool> landscape: false;
     // on-screen keyboard is currently visible (used to pause auto-rotate while typing)
     in-out property <bool> kb-open: false;
+    // tap above the keyboard, outside the field being typed in: dismiss it.
+    // kb-blur is a tick incremented by the touch hook (Rust); kb-field says a
+    // Slint field owns the keyboard; kb-top is where the keyboard starts
+    in-out property <int> kb-blur: 0;
+    in property <bool> kb-field: false;
+    in property <length> kb-top: 0px;
     // MB just freed by closing apps, shown on the RAM bar (0: none)
     in-out property <int> mem-freed: 0;
     // Modifica della home: riordino, dock, info app
@@ -678,6 +684,8 @@ export global Msg {
     in property <int> share-gen: 0;
     in property <[ThreadRow]> threads;
     in property <string> open-number: "";
+    // ticked when the keyboard's send key is pressed in a messaging app
+    in-out property <int> submit-tick: 0;
     in property <string> open-name: "";
     in property <[Bubble]> messages;
     in-out property <string> status: "";
@@ -1311,8 +1319,13 @@ export global StoreG {
     callback open-detail(string);
     // updates: installed apps with a newer version, their own page
     in property <[StoreItem]> updates;
-    // Linux apps (Alpine, curated)
+    // Linux apps (Alpine, curated and the ones installed on the tablet)
     in property <[StoreItem]> linux;
+    // second sources: F-Droid picks (Android) and Alpine extras (Linux)
+    in property <[StoreItem]> fdroid;
+    in-out property <int> android-source: 0;
+    in property <[StoreItem]> linux-extra;
+    in-out property <int> linux-source: 0;
     in-out property <bool> updates-open: false;
     callback update-all();
     in-out property <int> tab: 0;

@@ -29,12 +29,13 @@ import { SetupScreen } from "setup.slint";
 import { Icon, Icons, StatusBar, Shapes, PillButton, CheipLoader, AppGear } from "components.slint";
 import { BootSplash } from "splash.slint";
 import { Keyboard, Kbd } from "keyboard.slint";
+import { KbField } from "kb-field.slint";
 import { PickSheet } from "picker.slint";
 import { ShareSheet } from "share.slint";
 import { SimPinScreen } from "sim.slint";
 
 export { ShareG, SimG, Pick, PickEntry, StoreG, StoreItem, WlLayer, DetoxG, DetoxItem, WebG, WebTab, Games, TileCell, TowerBlock, Weather, WxHour, WxDay, WxPlace, Audio, Music, Radio, MediaRow, AppOpts, OptRow, MailG, MailRow, MailBox, MailAtt, GadgetsG, WifiScanRow, LanHostRow } from "data.slint";
-export { Setup, Calc, Kbd, Theme, Icons, Style, Clock, Sys, Shell, Cal, Notes, Cam, Remote, Phone, Msg, Web, Files, Settings, ScreenId, AppEntry, NotifItem, ToggleItem, RecentItem, DayCell, EventItem, NoteItem, CallRow, ContactRow, ThreadRow, Bubble, WebBlock, TabRow, FileRow, WifiRow, CatRow, AlarmRow, CityRow, LapRow, SRow, Swatch }
+export { Setup, Calc, Kbd, KbField, Theme, Icons, Style, Clock, Sys, Shell, Cal, Notes, Cam, Remote, Phone, Msg, Web, Files, Settings, ScreenId, AppEntry, NotifItem, ToggleItem, RecentItem, DayCell, EventItem, NoteItem, CallRow, ContactRow, ThreadRow, Bubble, WebBlock, TabRow, FileRow, WifiRow, CatRow, AlarmRow, CityRow, LapRow, SRow, Swatch }
 
 // System log: what the phone is doing (cores, clock, charger, USB, network, input)
 component LogApp inherits Rectangle {
@@ -140,8 +141,24 @@ export component AppWindow inherits Window {
     property <bool> dragging: Shell.close-drag > 0px;
     // On-screen keyboard: open while a text field has focus, apps shrink above it
     property <bool> kb-open: TextInputInterface.text-input-focused || (Shell.wl-app && Shell.wl-kb && Shell.app-open) || (Shell.app-open && Shell.app-id == "code" && CodeG.typing);
-    changed kb-open => { Shell.kb-open = root.kb-open; }
     property <length> kb-h: root.kb-open ? kb.height : 0px;
+    // Tap above the keyboard outside the field being typed in dismisses it:
+    // Rust's touch hook reads these (which field owns the keyboard, where the
+    // keyboard starts) and bumps Shell.kb-blur to ask for the blur
+    property <bool> kb-field-now: TextInputInterface.text-input-focused || (Shell.app-open && Shell.app-id == "code" && CodeG.typing);
+    property <length> kb-top-now: root.kb-open ? root.height - root.kb-h : root.height;
+    property <int> kb-blur-now: Shell.kb-blur;
+    changed kb-field-now => { Shell.kb-field = root.kb-field-now; }
+    changed kb-top-now => { Shell.kb-top = root.kb-top-now; }
+    changed kb-blur-now => {
+        kb-sink.focus();
+        Shell.wl-kb = false;
+        Kbd.enter-mode = "done";
+    }
+    changed kb-open => {
+        Shell.kb-open = root.kb-open;
+        if (!root.kb-open) { Kbd.enter-mode = "done"; KbField.clear(); }
+    }
     // Landscape on a phone: the three buttons move to a rail on the right
     // (as Android does), the apps get the width minus the rail. A tablet on
     // its side keeps them at the bottom, grouped in the middle
@@ -791,6 +808,7 @@ export component AppWindow inherits Window {
                     x: 18px; width: parent.width - 76px; height: parent.height; vertical-alignment: center; single-line: true;
                     color: Theme.on-surface; font-family: Theme.body; font-size: 16px;
                     accepted => { if (self.text != "") { Shell.notif-reply(Shell.quick-reply.id, self.text); Shell.quick-reply-open = false; } }
+                    changed has-focus => { if (self.has-focus) { KbField.rect(self.absolute-position.x, self.absolute-position.y, self.width, self.height); } }
                 }
                 if qi.text == "": Text { x: 18px; height: parent.height; vertical-alignment: center; text: @tr("Write an answer"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: 16px; }
                 Rectangle {
@@ -973,6 +991,11 @@ export component AppWindow inherits Window {
         // the check key closes it for outside apps too (GTK keeps its field
         // focused and never says so)
         done => { kb-sink.focus(); Shell.wl-kb = false; }
+        enter => {
+            // messaging apps: send what is typed, the keyboard stays open
+            if (Shell.app-id == "messages") { Msg.submit-tick += 1; }
+            else if (Shell.app-id == "novagram") { Nova.submit(); }
+        }
         compact: root.width > root.height && root.height < 500px;
         width: root.width;
         y: root.kb-open ? root.height - self.height : root.height;
@@ -1188,6 +1211,7 @@ export component AppWindow inherits Window {
                     color: Theme.on-surface; font-family: Theme.body; font-size: 14px;
                     single-line: false; wrap: word-wrap;
                     edited => { Shell.mini-note-changed(self.text); }
+                    changed has-focus => { if (self.has-focus) { KbField.rect(self.absolute-position.x, self.absolute-position.y, self.width, self.height); } }
                 }
             }
             HorizontalLayout {

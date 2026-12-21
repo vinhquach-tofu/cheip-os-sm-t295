@@ -743,7 +743,7 @@ pub fn open(ui: &AppWindow, app: &str, android: bool) {
         crate::ctl_browser::wake();
     }
     // a Linux app from the Store: its desktop file says how to start it
-    let linux = if app.starts_with("linux.") { crate::linux_apps::command(app) } else { None };
+    let linux = if app.starts_with("linux.") { crate::linux_apps::launch(app) } else { None };
     let prog = if android && android_ready() { Some("waydroid") } else if linux.is_some() { Some("") } else { program(app) };
     let Some(prog) = prog else {
         // a system app: the outside app (if one was shown) goes to the background
@@ -817,8 +817,8 @@ pub fn open(ui: &AppWindow, app: &str, android: bool) {
                 return;
             }
             match &linux {
-                Some(argv) => spawn_app(app, &argv[0], &argv[1..], &socket),
-                None => spawn_app(app, prog, &[], &socket),
+                Some((argv, cwd)) if !argv.is_empty() => spawn_app(app, &argv[0], &argv[1..], &socket, cwd.as_deref()),
+                _ => spawn_app(app, prog, &[], &socket, None),
             }
         }
     }
@@ -1189,7 +1189,7 @@ fn denied_devices(cam: bool, mic: bool) -> Vec<String> {
     out
 }
 
-fn spawn_app(app: &str, prog: &str, args: &[String], socket: &str) {
+fn spawn_app(app: &str, prog: &str, args: &[String], socket: &str, cwd: Option<&std::path::Path>) {
     let boxed = if app.starts_with("linux.") {
         // camera and microphone only for the apps allowed in their Store page
         sandbox_args("").map(|mut a| {
@@ -1219,6 +1219,12 @@ fn spawn_app(app: &str, prog: &str, args: &[String], socket: &str) {
         None => std::process::Command::new(prog),
     };
     c.args(args);
+    // some desktop entries want a working directory of their own (Path=)
+    if let Some(d) = cwd {
+        if d.is_dir() {
+            c.current_dir(d);
+        }
+    }
     if app == "linux.chromium" {
         c.args(["--ozone-platform=wayland", "--enable-features=UseOzonePlatform", "--no-sandbox", "--disable-dev-shm-usage", "--touch-events=enabled", "--enable-pinch"]);
     }
@@ -1939,6 +1945,62 @@ thread_local! {
     // fingers down on the app, one bit per slot
     static FINGERS: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
     static THREE_FINGER: std::cell::RefCell<crate::gestures::ThreeFingerSwipe> = const { std::cell::RefCell::new(crate::gestures::ThreeFingerSwipe::new()) };
+    // a single short tap (not moved, no second finger): (slot, x, y, started, still a tap)
+    static TAP: std::cell::Cell<Option<(i32, f32, f32, u64, bool)>> = const { std::cell::Cell::new(None) };
+    static TAP_FINGERS: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
+/// Follows one finger to tell a plain tap from a scroll, a hold or a pinch.
+/// Returns the tap's starting point when it ends on the last lifted finger.
+fn tap_track(kind: i32, slot: i32, x: f32, y: f32) -> Option<(f32, f32)> {
+    let bit = 1u32 << slot;
+    match kind {
+        0 => {
+            let was = TAP_FINGERS.with(|f| f.get());
+            TAP_FINGERS.with(|f| f.set(was | bit));
+            if was != 0 {
+                // a second finger: this is a gesture, not a tap
+                TAP.with(|t| {
+                    if let Some((s, x0, y0, t0, _)) = t.get() {
+                        t.set(Some((s, x0, y0, t0, false)));
+                    }
+                });
+            } else {
+                TAP.with(|t| t.set(Some((slot, x, y, crate::keys::mono_ms(), true))));
+            }
+            None
+        }
+        1 => {
+            TAP.with(|t| {
+                if let Some((s, x0, y0, t0, alive)) = t.get() {
+                    if s == slot && alive {
+                        let (dx, dy) = (x - x0, y - y0);
+                        if dx * dx + dy * dy > 14.0 * 14.0 {
+                            t.set(Some((s, x0, y0, t0, false)));
+                        }
+                    }
+                }
+            });
+            None
+        }
+        _ => {
+            let left = TAP_FINGERS.with(|f| f.get()) & !bit;
+            TAP_FINGERS.with(|f| f.set(left));
+            let mut out = None;
+            TAP.with(|t| {
+                if let Some((s, x0, y0, t0, alive)) = t.get() {
+                    if s == slot {
+                        t.set(None);
+                        let (dx, dy) = (x - x0, y - y0);
+                        if alive && left == 0 && crate::keys::mono_ms().saturating_sub(t0) < 500 && dx * dx + dy * dy <= 14.0 * 14.0 {
+                            out = Some((x0, y0));
+                        }
+                    }
+                }
+            });
+            out
+        }
+    }
 }
 
 /// Enabled by Settings > Gestures (default on)
@@ -1954,8 +2016,12 @@ fn touch_hook(kind: i32, slot: i32, x: f32, y: f32) {
     if crate::keys::TOUCH_LOCKED.load(Ordering::Relaxed) {
         HOOK_OWNS.with(|h| h.set(false));
         FINGERS.with(|f| f.set(0));
+        TAP_FINGERS.with(|f| f.set(0));
+        TAP.with(|t| t.set(None));
         return;
     }
+    // a plain tap above the keyboard, outside the field: dismiss the keyboard
+    let tap = tap_track(kind, slot, x, y);
     // 3-finger swipe-down screenshot gesture (works over any app when unlocked & screen on)
     if THREE_FINGER_SHOT_ON.load(Ordering::Relaxed)
         && !crate::keys::SCREEN_IS_OFF.load(Ordering::Relaxed)
@@ -1969,6 +2035,11 @@ fn touch_hook(kind: i32, slot: i32, x: f32, y: f32) {
                 }
             });
         }
+    }
+    if let Some((tx0, ty0)) = tap {
+        let _ = slint::invoke_from_event_loop(move || {
+            crate::controller::kb_tap_outside(tx0, ty0);
+        });
     }
     let bit = 1u32 << slot;
     if kind == 0 && FINGERS.with(|f| f.get()) == 0 {

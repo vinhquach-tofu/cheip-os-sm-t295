@@ -50,6 +50,8 @@ struct St {
     hits: Vec<Pos>,
     term: Option<Term>,
     term_size: (usize, usize),
+    /// rows scrolled back into the history (0: the live screen)
+    term_scroll: usize,
     answer: String,
     ai_mode: i32,
     started: bool,
@@ -496,6 +498,18 @@ fn edit(ui: &Win, k: &str) {
         "↓" => {
             key(ui, "\u{f701}", false, false);
         }
+        "Home" => {
+            key(ui, "\u{f729}", false, false);
+        }
+        "End" => {
+            key(ui, "\u{f72b}", false, false);
+        }
+        "PgUp" => {
+            key(ui, "\u{f72c}", false, false);
+        }
+        "PgDn" => {
+            key(ui, "\u{f72d}", false, false);
+        }
         "⤺" => {
             key(ui, "z", true, false);
         }
@@ -545,13 +559,9 @@ fn close_doc(ui: &Win, s: &mut St, i: usize) {
 
 // ---------------- the terminal ----------------
 
-fn push_term(ui: &Win, s: &St) {
-    let Some(t) = s.term.as_ref() else { return };
-    let Ok(mut sc) = t.screen.lock() else { return };
-    sc.dirty = false;
+fn term_rows(lines: &[&Vec<term::Cell>]) -> Vec<TermRow> {
     let col = |c: u32| slint::Color::from_argb_encoded(c);
-    let rows: Vec<TermRow> = sc
-        .grid
+    lines
         .iter()
         .map(|r| {
             let mut spans: Vec<TermSpan> = Vec::new();
@@ -573,12 +583,30 @@ fn push_term(ui: &Win, s: &St) {
             }
             TermRow { spans: ModelRc::new(VecModel::from(spans)) }
         })
-        .collect();
+        .collect()
+}
+
+fn push_term(ui: &Win, s: &St) {
+    let Some(t) = s.term.as_ref() else { return };
+    let Ok(mut sc) = t.screen.lock() else { return };
+    sc.dirty = false;
+    // scrolled back: the window is the history above the live screen
+    let back = s.term_scroll.min(sc.scroll.len());
+    let rows: Vec<TermRow> = if back == 0 {
+        term_rows(&sc.grid.iter().collect::<Vec<_>>())
+    } else {
+        let mut all: Vec<&Vec<term::Cell>> = sc.scroll.iter().collect();
+        all.extend(sc.grid.iter());
+        let end = sc.scroll.len() - back + sc.rows;
+        let start = end.saturating_sub(sc.rows);
+        term_rows(&all[start.min(all.len())..end.min(all.len())])
+    };
     let g = ui.global::<CodeG>();
     g.set_term(ModelRc::new(VecModel::from(rows)));
     g.set_term_cx(sc.cx as i32);
     g.set_term_cy(sc.cy as i32);
-    g.set_term_cursor(sc.cursor_on);
+    g.set_term_scrolled(back > 0);
+    g.set_term_cursor(back == 0 && sc.cursor_on);
 }
 
 fn term_start(ui: &Win, s: &mut St, cols: usize, rows: usize) {
@@ -586,6 +614,7 @@ fn term_start(ui: &Win, s: &mut St, cols: usize, rows: usize) {
     match Term::start(&dir, cols, rows, || TERM_NEW.store(true, std::sync::atomic::Ordering::Relaxed)) {
         Ok(t) => {
             s.term = Some(t);
+            s.term_scroll = 0;
             // the screen is drawn at most 30 times a second, only when it changed
             let w = ui.as_weak();
             TERM_TICK.with(|tm| {
@@ -598,7 +627,10 @@ fn term_start(ui: &Win, s: &mut St, cols: usize, rows: usize) {
                     let mut s = sw.borrow_mut();
                     if s.term.as_ref().is_some_and(|t| !t.alive()) {
                         s.term = None;
-                        ui.global::<CodeG>().set_term(ModelRc::default());
+                        s.term_scroll = 0;
+                        let g = ui.global::<CodeG>();
+                        g.set_term(ModelRc::default());
+                        g.set_term_scrolled(false);
                         return;
                     }
                     push_term(&ui, &s);
@@ -1081,16 +1113,42 @@ pub fn wire(ui: &Win) {
             let (c, r) = s.term_size;
             term_start(&ui, &mut s, c.max(40), r.max(12));
         }
+        // typing goes back to the live screen
+        let back = s.term_scroll > 0;
+        s.term_scroll = 0;
         if let Some(t) = s.term.as_mut() {
             t.write(&term::key_bytes(&k, ctrl));
+        }
+        if back {
+            push_term(&ui, &s);
+        }
+    });
+    let w = ui.as_weak();
+    g.on_term_scroll(move |d| {
+        let Some(ui) = w.upgrade() else { return };
+        let sw = st();
+        let mut s = sw.borrow_mut();
+        let Some(t) = s.term.as_ref() else { return };
+        let len = t.screen.lock().map(|sc| sc.scroll.len()).unwrap_or(0);
+        let want = (s.term_scroll as i64 + d as i64).clamp(0, len as i64) as usize;
+        if want != s.term_scroll {
+            s.term_scroll = want;
+            push_term(&ui, &s);
         }
     });
     let w = ui.as_weak();
     g.on_term_paste(move || {
-        let _ = w.upgrade();
+        let Some(ui) = w.upgrade() else { return };
         if let Some(t) = HOST.get().and_then(|h| (h.paste)()) {
-            if let Some(term) = st().borrow_mut().term.as_mut() {
+            let sw = st();
+            let mut s = sw.borrow_mut();
+            let back = s.term_scroll > 0;
+            s.term_scroll = 0;
+            if let Some(term) = s.term.as_mut() {
                 term.write(t.as_bytes());
+            }
+            if back {
+                push_term(&ui, &s);
             }
         }
     });
@@ -1101,6 +1159,7 @@ pub fn stop() {
     let sw = st();
     let mut s = sw.borrow_mut();
     s.term = None;
+    s.term_scroll = 0;
     TERM_TICK.with(|t| t.stop());
 }
 
@@ -1228,5 +1287,6 @@ fn show_screen(ui: &Win, screen: &std::sync::Arc<std::sync::Mutex<term::Screen>>
     g.set_term(ModelRc::new(VecModel::from(rows)));
     g.set_term_cx(sc.cx as i32);
     g.set_term_cy(sc.cy as i32);
+    g.set_term_scrolled(false);
     g.set_term_cursor(true);
 }

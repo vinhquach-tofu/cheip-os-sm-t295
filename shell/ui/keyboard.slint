@@ -14,6 +14,11 @@ export struct KbdLangItem {
 
 export global Kbd {
     callback key(string);
+    // Enter in send mode (messaging apps): send the message, keep the keyboard open
+    callback enter();
+    // What the Enter key does: "done" closes the keyboard, "newline" types a new line,
+    // "send" sends (Shift+Enter types a new line)
+    in-out property <string> enter-mode: "done";
     // Edit actions on the focused field: "a" select all, "x" cut, "c" copy, "v" paste
     callback edit(string);
     // Every tap: haptic tick (Rust, if enabled in Settings)
@@ -80,6 +85,8 @@ component KeyCap inherits Rectangle {
     in property <bool> accent: false;
     in property <bool> active: false;
     in property <string> icon: "";
+    // the taller bottom row: bigger touch target, text and icon
+    in property <bool> tall: false;
     // held down: these appear above the key, slide onto one and let go
     in property <[string]> alts: [];
     callback tap();
@@ -90,14 +97,14 @@ component KeyCap inherits Rectangle {
     // the variants popup: centred on the key, never past the keyboard's edges
     property <length> pw: root.alts.length * root.aw + 8px;
     property <length> px: max(-root.absolute-position.x + 4px, min(Kbd.kw - root.absolute-position.x - root.pw - 4px, (root.width - root.pw) / 2));
-    border-radius: 12px;
+    border-radius: root.tall ? 18px : 12px;
     background: ta.pressed ? Theme.primary : (root.active ? Theme.primary-container : (root.accent ? Theme.secondary-container : Theme.container-high));
-    if root.icon != "": Icon { d: root.icon; size: 22px; tint: ta.pressed ? Theme.on-primary : Theme.on-surface; }
+    if root.icon != "": Icon { d: root.icon; size: root.tall ? 28px : 22px; tint: ta.pressed ? Theme.on-primary : Theme.on-surface; }
     if root.icon == "": Text {
         text: root.label;
         color: ta.pressed ? Theme.on-primary : Theme.on-surface;
         font-family: Theme.body;
-        font-size: root.label.character-count > 1 ? 14px : 21px;
+        font-size: root.tall ? (root.label.character-count > 1 ? 18px : 27px) : (root.label.character-count > 1 ? 14px : 21px);
         font-weight: 500;
         horizontal-alignment: center;
         vertical-alignment: center;
@@ -161,14 +168,15 @@ component KeyCap inherits Rectangle {
 // Spacebar with Gboard-style language label + horizontal swipe left/right to switch languages
 component SpaceCap inherits Rectangle {
     in property <string> label;
-    border-radius: 12px;
+    in property <bool> tall: false;
+    border-radius: root.tall ? 18px : 12px;
     background: sta.pressed ? Theme.primary : Theme.container-high;
     property <length> sx: 0px;
     property <bool> swiped: false;
     Text {
         text: root.label;
         color: sta.pressed ? Theme.on-primary : Theme.on-surface-variant;
-        font-family: Theme.body; font-size: 13px; font-weight: 600;
+        font-family: Theme.body; font-size: root.tall ? 17px : 13px; font-weight: 600;
         horizontal-alignment: center; vertical-alignment: center;
         overflow: elide;
     }
@@ -252,14 +260,19 @@ component Row inherits HorizontalLayout {
 export component Keyboard inherits Rectangle {
     // The check key: confirm and close the keyboard
     callback done();
+    // The send key in messaging apps (Kbd.enter-mode == "send")
+    callback enter();
     in property <bool> compact: false;
     property <length> bar-h: root.compact ? 32px : 40px;
-    property <length> key-h: root.compact ? 34px : 50px;
+    property <length> row-h: root.compact ? 34px : 50px;
+    // the bottom row (space, comma, period, Enter) is taller so it is easy to hit
+    property <length> bot-h: root.compact ? 46px : 68px;
     property <length> gap: root.compact ? 5px : 8px;
+    property <length> keys-h: 3 * root.row-h + root.bot-h + 3 * root.gap;
     background: Theme.container;
     init => { Kbd.kw = root.width; }
     changed width => { Kbd.kw = root.width; }
-    height: root.bar-h + 4 * root.key-h + 4 * root.gap + (root.compact ? 14px : 26px);
+    height: root.bar-h + 3 * root.row-h + root.bot-h + 4 * root.gap + (root.compact ? 14px : 26px);
 
     VerticalLayout {
         padding: root.compact ? 4px : 6px;
@@ -281,7 +294,7 @@ export component Keyboard inherits Rectangle {
 
         // Inline quick keyboard language picker (tap Globe or language pill)
         if Kbd.lang-picker: Rectangle {
-            height: 4 * root.key-h + 3 * root.gap;
+            height: root.keys-h;
             Flickable {
                 width: parent.width; height: parent.height;
                 content-height: lp.preferred-height + 8px;
@@ -316,11 +329,11 @@ export component Keyboard inherits Rectangle {
 
         // The clipboard: the last copied texts, tap one to type it
         if Kbd.clip-open && !Kbd.lang-picker: Rectangle {
-            height: 4 * root.key-h + 3 * root.gap;
+            height: root.keys-h;
             VerticalLayout {
                 spacing: 6px; alignment: start;
                 for c in Kbd.clips: Rectangle {
-                    height: (4 * root.key-h + 3 * root.gap - 4 * 6px) / 5; border-radius: 14px;
+                    height: (root.keys-h - 4 * 6px) / 5; border-radius: 14px;
                     background: ct.pressed ? Theme.primary-container : Theme.container-high;
                     Text {
                         x: 14px; width: parent.width - 28px; text: c; overflow: elide;
@@ -352,13 +365,30 @@ export component Keyboard inherits Rectangle {
             KeyCap { horizontal-stretch: 1.5; icon: Icons.backspace; accent: true; repeat: true; tap => { Kbd.key(Key.Backspace); Kbd.selecting = false; } }
         }
         if !Kbd.clip-open && !Kbd.lang-picker: HorizontalLayout {
+            height: root.bot-h;
             spacing: 5px;
-            KeyCap { horizontal-stretch: 1.4; label: Kbd.symbols ? @tr("ABC") : "?123"; accent: true; tap => { Kbd.symbols = !Kbd.symbols; Kbd.sym2 = false; Kbd.shift = false; } }
-            KeyCap { horizontal-stretch: 1.0; icon: Icons.world-f; accent: true; tap => { Kbd.cycle-lang(1); } }
-            KeyCap { horizontal-stretch: 0.85; label: ","; tap => { Kbd.key(","); } }
-            SpaceCap { horizontal-stretch: 4.35; label: Kbd.active-label; }
-            KeyCap { horizontal-stretch: 0.85; label: "."; tap => { Kbd.key("."); } }
-            KeyCap { horizontal-stretch: 1.55; icon: Icons.check; accent: true; tap => { Kbd.key(Key.Return); root.done(); } }
+            KeyCap { horizontal-stretch: 1.4; tall: true; label: Kbd.symbols ? @tr("ABC") : "?123"; accent: true; tap => { Kbd.symbols = !Kbd.symbols; Kbd.sym2 = false; Kbd.shift = false; } }
+            KeyCap { horizontal-stretch: 1.0; tall: true; icon: Icons.world-f; accent: true; tap => { Kbd.cycle-lang(1); } }
+            KeyCap { horizontal-stretch: 0.85; tall: true; label: ","; tap => { Kbd.key(","); } }
+            SpaceCap { horizontal-stretch: 4.35; tall: true; label: Kbd.active-label; }
+            KeyCap { horizontal-stretch: 0.85; tall: true; label: "."; tap => { Kbd.key("."); } }
+            KeyCap {
+                horizontal-stretch: 1.55; tall: true; accent: true;
+                icon: Kbd.enter-mode == "send" ? Icons.send-f : (Kbd.enter-mode == "newline" ? Icons.enter : Icons.check);
+                tap => {
+                    if (Kbd.enter-mode == "send") {
+                        // Shift+Enter: a new line in the message
+                        if (Kbd.shift) { Kbd.key(Key.Return); } else { root.enter(); }
+                    } else if (Kbd.enter-mode == "newline") {
+                        Kbd.key(Key.Return);
+                    } else {
+                        Kbd.key(Key.Return);
+                        root.done();
+                    }
+                    Kbd.shift = false;
+                    Kbd.selecting = false;
+                }
+            }
         }
     }
 }

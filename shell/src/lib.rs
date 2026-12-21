@@ -56,6 +56,8 @@ pub mod ctl_code;
 #[cfg(feature = "native")]
 pub mod ctl_store;
 #[cfg(feature = "native")]
+pub mod store_extras;
+#[cfg(feature = "native")]
 pub mod evdev_lite;
 pub mod feedback;
 pub mod files;

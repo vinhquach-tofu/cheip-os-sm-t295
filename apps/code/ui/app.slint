@@ -3,6 +3,8 @@
 // and fixes (with the user's own AI key), and a Linux terminal.
 import { Theme } from "../../../shell/ui/theme.slint";
 import { Icons } from "../../../shell/ui/icons.slint";
+import { Kbd } from "../../../shell/ui/keyboard.slint";
+import { KbField } from "../../../shell/ui/kb-field.slint";
 import "../fonts/JetBrainsMono-Regular.ttf";
 import "../fonts/JetBrainsMono-Bold.ttf";
 
@@ -78,6 +80,8 @@ export global CodeG {
     in property <int> term-cx;
     in property <int> term-cy;
     in property <bool> term-cursor;
+    // the terminal is scrolled back into the lines that went off the top
+    in property <bool> term-scrolled;
     in-out property <bool> term-ctrl;
     // a short line at the bottom
     in-out property <string> toast;
@@ -112,6 +116,8 @@ export global CodeG {
     callback term-key(string);
     callback term-size(int, int);
     callback term-paste();
+    // rows into the history (positive: older) or back down (negative)
+    callback term-scroll(int);
     callback font(int);
 }
 
@@ -157,6 +163,8 @@ component Field inherits Rectangle {
     in property <bool> secret;
     in property <bool> mono;
     callback accepted();
+    public function focus-it() { ti.focus(); }
+    public function select-all-text() { ti.select-all(); }
     height: 48px; border-radius: 14px; background: Theme.container-high;
     if root.text == "": Text { x: 14px; height: parent.height; vertical-alignment: center; text: root.hint; color: Theme.on-surface-variant; font-family: Theme.body; font-size: 15px; }
     ti := TextInput {
@@ -164,6 +172,12 @@ component Field inherits Rectangle {
         text <=> root.text; input-type: root.secret ? InputType.password : InputType.text;
         color: Theme.on-surface; font-family: root.mono ? "JetBrains Mono" : Theme.body; font-size: 15px;
         accepted => { root.accepted(); }
+        changed has-focus => {
+            if (self.has-focus) {
+                Kbd.enter-mode = "done";
+                KbField.rect(self.absolute-position.x, self.absolute-position.y, self.width, self.height);
+            }
+        }
     }
 }
 
@@ -223,6 +237,7 @@ component Editor inherits Rectangle {
             opacity: blink.on || !CodeG.typing ? 1 : 0;
         }
         ta := TouchArea {
+            width: fl.viewport-width; height: fl.viewport-height;
             pointer-event(e) => {
                 if (e.kind == PointerEventKind.down) { hold.restart(); }
                 else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) { hold.running = false; }
@@ -272,7 +287,14 @@ component Editor inherits Rectangle {
             if (CodeG.key(e.text, e.modifiers.control, e.modifiers.shift)) { return accept; }
             return reject;
         }
-        focus-changed-event => { CodeG.typing = self.has-focus; }
+        focus-changed-event => {
+            CodeG.typing = self.has-focus;
+            if (self.has-focus) {
+                // Enter makes a new line in the code, never closes the keyboard
+                Kbd.enter-mode = "newline";
+                KbField.rect(root.absolute-position.x, root.absolute-position.y, root.width, root.height);
+            }
+        }
     }
     if !CodeG.has-doc: VerticalLayout {
         alignment: center; spacing: 12px; padding: 32px;
@@ -293,7 +315,7 @@ component CodeKeys inherits Rectangle {
         viewport-width: kr.preferred-width + 16px;
         kr := HorizontalLayout {
             x: 8px; spacing: 4px; padding-top: 4px; padding-bottom: 4px;
-            for k in ["⇥", "←", "↑", "↓", "→", "{", "}", "(", ")", "[", "]", ";", ":", "=", "\"", "'", "<", ">", "/", "\\", "|", "&", "!", "_", "-", "+", "*", "#", "$", "`", "⤺", "⤻", "//"]: Rectangle {
+            for k in ["⇥", "Home", "End", "PgUp", "PgDn", "←", "↑", "↓", "→", "{", "}", "(", ")", "[", "]", ";", ":", "=", "\"", "'", "<", ">", "/", "\\", "|", "&", "!", "_", "-", "+", "*", "#", "$", "`", "⤺", "⤻", "//"]: Rectangle {
                 width: max(36px, kt.preferred-width + 18px); border-radius: 10px;
                 background: ka.pressed ? Theme.container-highest : Theme.container-high;
                 kt := Text { text: k; color: Theme.on-surface; font-family: "JetBrains Mono"; font-size: 16px; }
@@ -314,6 +336,10 @@ component Terminal inherits Rectangle {
     changed cols => { CodeG.term-size(root.cols, root.rows); }
     changed rows => { CodeG.term-size(root.cols, root.rows); }
     init => { CodeG.term-size(root.cols, root.rows); if (!CodeG.demo) { tfs.focus(); } }
+    // dragged down or up: the lines that went off the top come back (the
+    // terminal stays on them until the user types or goes back to the end)
+    property <length> drag-y: 0px;
+    property <bool> dragging: false;
     Rectangle {
         x: 6px; y: 4px; width: parent.width - 12px; height: parent.height - 52px; clip: true;
         for r[ri] in CodeG.term: Rectangle {
@@ -328,12 +354,44 @@ component Terminal inherits Rectangle {
             x: CodeG.term-cx * root.cw; y: CodeG.term-cy * root.lh; width: root.cw; height: root.lh;
             background: #e6e6e6a0;
         }
-        TouchArea { clicked => { tfs.focus(); } }
+        TouchArea {
+            clicked => { tfs.focus(); }
+            pointer-event(e) => {
+                if (e.kind == PointerEventKind.down) {
+                    root.drag-y = self.mouse-y; root.dragging = true;
+                } else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {
+                    root.dragging = false;
+                }
+            }
+            moved => {
+                if (root.dragging) {
+                    let dy = self.mouse-y - root.drag-y;
+                    if (abs(dy) >= root.lh) {
+                        // drag down: older lines (more of them for a faster drag)
+                        let n = round(dy / root.lh);
+                        if (n != 0) {
+                            CodeG.term-scroll(n);
+                            root.drag-y += n * root.lh;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if CodeG.term-scrolled: Rectangle {
+        x: parent.width - 12px; y: 6px; width: 6px; height: 6px; border-radius: 3px;
+        background: Theme.primary;
     }
     tfs := FocusScope {
         width: 0; height: 0;
         key-pressed(e) => { CodeG.term-key(e.text); return accept; }
-        focus-changed-event => { CodeG.typing = self.has-focus; }
+        focus-changed-event => {
+            CodeG.typing = self.has-focus;
+            if (self.has-focus) {
+                Kbd.enter-mode = "newline";
+                KbField.rect(root.absolute-position.x, root.absolute-position.y, root.width, root.height);
+            }
+        }
     }
     Rectangle {
         y: parent.height - 48px; height: 48px; background: #1a1d22;
@@ -341,7 +399,7 @@ component Terminal inherits Rectangle {
             viewport-width: tk.preferred-width + 12px;
             tk := HorizontalLayout {
                 x: 6px; spacing: 4px; padding-top: 6px; padding-bottom: 6px;
-                for k in ["Esc", "Tab", "Ctrl", "↑", "↓", "←", "→", "|", "~", "/", "-", "Paste"]: Rectangle {
+                for k in ["Esc", "Tab", "Ctrl", "↑", "↓", "←", "→", "PgUp", "PgDn", "|", "~", "/", "-", "Paste"]: Rectangle {
                     width: max(40px, kl.preferred-width + 18px); border-radius: 10px;
                     background: (k == "Ctrl" && CodeG.term-ctrl) ? Theme.primary : kp.pressed ? #3a3f47 : #262a31;
                     kl := Text { text: k; color: (k == "Ctrl" && CodeG.term-ctrl) ? Theme.on-primary : #e6e6e6; font-family: "JetBrains Mono"; font-size: 13px; }
@@ -349,6 +407,8 @@ component Terminal inherits Rectangle {
                         clicked => {
                             if (k == "Ctrl") { CodeG.term-ctrl = !CodeG.term-ctrl; }
                             else if (k == "Paste") { CodeG.term-paste(); }
+                            else if (k == "PgUp") { CodeG.term-scroll(root.rows - 1); }
+                            else if (k == "PgDn") { CodeG.term-scroll(-(root.rows - 1)); }
                             else { CodeG.term-key(k == "Esc" ? "\u{1b}" : k == "Tab" ? "\u{9}" : k == "↑" ? "\u{F700}" : k == "↓" ? "\u{F701}" : k == "←" ? "\u{F702}" : k == "→" ? "\u{F703}" : k); }
                             tfs.focus();
                         }
@@ -579,9 +639,10 @@ export component CodeApp inherits Rectangle {
         TouchArea { clicked => { CodeG.naming = 0; } }
         Rectangle {
             width: min(parent.width - 40px, 420px); x: (parent.width - self.width) / 2; y: parent.height * 0.25; height: 170px; border-radius: 24px; background: Theme.container-high;
+            init => { nf.focus-it(); nf.select-all-text(); }
             TouchArea { }
             Text { x: 20px; y: 18px; text: CodeG.naming == 1 ? @tr("New file") : CodeG.naming == 2 ? @tr("New folder") : CodeG.naming == 3 ? @tr("Rename") : @tr("Save as"); color: Theme.on-surface; font-family: Theme.display; font-size: 20px; }
-            Field { x: 16px; y: 56px; width: parent.width - 32px; hint: "main.rs"; mono: true; text <=> CodeG.name-text; accepted => { CodeG.new-name(); } }
+            nf := Field { x: 16px; y: 56px; width: parent.width - 32px; hint: "main.rs"; mono: true; text <=> CodeG.name-text; accepted => { CodeG.new-name(); } }
             HorizontalLayout { x: parent.width - self.preferred-width - 16px; y: 116px; height: 40px; spacing: 8px;
                 Chip { label: @tr("Cancel"); clicked => { CodeG.naming = 0; } }
                 Chip { label: @tr("OK"); solid: true; clicked => { CodeG.new-name(); } }

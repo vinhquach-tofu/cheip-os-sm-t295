@@ -1,6 +1,7 @@
 import { Theme } from "theme.slint";
 import { Sys, Shell, Settings, AppEntry, RecentItem, ScreenId, NotifItem, Style, Clock, Weather, Audio, Cal, Notes, DetoxG } from "data.slint";
 import { Icon, Icons, StatusBar, Badge, AppIcon, Dot, RoundButton, PillButton, Card, Title, Slider, Segmented, BottomSheet, Switch } from "components.slint";
+import { KbField } from "kb-field.slint";
 
 // Sfondo con velo leggero per la leggibilita
 export component Wallpaper inherits Rectangle {
@@ -1910,6 +1911,7 @@ export component HomeScreen inherits Rectangle {
                 single-line: true;
                 accepted => { Shell.rename-folder(Shell.folder-id, self.text); self.clear-focus(); }
                 edited => { Shell.rename-folder(Shell.folder-id, self.text); }
+                changed has-focus => { if (self.has-focus) { KbField.rect(self.absolute-position.x, self.absolute-position.y, self.width, self.height); } }
             }
             Rectangle {
                 x: (parent.width - 40px) / 2; y: 62px; width: 40px; height: 2px; border-radius: 1px;

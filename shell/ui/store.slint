@@ -3,7 +3,7 @@
 // follows the window width (any screen)
 import { Theme } from "theme.slint";
 import { StoreG, StoreItem, Shell } from "data.slint";
-import { Icon, Icons, StatusBar, Title, PillButton, Segmented, EmptyState, Field, AppGear, CheipLoader, Switch } from "components.slint";
+import { Icon, Icons, StatusBar, Title, PillButton, Segmented, Chip, EmptyState, Field, AppGear, CheipLoader, Switch } from "components.slint";
 
 // The app's picture: its icon, or the system glyph on a tinted tile
 component AppTile inherits Rectangle {
@@ -266,12 +266,33 @@ export component StoreApp inherits Rectangle {
             overflow: elide; vertical-alignment: center;
         }
     }
-    property <length> top: root.wide ? (StoreG.state != "" ? 88px : 36px) : root.bar-y + (StoreG.state != "" ? 48px : 0px);
+    property <length> top: root.searching ? root.base-top : root.base-top + 44px;
+    property <length> base-top: root.wide ? (StoreG.state != "" ? 88px : 36px) : root.bar-y + (StoreG.state != "" ? 48px : 0px);
+    // the second sources of the Store: Cheip picks, or F-Droid / Alpine extras
+    if !root.searching && StoreG.tab <= 1: HorizontalLayout {
+        x: root.lx + 16px; y: root.base-top; width: root.cw - 32px; spacing: 8px; alignment: start;
+        if StoreG.tab == 0: Chip {
+            label: @tr("Cheip picks"); selected: StoreG.android-source == 0;
+            clicked => { StoreG.android-source = 0; StoreG.refresh(); }
+        }
+        if StoreG.tab == 0: Chip {
+            label: @tr("F-Droid extras"); selected: StoreG.android-source == 1;
+            clicked => { StoreG.android-source = 1; StoreG.refresh(); }
+        }
+        if StoreG.tab == 1: Chip {
+            label: @tr("Cheip picks"); selected: StoreG.linux-source == 0;
+            clicked => { StoreG.linux-source = 0; StoreG.refresh(); }
+        }
+        if StoreG.tab == 1: Chip {
+            label: @tr("Alpine extras"); selected: StoreG.linux-source == 1;
+            clicked => { StoreG.linux-source = 1; StoreG.refresh(); }
+        }
+    }
 
-    if StoreG.tab == 0 && !root.searching && StoreG.apps.length == 0 && StoreG.loading: CheipLoader {
+    if StoreG.tab == 0 && !root.searching && StoreG.android-source == 0 && StoreG.apps.length == 0 && StoreG.loading: CheipLoader {
         x: root.lx + (root.cw - 64px) / 2; y: root.top + 120px; size: 64px;
     }
-    if StoreG.tab == 0 && !root.searching && StoreG.apps.length == 0 && !StoreG.loading: EmptyState {
+    if StoreG.tab == 0 && !root.searching && StoreG.android-source == 0 && StoreG.apps.length == 0 && !StoreG.loading: EmptyState {
         x: root.lx; width: root.cw; y: root.top; height: root.height - root.top;
         icon: Icons.apps-f;
         title: @tr("No apps yet");
@@ -293,10 +314,10 @@ export component StoreApp inherits Rectangle {
         for it[i] in StoreG.results: AppRow { y: i * 96px; width: parent.width; item: it; }
     }
     // Apps: every app, with a heading per category
-    // the three lists side by side: switching tab slides them
+    // the lists side by side: switching tab or source slides them
     lists := Rectangle {
     x: root.lx; y: 0; width: root.cw; height: root.height; clip: true;
-    if !root.searching && StoreG.apps.length > 0: Flickable {
+    if !root.searching && StoreG.android-source == 0 && StoreG.apps.length > 0: Flickable {
         x: (0 - StoreG.tab) * root.cw; width: root.cw;
         animate x { duration: 340ms; easing: cubic-bezier(0.2, 0.9, 0.1, 1); }
         visible: StoreG.tab <= 1;
@@ -337,13 +358,67 @@ export component StoreApp inherits Rectangle {
             }
         }
     }
+    // F-Droid extras: more free Android apps, downloaded from f-droid.org on install
+    if !root.searching && StoreG.android-source == 1 && StoreG.fdroid.length > 0: Flickable {
+        x: (0 - StoreG.tab) * root.cw; width: root.cw;
+        animate x { duration: 340ms; easing: cubic-bezier(0.2, 0.9, 0.1, 1); }
+        visible: StoreG.tab <= 1;
+        y: root.top; height: root.height - root.top;
+        viewport-height: layfd.preferred-height + 24px;
+        layfd := VerticalLayout {
+            y: 0; width: parent.width;
+            for it[i] in StoreG.fdroid: VerticalLayout {
+                if i == 0 || StoreG.fdroid[i - 1].category != it.category: Text {
+                    height: 36px; x: 24px;
+                    text: it.category; color: Theme.primary; font-family: Theme.body; font-size: 13px; font-weight: 700;
+                    vertical-alignment: bottom;
+                }
+                AppRow { item: it; }
+            }
+            HorizontalLayout {
+                padding-left: 24px; padding-right: 24px; padding-top: 12px; padding-bottom: 12px;
+                fdnote := Text {
+                    text: @tr("F-Droid extras are downloaded from f-droid.org when you install. They are Android APKs and run in Android (Waydroid).");
+                    color: Theme.on-surface-variant; font-family: Theme.body; font-size: 13px; wrap: word-wrap;
+                }
+            }
+        }
+    }
     // Linux: light GTK apps from the system's own repositories
-    if !root.searching: Flickable {
+    if !root.searching && StoreG.linux-source == 0: Flickable {
         x: (1 - StoreG.tab) * root.cw; width: root.cw;
         animate x { duration: 340ms; easing: cubic-bezier(0.2, 0.9, 0.1, 1); }
         y: root.top; height: root.height - root.top;
-        viewport-height: 8px + StoreG.linux.length * 96px + 24px;
-        for it[i] in StoreG.linux: AppRow { y: 8px + i * 96px; width: parent.width; item: it; }
+        viewport-height: layl.preferred-height + 24px;
+        layl := VerticalLayout {
+            y: 0; width: parent.width; padding-top: 8px;
+            for it[i] in StoreG.linux: AppRow { item: it; }
+            HorizontalLayout {
+                padding-left: 24px; padding-right: 24px; padding-top: 12px; padding-bottom: 12px;
+                lnote := Text {
+                    text: @tr("Linux apps come from Alpine Linux's signed repositories, the same ones Cheip OS uses. Flatpak and Flathub are not available on this device.");
+                    color: Theme.on-surface-variant; font-family: Theme.body; font-size: 13px; wrap: word-wrap;
+                }
+            }
+        }
+    }
+    // Alpine extras: more light Linux apps from Alpine's community repositories
+    if !root.searching && StoreG.linux-source == 1: Flickable {
+        x: (1 - StoreG.tab) * root.cw; width: root.cw;
+        animate x { duration: 340ms; easing: cubic-bezier(0.2, 0.9, 0.1, 1); }
+        y: root.top; height: root.height - root.top;
+        viewport-height: layle.preferred-height + 24px;
+        layle := VerticalLayout {
+            y: 0; width: parent.width; padding-top: 8px;
+            for it[i] in StoreG.linux-extra: AppRow { item: it; }
+            HorizontalLayout {
+                padding-left: 24px; padding-right: 24px; padding-top: 12px; padding-bottom: 12px;
+                lenote := Text {
+                    text: @tr("Alpine extras are lightweight apps from Alpine's signed repositories. They install with apk and appear on the home screen with their own icon.");
+                    color: Theme.on-surface-variant; font-family: Theme.body; font-size: 13px; wrap: word-wrap;
+                }
+            }
+        }
     }
     // System apps: made for this phone, updated with Cheip OS
     if !root.searching: Flickable {

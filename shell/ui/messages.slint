@@ -1,6 +1,8 @@
 import { Theme } from "theme.slint";
 import { Msg, Phone, Shell, ThreadRow } from "data.slint";
 import { Icon, Icons, StatusBar, RoundButton, Title, Avatar, Field, Fab, EmptyState, AppGear, PillButton } from "components.slint";
+import { Kbd } from "keyboard.slint";
+import { KbField } from "kb-field.slint";
 
 // One conversation in the list: avatar, name (bold when unread), last text, count.
 // A long press starts multi-select; ticked, a check takes the avatar's place
@@ -76,6 +78,30 @@ export component MessagesApp inherits Rectangle {
     property <bool> picking-msgs: Msg.sel-msgs > 0;
     // "Delete?" for what is ticked
     property <bool> confirm-sel: false;
+    // the keyboard Enter key sends the message while a conversation is open
+    property <int> submit-gen: Msg.submit-tick;
+    changed submit-gen => { root.send-now(); }
+    property <bool> typing: ci.has-focus;
+    changed typing => {
+        if (self.typing) { Kbd.enter-mode = "send"; }
+        else if (Kbd.enter-mode == "send") { Kbd.enter-mode = "done"; }
+    }
+    // sends what is in the composer (the send button and the keyboard Enter key)
+    public function send-now() {
+        if (ci.text != "") {
+            if (root.composing) {
+                if (root.to-number != "") {
+                    Msg.send(root.to-number, ci.text);
+                    root.to-number = "";
+                    root.composing = false;
+                    ci.text = "";
+                }
+            } else {
+                Msg.send(Msg.open-number, ci.text);
+                ci.text = "";
+            }
+        }
+    }
 
     StatusBar { y: 0; width: parent.width; }
     // landscape and tablets: conversations on the left, the open one beside
@@ -136,6 +162,7 @@ export component MessagesApp inherits Rectangle {
                 color: Theme.on-surface; font-family: Theme.body; font-size: 16px;
                 init => { self.focus(); }
                 edited => { Msg.search(self.text); }
+                changed has-focus => { if (self.has-focus) { KbField.rect(self.absolute-position.x, self.absolute-position.y, self.width, self.height); } }
             }
             if sq.text != "": RoundButton { x: parent.width - 48px; y: 4px; icon: Icons.close; clicked => { sq.text = ""; Msg.search(""); } }
         }
@@ -407,27 +434,16 @@ export component MessagesApp inherits Rectangle {
                 single-line: false; wrap: word-wrap;
                 color: Theme.on-surface; font-family: Theme.body; font-size: 16px;
                 selection-background-color: Theme.primary.with-alpha(0.35);
+                changed has-focus => {
+                    if (self.has-focus) { KbField.rect(self.absolute-position.x, self.absolute-position.y, self.width, self.height); }
+                }
             }
         }
         RoundButton {
             visible: !root.picking-msgs;
             x: th.width - 64px; y: th.height - 64px; size: 52px;
             icon: Icons.send-f; fill: ci.text != "" ? Theme.primary : Theme.container-high; tint: ci.text != "" ? Theme.on-primary : Theme.on-surface-variant; outlined: false;
-            clicked => {
-                if (ci.text != "") {
-                    if (root.composing) {
-                        if (root.to-number != "") {
-                            Msg.send(root.to-number, ci.text);
-                            root.to-number = "";
-                            root.composing = false;
-                            ci.text = "";
-                        }
-                    } else {
-                        Msg.send(Msg.open-number, ci.text);
-                        ci.text = "";
-                    }
-                }
-            }
+            clicked => { root.send-now(); }
         }
         // Selection actions over the composer: copy, delete
         if root.picking-msgs: Rectangle {

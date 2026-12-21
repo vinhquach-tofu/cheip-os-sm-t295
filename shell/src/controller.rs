@@ -101,6 +101,9 @@ pub struct State {
     pub entries: Vec<crate::files::Entry>,
     pub scroll_gen: i32,
     pub fx: crate::ctl_files::FilesState,
+    /// the focused text field's rectangle (window coordinates): a tap above
+    /// the keyboard and outside it dismisses the keyboard
+    pub kb_rect: Option<(f32, f32, f32, f32)>,
 }
 
 pub type Shared = Rc<RefCell<State>>;
@@ -304,6 +307,22 @@ pub fn glyph(ui: &AppWindow, id: &str) -> SharedString {
         "clean" => i.get_leaf_f(),
         "mini" => i.get_app_calculator(),
         "adblock" => i.get_shield_f(),
+        // other Linux apps installed on the tablet (from Code): glyph by kind
+        _ if id.starts_with("linux.") => {
+            let cat = crate::linux_apps::app(id).map(|a| a.category).unwrap_or_default();
+            match cat.as_str() {
+                "Music" => i.get_music_f(),
+                "Video" => i.get_video_f(),
+                "Books" | "Office" => i.get_doc_f(),
+                "Social" => i.get_message_f(),
+                "Games" => i.get_star_f(),
+                "Photos" => i.get_picture_f(),
+                "Weather" => i.get_sun_f(),
+                "Internet" | "Maps" => i.get_globe_f(),
+                "System" => i.get_app_settings(),
+                _ => i.get_code_f(),
+            }
+        }
         _ => i.get_android_f(),
     }
 }
@@ -369,6 +388,7 @@ impl State {
             entries: Vec::new(),
             scroll_gen: 0,
             fx: Default::default(),
+            kb_rect: None,
         }
     }
 
@@ -451,6 +471,48 @@ pub fn toast_any(text: &str) {
 
 pub fn ui_handle() -> Option<AppWindow> {
     UI.with(|u| u.borrow().as_ref().and_then(|w| w.upgrade()))
+}
+
+/// The focused field moved: remember its rectangle (window coordinates)
+pub fn kb_set_rect(x: f32, y: f32, w: f32, h: f32) {
+    if let Some(st) = shared() {
+        if let Ok(mut s) = st.try_borrow_mut() {
+            s.kb_rect = Some((x, y, w, h));
+        }
+    }
+}
+
+/// The keyboard closed: forget the field rectangle
+pub fn kb_clear_rect() {
+    if let Some(st) = shared() {
+        if let Ok(mut s) = st.try_borrow_mut() {
+            s.kb_rect = None;
+        }
+    }
+}
+
+/// A tap landed at (x, y) in window coordinates: if the on-screen keyboard is
+/// open for one of our text fields and the tap is above the keyboard, outside
+/// the field being typed in, ask the interface to dismiss the keyboard. Runs on
+/// the UI thread (queued by the device touch hook).
+pub fn kb_tap_outside(x: f32, y: f32) {
+    let Some(ui) = ui_handle() else { return };
+    let shell = ui.global::<Shell>();
+    if !shell.get_kb_open() || shell.get_screen_off() || shell.get_wl_kb() || !shell.get_kb_field() {
+        return;
+    }
+    let top = shell.get_kb_top();
+    if y >= top - 4.0 {
+        return;
+    }
+    let rect = shared().and_then(|st| st.try_borrow().ok().and_then(|s| s.kb_rect));
+    if let Some((rx, ry, rw, rh)) = rect {
+        // a little slack around the field: a tap on its edge is still on it
+        if x >= rx - 6.0 && x <= rx + rw + 6.0 && y >= ry - 6.0 && y <= ry + rh + 6.0 {
+            return;
+        }
+    }
+    shell.set_kb_blur(shell.get_kb_blur() + 1);
 }
 
 /// Percorso dell'icona di un'app (stesse icone del launcher)
@@ -3486,6 +3548,9 @@ pub fn wire(ui: &AppWindow, store: Store, now: NaiveDateTime, live: bool) -> Sha
                 s.store.save();
             }
         });
+        // The field owning the keyboard publishes its rectangle (tap outside)
+        ui.global::<KbField>().on_rect(move |x, y, w, h| kb_set_rect(x, y, w, h));
+        ui.global::<KbField>().on_clear(|| kb_clear_rect());
         // Edit bar: Ctrl+A / X / C / V on the focused field (the text input does
         // the selection; the backend keeps the clipboard)
         let w = ui.as_weak();

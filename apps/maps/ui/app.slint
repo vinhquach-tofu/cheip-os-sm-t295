@@ -4,6 +4,7 @@
 import { Theme } from "../../../shell/ui/theme.slint";
 import { MapIcons } from "icons.slint";
 import { CheipLoader } from "../../../shell/ui/components.slint";
+import { KbField } from "../../../shell/ui/kb-field.slint";
 
 component Ic inherits Path {
     in property <string> d;
@@ -512,6 +513,7 @@ export component MapsApp inherits Rectangle {
                 color: Theme.on-surface; font-family: Theme.body; font-size: 16px;
                 init => { self.focus(); }
                 accepted => { Maps.search(self.text); }
+                changed has-focus => { if (self.has-focus) { KbField.rect(self.absolute-position.x, self.absolute-position.y, self.width, self.height); } }
             }
         }
         if Maps.query == "" && !Maps.busy: Kinds { y: 104px; width: parent.width; raised: false; }

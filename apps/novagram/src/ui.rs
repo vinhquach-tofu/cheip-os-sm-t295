@@ -1071,6 +1071,20 @@ pub fn wire(ui: &Win, notify: fn(&Win, &str, &str)) {
         app.set_reply_id(0);
         send(Cmd::Send(text.to_string(), reply));
     });
+    // keyboard's Enter key in send mode: the same as tapping the send button
+    let w = ui.as_weak();
+    app.on_submit(move || {
+        let Some(ui) = w.upgrade() else { return };
+        let app = ui.global::<Nova>();
+        let text = app.get_draft().to_string();
+        if text.is_empty() {
+            return;
+        }
+        let reply = view().borrow().reply;
+        app.set_draft("".into());
+        app.set_reply_id(0);
+        send(Cmd::Send(text, reply));
+    });
     app.on_copy(|text| copy_text(&text));
     // ---- photos and files from the phone ----
     let w = ui.as_weak();

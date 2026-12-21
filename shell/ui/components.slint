@@ -2,6 +2,7 @@ import { Theme } from "theme.slint";
 import { Icons } from "icons.slint";
 import { Shapes } from "shapes.slint";
 import { Sys, AppEntry, Style, Shell, AppOpts, DetoxG } from "data.slint";
+import { KbField } from "kb-field.slint";
 
 export { Icons, Shapes }
 
@@ -427,6 +428,9 @@ export component Field inherits Rectangle {
         selection-background-color: Theme.primary.with-alpha(0.35);
         accepted => { root.accepted(self.text); }
         edited => { root.edited(self.text); }
+        changed has-focus => {
+            if (self.has-focus) { KbField.rect(root.absolute-position.x, root.absolute-position.y, root.width, root.height); }
+        }
     }
     // hidden password: one dot per character, drawn as shapes (the UI font
     // has no password dot glyph, so a password TextInput showed nothing)

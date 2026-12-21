@@ -890,11 +890,12 @@ case "${1:-}" in
 		esac
 		;;
 	linux)
-		# Linux apps from the Store: only the curated ones (linux_apps.rs),
-		# installed from the system's own repositories. Progress for the shell
+		# Linux apps from the Store: any Alpine package with a plain package
+		# name (curated picks and Alpine extras from linux_apps.rs, and the
+		# apps installed with apk from Code), from the system's own signed
+		# repositories. Progress for the shell
 		case "${3:-}" in
-			chromium|firefox|firefox-esr|epiphany|amberol|foliate|tuba|dialect|gnome-text-editor|gnome-console|gnome-chess|loupe|gnome-weather|gnome-sudoku|gnome-mines|warp|flare|dino|komikku|solanum) ;;
-			*) echo "not a Store app: ${3:-}" >&2; exit 2 ;;
+			''|[!a-z0-9]*|*[!a-z0-9+._-]*) echo "not a Store app: ${3:-}" >&2; exit 2 ;;
 		esac
 		P=/run/cheip-linux-$3
 		case "${2:-}" in

@@ -1,6 +1,7 @@
 import { Theme } from "theme.slint";
 import { Web } from "data.slint";
 import { Icon, Icons, StatusBar, RoundButton, Title, ListRow } from "components.slint";
+import { KbField } from "kb-field.slint";
 
 export component BrowserApp inherits Rectangle {
     background: Theme.surface;
@@ -34,6 +35,7 @@ export component BrowserApp inherits Rectangle {
             opacity: self.has-focus ? 1 : 0;
             input-type: InputType.text;
             accepted => { Web.go(self.text); self.text = ""; self.clear-focus(); }
+            changed has-focus => { if (self.has-focus) { KbField.rect(self.absolute-position.x, self.absolute-position.y, self.width, self.height); } }
         }
     }
     RoundButton {
