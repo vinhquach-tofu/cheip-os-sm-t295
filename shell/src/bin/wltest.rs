@@ -63,6 +63,7 @@ fn main() {
                 id_shown = Some(id);
                 h.tx.send(ToWl::Show(Some(id))).ok();
             }
+            ToUi::AppId { id, app_id } => eprintln!("app_id {id}: {app_id}"),
             ToUi::Title { id, title } => eprintln!("title {id}: {title}"),
             ToUi::Frame { id, buf } => {
                 let (w, hh) = (buf.width(), buf.height());
