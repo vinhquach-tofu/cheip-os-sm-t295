@@ -899,7 +899,7 @@ fn scan() -> Vec<App> {
                 pkg: owner,
                 name,
                 summary,
-                category,
+                category: category.to_string(),
                 about,
                 desktop: stem,
                 icon: find_icon(&icon_name),
