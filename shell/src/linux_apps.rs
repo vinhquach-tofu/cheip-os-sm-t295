@@ -19,9 +19,9 @@ pub struct Curated {
 }
 
 pub const CURATED: &[Curated] = &[
-    Curated { pkg: "chromium", name: "Chromium", summary: "Full Chrome-engine browser (Blink/V8)", category: "Internet", desktop: "chromium", about: "Full modern Chromium browser with native Wayland touch support and 100% compatibility for YouTube, Facebook, TikTok and modern web apps.", hidden: false },
-    Curated { pkg: "firefox", name: "Firefox", summary: "Full Mozilla Firefox with extensions", category: "Internet", desktop: "firefox", about: "Full modern Firefox browser with native Wayland touch scrolling, uBlock Origin add-ons and full HTML5/JS web standards.", hidden: false },
-    Curated { pkg: "epiphany", name: "GNOME Web", summary: "Lightweight touch browser (WebKitGTK 6)", category: "Internet", desktop: "org.gnome.Epiphany", about: "Fast, ultra-lightweight mobile touch browser (~20 MB) built on GTK4 and WebKitGTK 6.", hidden: false },
+    Curated { pkg: "chromium", name: "Chromium", summary: "Full Chrome-engine browser (Blink/V8)", category: "Internet", desktop: "chromium", about: "Full modern Chromium browser with native Wayland touch support and 100% compatibility for YouTube, Facebook, TikTok and modern web apps.", hidden: true },
+    Curated { pkg: "firefox", name: "Firefox", summary: "Full Mozilla Firefox with extensions", category: "Internet", desktop: "firefox", about: "Full modern Firefox browser with native Wayland touch scrolling, uBlock Origin add-ons and full HTML5/JS web standards.", hidden: true },
+    Curated { pkg: "epiphany", name: "GNOME Web", summary: "Lightweight touch browser (WebKitGTK 6)", category: "Internet", desktop: "org.gnome.Epiphany", about: "Fast, ultra-lightweight mobile touch browser (~20 MB) built on GTK4 and WebKitGTK 6.", hidden: true },
     Curated { pkg: "amberol", name: "Amberol", summary: "A small, beautiful music player", category: "Music", desktop: "io.bassi.Amberol", about: "Plays your music files with the album colors behind them. Drag a folder in, press play. Nothing else to set up.", hidden: true },
     Curated { pkg: "foliate", name: "Foliate", summary: "Read ebooks, EPUB and more", category: "Books", desktop: "com.github.johnfactotum.Foliate", about: "Reads EPUB, Mobi, FB2 and comic books, with themes, bookmarks, notes and a dictionary.", hidden: true },
     Curated { pkg: "tuba", name: "Tuba", summary: "Mastodon and the Fediverse", category: "Social", desktop: "dev.geopjr.Tuba", about: "Follow people on Mastodon and the Fediverse: timelines, replies, notifications, made for phones.", hidden: false },

@@ -2014,12 +2014,19 @@ component QsTile inherits Rectangle {
     accessible-role: button;
     accessible-label: root.label;
     property <length> ic: min(44px, root.height - 12px);
-    Rectangle {
+    circle := Rectangle {
         x: (root.width - root.ic) / 2 + (8px - (root.width - root.ic) / 2) * root.wide;
         y: (root.height - root.ic) / 2;
         width: root.ic; height: root.ic; border-radius: root.ic / 2;
         background: (root.on ? Theme.on-primary.with-alpha(0.12) : Theme.container-highest).with-alpha(root.wide);
-        Icon { d: root.glyph; tint: root.on ? Theme.on-primary : Theme.on-surface-variant; size: 24px; }
+    }
+    Icon {
+        x: circle.x + (circle.width - 24px) / 2;
+        y: circle.y + (circle.height - 24px) / 2;
+        d: root.glyph;
+        tint: root.on ? Theme.on-primary : Theme.on-surface-variant;
+        size: 24px;
+        z: 1;
     }
     if root.wide > 0.41: VerticalLayout {
         x: root.ic + 16px; width: max(0px, parent.width - root.ic - 22px); alignment: center; spacing: 1px;
@@ -2065,6 +2072,9 @@ component QsEditor inherits Rectangle {
     property <int> target: root.drag < 0 ? -1 : max(0, min(root.n - 1,
         round((mod(root.drag, 4) * (root.cw + root.gap) + root.ddx) / (root.cw + root.gap))
         + 4 * round((floor(root.drag / 4) * root.ch + root.ddy) / root.ch)));
+    // content-local positions inside the scrolling tile area below the fixed header
+    property <length> add-y: ceil(root.n / 4) * root.ch + 16px;
+    property <length> content-h: root.add-y + 32px + ceil(Sys.toggles-hidden.length / 4) * root.ch + 24px;
     TouchArea { }
     Text { x: 20px; y: 30px; text: @tr("Edit tiles"); color: Theme.on-surface; font-family: Theme.display; font-size: 28px; font-weight: 500; }
     PillButton {
@@ -2080,73 +2090,78 @@ component QsEditor inherits Rectangle {
         text: @tr("Hold and drag to move · tap − to remove");
         color: Theme.on-surface-variant; font-family: Theme.body; font-size: 13px;
     }
-    for t[i] in Sys.toggles: cell := Rectangle {
-        // the others make room where the dragged tile would land
-        property <int> pos: root.drag < 0 || i == root.drag ? i
-            : (i - (i > root.drag ? 1 : 0)) + ((i - (i > root.drag ? 1 : 0)) >= root.target ? 1 : 0);
-        property <bool> lifted: i == root.drag;
-        x: root.pad + mod(self.pos, 4) * (root.cw + root.gap) + (self.lifted ? root.ddx : 0px);
-        y: root.top + floor(self.pos / 4) * root.ch + (self.lifted ? root.ddy : 0px);
-        animate x, y { duration: self.lifted ? 0ms : 220ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
-        width: root.cw; height: root.ch;
-        z: self.lifted ? 10 : 0;
-        Rectangle {
-            y: 8px; height: 56px; border-radius: 20px;
-            background: t.on ? Theme.primary : Theme.container-high;
-            transform-scale: cell.lifted ? 1.1 : 1;
-            animate transform-scale { duration: 160ms; }
-            drop-shadow-blur: (!Theme.lite && !Theme.flat && cell.lifted) ? 14px : 0px; drop-shadow-color: #00000060;
-            Icon { d: t.glyph; size: 24px; tint: t.on ? Theme.on-primary : Theme.on-surface-variant; }
-            mv := TouchArea {
-                property <bool> moving: false;
-                moved => {
-                    if (!self.moving && (abs(self.mouse-x - self.pressed-x) > 8px || abs(self.mouse-y - self.pressed-y) > 8px)) {
-                        self.moving = true; root.drag = i; Shell.haptic();
+    // tiles scroll under the fixed header; scrolling pauses while a tile is lifted
+    Flickable {
+        x: 0; y: root.top; width: root.width; height: max(0px, root.height - root.top);
+        content-height: root.content-h;
+        interactive: root.drag < 0;
+        for t[i] in Sys.toggles: cell := Rectangle {
+            // the others make room where the dragged tile would land
+            property <int> pos: root.drag < 0 || i == root.drag ? i
+                : (i - (i > root.drag ? 1 : 0)) + ((i - (i > root.drag ? 1 : 0)) >= root.target ? 1 : 0);
+            property <bool> lifted: i == root.drag;
+            x: root.pad + mod(self.pos, 4) * (root.cw + root.gap) + (self.lifted ? root.ddx : 0px);
+            y: floor(self.pos / 4) * root.ch + (self.lifted ? root.ddy : 0px);
+            animate x, y { duration: self.lifted ? 0ms : 220ms; easing: cubic-bezier(0.2, 0.9, 0.25, 1); }
+            width: root.cw; height: root.ch;
+            z: self.lifted ? 10 : 0;
+            Rectangle {
+                y: 8px; height: 56px; border-radius: 20px;
+                background: t.on ? Theme.primary : Theme.container-high;
+                transform-scale: cell.lifted ? 1.1 : 1;
+                animate transform-scale { duration: 160ms; }
+                drop-shadow-blur: (!Theme.lite && !Theme.flat && cell.lifted) ? 14px : 0px; drop-shadow-color: #00000060;
+                Icon { d: t.glyph; size: 24px; tint: t.on ? Theme.on-primary : Theme.on-surface-variant; }
+                mv := TouchArea {
+                    property <bool> moving: false;
+                    moved => {
+                        if (!self.moving && (abs(self.mouse-x - self.pressed-x) > 8px || abs(self.mouse-y - self.pressed-y) > 8px)) {
+                            self.moving = true; root.drag = i; Shell.haptic();
+                        }
+                        if (self.moving) { root.ddx = self.mouse-x - self.pressed-x; root.ddy = self.mouse-y - self.pressed-y; }
                     }
-                    if (self.moving) { root.ddx = self.mouse-x - self.pressed-x; root.ddy = self.mouse-y - self.pressed-y; }
-                }
-                pointer-event(ev) => {
-                    if ((ev.kind == PointerEventKind.up || ev.kind == PointerEventKind.cancel) && self.moving) {
-                        Sys.qs-move(i, root.target);
-                        self.moving = false; root.drag = -1; root.ddx = 0; root.ddy = 0;
+                    pointer-event(ev) => {
+                        if ((ev.kind == PointerEventKind.up || ev.kind == PointerEventKind.cancel) && self.moving) {
+                            Sys.qs-move(i, root.target);
+                            self.moving = false; root.drag = -1; root.ddx = 0; root.ddy = 0;
+                        }
                     }
                 }
             }
+            Text {
+                y: 68px; width: parent.width; text: t.label;
+                color: Theme.on-surface; font-family: Theme.body; font-size: 11px; horizontal-alignment: center; overflow: elide;
+            }
+            // remove badge
+            Rectangle {
+                x: parent.width - 26px; y: 0px; width: 24px; height: 24px; border-radius: 12px;
+                background: Theme.error; visible: !cell.lifted && root.n > 2;
+                Rectangle { width: 10px; height: 2px; background: Theme.on-error; }
+                TouchArea { clicked => { Sys.qs-remove(t.id); } }
+            }
         }
-        Text {
-            y: 68px; width: parent.width; text: t.label;
-            color: Theme.on-surface; font-family: Theme.body; font-size: 11px; horizontal-alignment: center; overflow: elide;
+        if Sys.toggles-hidden.length > 0: Text {
+            x: 20px; y: root.add-y; text: @tr("Add tiles"); color: Theme.on-surface; font-family: Theme.body; font-size: 15px; font-weight: 600;
         }
-        // remove badge
-        Rectangle {
-            x: parent.width - 26px; y: 0px; width: 24px; height: 24px; border-radius: 12px;
-            background: Theme.error; visible: !cell.lifted && root.n > 2;
-            Rectangle { width: 10px; height: 2px; background: Theme.on-error; }
-            TouchArea { clicked => { Sys.qs-remove(t.id); } }
+        if Sys.toggles-hidden.length == 0: Text {
+            x: 20px; y: root.add-y; width: root.width - 40px; text: @tr("Every tile is in use"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: 13px;
         }
-    }
-    property <length> add-y: root.top + ceil(root.n / 4) * root.ch + 16px;
-    if Sys.toggles-hidden.length > 0: Text {
-        x: 20px; y: root.add-y; text: @tr("Add tiles"); color: Theme.on-surface; font-family: Theme.body; font-size: 15px; font-weight: 600;
-    }
-    if Sys.toggles-hidden.length == 0: Text {
-        x: 20px; y: root.add-y; width: root.width - 40px; text: @tr("Every tile is in use"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: 13px;
-    }
-    for t[i] in Sys.toggles-hidden: Rectangle {
-        x: root.pad + mod(i, 4) * (root.cw + root.gap);
-        y: root.add-y + 32px + floor(i / 4) * root.ch;
-        width: root.cw; height: root.ch;
-        Rectangle {
-            y: 8px; height: 56px; border-radius: 20px;
-            background: Theme.container; border-width: 1.5px; border-color: Theme.outline-variant;
-            Icon { d: t.glyph; size: 24px; tint: Theme.on-surface-variant; }
-            TouchArea { clicked => { Sys.qs-add(t.id); } }
-        }
-        Text { y: 68px; width: parent.width; text: t.label; color: Theme.on-surface-variant; font-family: Theme.body; font-size: 11px; horizontal-alignment: center; overflow: elide; }
-        Rectangle {
-            x: parent.width - 22px; y: 0px; width: 24px; height: 24px; border-radius: 12px; background: Theme.primary;
-            Icon { d: Icons.plus; size: 16px; tint: Theme.on-primary; }
-            TouchArea { clicked => { Sys.qs-add(t.id); } }
+        for t[i] in Sys.toggles-hidden: Rectangle {
+            x: root.pad + mod(i, 4) * (root.cw + root.gap);
+            y: root.add-y + 32px + floor(i / 4) * root.ch;
+            width: root.cw; height: root.ch;
+            Rectangle {
+                y: 8px; height: 56px; border-radius: 20px;
+                background: Theme.container; border-width: 1.5px; border-color: Theme.outline-variant;
+                Icon { d: t.glyph; size: 24px; tint: Theme.on-surface-variant; }
+                TouchArea { clicked => { Sys.qs-add(t.id); } }
+            }
+            Text { y: 68px; width: parent.width; text: t.label; color: Theme.on-surface-variant; font-family: Theme.body; font-size: 11px; horizontal-alignment: center; overflow: elide; }
+            Rectangle {
+                x: parent.width - 22px; y: 0px; width: 24px; height: 24px; border-radius: 12px; background: Theme.primary;
+                Icon { d: Icons.plus; size: 16px; tint: Theme.on-primary; }
+                TouchArea { clicked => { Sys.qs-add(t.id); } }
+            }
         }
     }
 }

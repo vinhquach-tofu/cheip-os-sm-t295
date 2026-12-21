@@ -39,8 +39,8 @@ export { Setup, Calc, Kbd, Theme, Icons, Style, Clock, Sys, Shell, Cal, Notes, C
 // System log: what the phone is doing (cores, clock, charger, USB, network, input)
 component LogApp inherits Rectangle {
     background: Theme.surface;
-    // Read only while the app is open; sections keep their place
-    Timer { interval: 4s; running: true; triggered => { Sys.refresh-log(); } }
+    // Read only while the app is open and the screen is on; sections keep their place
+    Timer { interval: 4s; running: Shell.app-open && !Shell.screen-off; triggered => { Sys.refresh-log(); } }
     init => { Sys.refresh-log(); }
     StatusBar { y: 0; width: parent.width; }
     Text { x: 24px; y: 40px; text: @tr("Log"); color: Theme.on-surface; font-family: Theme.display; font-size: 30px; font-weight: 500; }
@@ -469,6 +469,7 @@ export component AppWindow inherits Window {
     // Back: one step back inside the app first (a page, a folder, a viewer,
     // the previous web page); the app closes only from its first screen
     public function go-back() {
+        if (Sys.standby-sheet) { Sys.standby-sheet = false; return; }
         if (Shell.edge-open) { Shell.edge-open = false; return; }
         if (Pick.open) { Pick.cancel(); return; }
         if (Shell.folder-open && !Shell.app-open) { Shell.folder-open = false; return; }
@@ -1221,6 +1222,9 @@ export component AppWindow inherits Window {
                 Text { width: 100%; text: Sys.hours + ":" + Sys.minutes; color: Theme.primary; font-family: Theme.display; font-size: root.land ? 96px : 76px; font-weight: 600; horizontal-alignment: center; }
                 Text { width: 100%; text: Sys.date; color: #d8dde6; font-family: Theme.body; font-size: 18px; horizontal-alignment: center; }
                 Text { width: 100%; text: Sys.battery + "%" + (Sys.charging ? @tr(" · Charging") : ""); color: #6ee7b7; font-family: Theme.body; font-size: 15px; font-weight: 600; horizontal-alignment: center; }
+                if Shell.standby-photo-empty: Text {
+                    width: 100%; text: @tr("No photos yet · add some to ~/Pictures for the Photo Frame"); color: #ffffff99; font-family: Theme.body; font-size: 14px; horizontal-alignment: center;
+                }
                 if !root.land || (Weather.temp == "" && !Audio.active): Text {
                     width: 100%; text: @tr("Tap anywhere to exit StandBy"); color: #ffffff55; font-family: Theme.body; font-size: 13px; horizontal-alignment: center;
                 }

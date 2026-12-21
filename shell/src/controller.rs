@@ -570,6 +570,20 @@ pub fn exit_aod(ui: &AppWindow) {
     }
 }
 
+/// Smart AOD switched off in Settings: leave the AOD glance, close any active
+/// StandBy and, if the screen is off, put the panel back to sleep for real
+pub fn smart_aod_off(ui: &AppWindow) {
+    exit_aod(ui);
+    let sh = ui.global::<Shell>();
+    if sh.get_standby_active() {
+        exit_standby(ui);
+    }
+    let live = shared().and_then(|st| st.try_borrow().ok().map(|s| s.live)).unwrap_or(false);
+    if sh.get_screen_off() && live {
+        sys::set_screen(false);
+    }
+}
+
 /// Suono o vibrazione secondo squillo / vibrazione / silenzioso
 pub fn alert(ui: &AppWindow, sound: crate::feedback::Sound, vibrate_ms: u16) {
     let sys = ui.global::<Sys>();
@@ -1827,6 +1841,10 @@ fn plug_changed(ui: &AppWindow, ch: bool) {
             }
             if ui.global::<Shell>().get_screen_off() && ui.global::<Shell>().get_aod_visible() {
                 enter_aod(ui, 10);
+            }
+            // Unplugged: a StandBy desk clock/photo frame ends, the normal timeout resumes
+            if ui.global::<Shell>().get_standby_active() {
+                exit_standby(ui);
             }
         }
         if PREV_CHARGING.with(|p| p.replace(Some(ch))) == Some(false) && ch {
@@ -3115,6 +3133,8 @@ fn set_pref_ui(ui: &AppWindow, k: &str, v: i32) {
         "aod_style" => s.set_aod_style(v.clamp(0, 3)),
         "aod_color" => s.set_aod_color(v.clamp(0, 4)),
         "aod_mode" => s.set_aod_mode(v.clamp(0, 2)),
+        "smart_aod" => s.set_smart_aod(v != 0),
+        "fps" => s.set_show_fps(v != 0),
         "w_weather" => {
             s.set_w_weather(v != 0);
             WEATHER_ON.store(v != 0, std::sync::atomic::Ordering::Relaxed);
@@ -3211,6 +3231,13 @@ pub fn planned_restart() -> ! {
     std::process::exit(0);
 }
 
+/// Location mode chosen in Settings > Location: true = GPS only (no Wi-Fi lookup)
+pub fn loc_device_only() -> bool {
+    shared()
+        .and_then(|st| st.try_borrow().ok().map(|s| s.store.data.prefs.get("loc_mode").map(|v| v == "device").unwrap_or(false)))
+        .unwrap_or(false)
+}
+
 const TIMEOUTS: [u64; 6] = [15, 30, 60, 120, 300, 0];
 
 /// Every second: turn the screen off after the chosen time without touches
@@ -3247,7 +3274,7 @@ fn screen_timeout_tick(ui: &AppWindow) {
         return;
     }
     // StandBy Desk Clock / Photo Frame: auto-launch when charging in landscape (never over an open app)
-    if timed_out && sysg.get_standby_desk() && !ui.global::<Shell>().get_app_open() {
+    if timed_out && sysg.get_smart_aod() && sysg.get_standby_desk() && !ui.global::<Shell>().get_app_open() {
         let plugged = sysg.get_charging() || crate::system::charger_online().unwrap_or(false);
         let sz = ui.window().size();
         let land = ui.global::<Shell>().get_landscape() || sz.width > sz.height || crate::ctl_rotate::sensed_landscape();
@@ -4183,12 +4210,8 @@ pub fn wire(ui: &AppWindow, store: Store, now: NaiveDateTime, live: bool) -> Sha
         if ui.global::<Shell>().get_close_drag() <= 0.0 {
             capture_app(&ui);
         }
-        // Always dismiss transient sheets so reopening Settings/Picker never shows a stale popup
-        let setg = ui.global::<Settings>();
-        setg.set_choice_open(false);
-        setg.set_name_open(false);
-        setg.set_lock_setup_open(false);
-        setg.set_lock_verify(false);
+        // Always dismiss transient sheets and reset the Settings page/search so reopening never shows a stale popup or page
+        crate::ctl_settings::closed(&ui);
         ui.global::<Shell>().set_edge_open(false);
         if ui.global::<Pick>().get_open() {
             ui.global::<Pick>().invoke_cancel();
@@ -5105,6 +5128,7 @@ pub fn wire(ui: &AppWindow, store: Store, now: NaiveDateTime, live: bool) -> Sha
         sysg.set_perf_hud(pf("perf_hud").map(|v| v > 0.5).unwrap_or(false));
         sysg.set_extra_dim(pf("extra_dim").map(|v| v > 0.5).unwrap_or(false));
         sysg.set_layout_bounds(pf("layout_bounds").map(|v| v > 0.5).unwrap_or(false));
+        sysg.set_show_fps(pf("fps").map(|v| v > 0.5).unwrap_or(false));
         if let Some(fs) = pf("font_scale") {
             ui.global::<Style>().set_font_scale(fs.clamp(0.8, 1.4));
         }
@@ -5250,9 +5274,8 @@ pub fn start_timers(ui: &AppWindow, st: &Shared) -> Vec<slint::Timer> {
                 update_bedtime(&ui);
             }
             // frame rate overlay: the renderer's own measure (every 120 frames)
-            let on = shared().map(|st| st.borrow().store.data.prefs.get("fps").map(|v| v == "1").unwrap_or(false)).unwrap_or(false);
             let sys = ui.global::<Sys>();
-            sys.set_show_fps(on);
+            let on = sys.get_show_fps();
             if on {
                 let run = std::env::var_os("XDG_RUNTIME_DIR").map(std::path::PathBuf::from).filter(|d| d.is_dir()).unwrap_or_else(|| std::path::PathBuf::from("/tmp"));
                 let r = std::fs::read_to_string(run.join("cheip-renderer.txt")).or_else(|_| std::fs::read_to_string("/run/cheip-renderer.txt")).unwrap_or_default();
@@ -5724,17 +5747,20 @@ pub fn enter_standby(ui: &AppWindow, photos: bool) {
         if list.is_empty() {
             STANDBY_PHOTOS.with(|p| p.borrow_mut().clear());
             sh.set_standby_has_photo(false);
+            sh.set_standby_photo_empty(true);
             sh.set_standby_photo(slint::Image::default());
             toast(ui, "StandBy clock · Add photos to ~/Pictures for Photo Frame");
         } else {
             STANDBY_PHOTOS.with(|p| *p.borrow_mut() = list);
             STANDBY_IDX.with(|i| i.set(0));
+            sh.set_standby_photo_empty(false);
             sh.set_standby_has_photo(true);
             standby_next_photo(ui);
         }
     } else {
         STANDBY_PHOTOS.with(|p| p.borrow_mut().clear());
         sh.set_standby_has_photo(false);
+        sh.set_standby_photo_empty(false);
         sh.set_standby_photo(slint::Image::default());
     }
 }
@@ -5746,6 +5772,7 @@ pub fn exit_standby(ui: &AppWindow) {
     }
     sh.set_standby_active(false);
     sh.set_standby_has_photo(false);
+    sh.set_standby_photo_empty(false);
     sh.set_standby_photo(slint::Image::default());
     STANDBY_PHOTOS.with(|p| p.borrow_mut().clear());
     if let Some(prev) = STANDBY_PREV_BRIGHT.with(|b| b.take()) {

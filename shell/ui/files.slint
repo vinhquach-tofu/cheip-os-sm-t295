@@ -450,7 +450,7 @@ export component FilesApp inherits Rectangle {
             text: Files.status; color: Theme.inverse-on-surface; font-family: Theme.body; font-size: 14px; vertical-alignment: center;
         }
         TouchArea { clicked => { Files.status = ""; } }
-        Timer { interval: 3500ms; running: true; triggered => { Files.status = ""; } }
+        Timer { interval: 3500ms; running: !Shell.screen-off; triggered => { Files.status = ""; } }
     }
 
     }

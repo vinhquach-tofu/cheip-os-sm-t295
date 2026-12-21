@@ -1,4 +1,4 @@
-//! What each app may use: camera, microphone, network. One list for the
+//! What each app may use: camera, microphone, network, location. One list for the
 //! three kinds of app, shown and switched in Settings > Apps > the app (and,
 //! for Store apps, in their Store page).
 //!
@@ -77,6 +77,7 @@ pub fn of(app: &str) -> Vec<(&'static str, &'static str, &'static str)> {
     const MIC: (&str, &str, &str) = ("mic", "Microphone", "Record sound");
     const NET: (&str, &str, &str) = ("net", "Network", "Wi-Fi and mobile data");
     const NOTIF: (&str, &str, &str) = ("notif", "Notifications", "Show in the shade and on the lock screen");
+    const LOC: (&str, &str, &str) = ("loc", "Location", "Use GPS and Wi-Fi to find where you are");
     if app.starts_with("linux.") {
         return vec![CAM, MIC, NET];
     }
@@ -84,7 +85,8 @@ pub fn of(app: &str) -> Vec<(&'static str, &'static str, &'static str)> {
         "camera" => vec![CAM, MIC],
         "browser" => vec![NET],
         "mail" | "novagram" | "store" => vec![NET, NOTIF],
-        "weather" | "radio" | "maps" | "code" => vec![NET],
+        "weather" | "maps" => vec![NET, LOC],
+        "radio" | "code" => vec![NET],
         "phone" | "messages" | "calendar" | "files" | "settings" => vec![NOTIF],
         _ => vec![],
     }
@@ -107,6 +109,10 @@ mod tests {
         assert_eq!(dump(&m), "camera:cam=0,linux.foo:mic=1");
         assert_eq!(of("linux.foo").len(), 3);
         assert!(of("camera").iter().any(|p| p.0 == "mic"));
+        assert!(of("weather").iter().any(|p| p.0 == "loc"));
+        assert!(of("maps").iter().any(|p| p.0 == "loc"));
+        assert!(default("weather", "loc"));
+        assert!(default("maps", "loc"));
         assert!(of("calculator").is_empty());
     }
 }

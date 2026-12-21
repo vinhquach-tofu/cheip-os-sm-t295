@@ -3,2709 +3,5862 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Language: vi\n"
 
+#: shell\ui\appopts.slint:86 shell\ui\settings.slint:361
+msgid "Version "
+msgstr "Phiên bản "
+
+#: shell\ui\appopts.slint:90 shell\ui\files.slint:720 shell\ui\gadgets.slint:627
+msgid "Install"
+msgstr "Cài đặt"
+
+#: shell\ui\appopts.slint:91 shell\ui\files.slint:720 shell\ui\store.slint:35
+msgid "Update"
+msgstr "Cập nhật"
+
+#: shell\ui\appopts.slint:92
+msgid "Store page"
+msgstr "Trang Cửa hàng"
+
+#: shell\ui\appopts.slint:93 shell\ui\screens.slint:1676
+msgid "Remove"
+msgstr "Gỡ bỏ"
+
+#: shell\ui\appopts.slint:95
+msgid "Options"
+msgstr "Tùy chọn"
+
+#: shell\ui\appopts.slint:98 shell\src\ctl_settings.rs:377
+msgid "Credits"
+msgstr "Ghi công"
+
+#: shell\ui\appopts.slint:103
+msgid "Made with the help of {} on GitHub. Thank you!"
+msgstr "Được xây dựng với sự giúp đỡ của {} trên GitHub. Xin cảm ơn!"
+
+#: shell\ui\apps.slint:77 apps\novagram\src\tg.rs:326 shell\src\ctl_weather.rs:153
+msgid "Today"
+msgstr "Hôm nay"
+
+#: shell\ui\apps.slint:84 shell\ui\clock.slint:52 shell\ui\setup.slint:170
 msgctxt "Monday"
 msgid "M"
 msgstr "T2"
 
+#: shell\ui\apps.slint:84 shell\ui\clock.slint:52 shell\ui\setup.slint:170
 msgctxt "Tuesday"
 msgid "T"
 msgstr "T3"
 
+#: shell\ui\apps.slint:84 shell\ui\clock.slint:52 shell\ui\setup.slint:170
 msgctxt "Wednesday"
 msgid "W"
 msgstr "T4"
 
+#: shell\ui\apps.slint:84 shell\ui\clock.slint:52 shell\ui\setup.slint:170
 msgctxt "Thursday"
 msgid "T"
 msgstr "T5"
 
+#: shell\ui\apps.slint:84 shell\ui\clock.slint:52 shell\ui\setup.slint:170
 msgctxt "Friday"
 msgid "F"
 msgstr "T6"
 
+#: shell\ui\apps.slint:84 shell\ui\clock.slint:52 shell\ui\setup.slint:170
 msgctxt "Saturday"
 msgid "S"
 msgstr "T7"
 
+#: shell\ui\apps.slint:84 shell\ui\clock.slint:52 shell\ui\setup.slint:170
 msgctxt "Sunday"
 msgid "S"
 msgstr "CN"
 
-msgid "Version "
-msgstr "Phiên bản "
-
-msgid "Version"
-msgstr "Phiên bản"
-
-msgid "Install"
-msgstr "Cài đặt"
-
-msgid "Update"
-msgstr "Cập nhật"
-
-msgid "Updates"
-msgstr "Cập nhật"
-
-msgid "Store page"
-msgstr "Trang Cửa hàng"
-
-msgid "Remove"
-msgstr "Gỡ bỏ"
-
-msgid "Options"
-msgstr "Tùy chọn"
-
-msgid "Credits"
-msgstr "Ghi công"
-
-msgid "Made with the help of {} on GitHub. Thank you!"
-msgstr "Được xây dựng với sự giúp đỡ của {} trên GitHub. Xin cảm ơn!"
-
-msgid "Today"
-msgstr "Hôm nay"
-
-msgid "Yesterday"
-msgstr "Hôm qua"
-
+#: shell\ui\apps.slint:131
 msgid " event"
 msgstr " sự kiện"
 
+#: shell\ui\apps.slint:131
 msgid " events"
 msgstr " sự kiện"
 
+#: shell\ui\apps.slint:141
 msgid "Nothing planned. Tap + to add an event"
 msgstr "Chưa có lịch hẹn. Chạm + để thêm sự kiện"
 
+#: shell\ui\apps.slint:145
 msgid "Coming up"
 msgstr "Sắp diễn ra"
 
+#: shell\ui\apps.slint:168
 msgid "New event"
 msgstr "Sự kiện mới"
 
+#: shell\ui\apps.slint:168
 msgid "Edit event"
 msgstr "Sửa sự kiện"
 
+#: shell\ui\apps.slint:174 shell\ui\apps.slint:429 shell\ui\apps.slint:451
 msgid "Title"
 msgstr "Tiêu đề"
 
+#: shell\ui\apps.slint:179 shell\ui\setup.slint:204
 msgid "Time"
 msgstr "Thời gian"
 
-msgid "Date"
-msgstr "Ngày"
-
+#: shell\ui\apps.slint:190
 msgid "Reminder"
 msgstr "Nhắc nhở"
 
+#: shell\ui\apps.slint:200 shell\ui\clock.slint:165 shell\ui\files.slint:92
 msgid "Cancel"
 msgstr "Hủy"
 
+#: shell\ui\apps.slint:202 shell\ui\phone.slint:410 shell\ui\remote.slint:116
 msgid "Save"
 msgstr "Lưu"
 
-msgid "Save as"
-msgstr "Lưu thành"
-
-msgid "Save here"
-msgstr "Lưu tại đây"
-
-msgid "Saved"
-msgstr "Đã lưu"
-
-msgid "Done"
-msgstr "Xong"
-
-msgid "OK"
-msgstr "OK"
-
-msgid "Back"
-msgstr "Quay lại"
-
-msgid "Next"
-msgstr "Tiếp theo"
-
-msgid "Prev"
-msgstr "Trước"
-
-msgid "Skip"
-msgstr "Bỏ qua"
-
-msgid "Continue"
-msgstr "Tiếp tục"
-
-msgid "Start"
-msgstr "Bắt đầu"
-
-msgid "Stop"
-msgstr "Dừng"
-
-msgid "Reset"
-msgstr "Đặt lại"
-
-msgid "Refresh"
-msgstr "Làm mới"
-
-msgid "Clear"
-msgstr "Xóa"
-
-msgid "Clear all"
-msgstr "Xóa tất cả"
-
-msgid "Close"
-msgstr "Đóng"
-
-msgid "Open"
-msgstr "Mở"
-
-msgid "Edit"
-msgstr "Chỉnh sửa"
-
-msgid "Add"
-msgstr "Thêm"
-
-msgid "New"
-msgstr "Mới"
-
-msgid "Delete"
-msgstr "Xóa"
-
-msgid "Discard"
-msgstr "Bỏ qua"
-
-msgid "Keep"
-msgstr "Giữ lại"
-
-msgid "Copy"
-msgstr "Sao chép"
-
-msgid "Copy "
-msgstr "Sao chép "
-
-msgid "Copied"
-msgstr "Đã sao chép"
-
-msgid "Cut"
-msgstr "Cắt"
-
-msgid "Paste"
-msgstr "Dán"
-
-msgid "Paste here"
-msgstr "Dán vào đây"
-
-msgid "Move"
-msgstr "Di chuyển"
-
-msgid "Move "
-msgstr "Di chuyển "
-
-msgid "Rename"
-msgstr "Đổi tên"
-
-msgid "Select all"
-msgstr "Chọn tất cả"
-
-msgid "Share"
-msgstr "Chia sẻ"
-
-msgid "Send"
-msgstr "Gửi"
-
-msgid "Send "
-msgstr "Gửi "
-
-msgid "Sending…"
-msgstr "Đang gửi…"
-
-msgid "Sending"
-msgstr "Đang gửi"
-
-msgid "Sent"
-msgstr "Đã gửi"
-
-msgid "Search"
-msgstr "Tìm kiếm"
-
-msgid "Find"
-msgstr "Tìm"
-
-msgid "Replace"
-msgstr "Thay thế"
-
-msgid "Replace with"
-msgstr "Thay bằng"
-
-msgid "Find and replace"
-msgstr "Tìm và thay thế"
-
-msgid "All"
-msgstr "Tất cả"
-
-msgid "On"
-msgstr "Bật"
-
-msgid "Off"
-msgstr "Tắt"
-
-msgid "More"
-msgstr "Thêm"
-
-msgid "Info"
-msgstr "Thông tin"
-
-msgid "Name"
-msgstr "Tên"
-
-msgid "Password"
-msgstr "Mật khẩu"
-
-msgid "Connect"
-msgstr "Kết nối"
-
-msgid "Connected"
-msgstr "Đã kết nối"
-
-msgid "Connecting…"
-msgstr "Đang kết nối…"
-
-msgid "Connecting."
-msgstr "Đang kết nối."
-
-msgid "Loading..."
-msgstr "Đang tải..."
-
-msgid "Loading…"
-msgstr "Đang tải…"
-
-msgid "Checking..."
-msgstr "Đang kiểm tra..."
-
-msgid "Checking…"
-msgstr "Đang kiểm tra…"
-
-msgid "Downloading…"
-msgstr "Đang tải xuống…"
-
-msgid "Downloading"
-msgstr "Đang tải xuống"
-
-msgid "Updating…"
-msgstr "Đang cập nhật…"
-
-msgid "Installing…"
-msgstr "Đang cài đặt…"
-
-msgid "Please wait…"
-msgstr "Vui lòng đợi…"
-
-msgid "Try again"
-msgstr "Thử lại"
-
-msgid "Later"
-msgstr "Để sau"
-
-msgid "Not now"
-msgstr "Không phải lúc này"
-
-msgid "Never"
-msgstr "Không bao giờ"
-
-msgid "Once"
-msgstr "Một lần"
-
-msgid "Every day"
-msgstr "Hằng ngày"
-
-msgid "Weekdays"
-msgstr "Ngày trong tuần"
-
-msgid "Weekends"
-msgstr "Cuối tuần"
-
-msgid "Play"
-msgstr "Phát"
-
-msgid "Playing"
-msgstr "Đang phát"
-
-msgid "Paused"
-msgstr "Tạm dừng"
-
-msgid "Resume"
-msgstr "Tiếp tục"
-
-msgid "Hold"
-msgstr "Giữ"
-
-msgid "On hold"
-msgstr "Đang giữ"
-
-msgid "January"
-msgstr "Tháng 1"
-
-msgid "February"
-msgstr "Tháng 2"
-
-msgid "March"
-msgstr "Tháng 3"
-
-msgid "April"
-msgstr "Tháng 4"
-
-msgid "May"
-msgstr "Tháng 5"
-
-msgid "June"
-msgstr "Tháng 6"
-
-msgid "July"
-msgstr "Tháng 7"
-
-msgid "August"
-msgstr "Tháng 8"
-
-msgid "September"
-msgstr "Tháng 9"
-
-msgid "October"
-msgstr "Tháng 10"
-
-msgid "November"
-msgstr "Tháng 11"
-
-msgid "December"
-msgstr "Tháng 12"
-
-msgid "Monday"
-msgstr "Thứ Hai"
-
-msgid "Tuesday"
-msgstr "Thứ Ba"
-
-msgid "Wednesday"
-msgstr "Thứ Tư"
-
-msgid "Thursday"
-msgstr "Thứ Năm"
-
-msgid "Friday"
-msgstr "Thứ Sáu"
-
-msgid "Saturday"
-msgstr "Thứ Bảy"
-
-msgid "Sunday"
-msgstr "Chủ Nhật"
-
-msgid "Phone"
-msgstr "Điện thoại"
-
-msgid "Messages"
-msgstr "Tin nhắn"
-
-msgid "Browser"
-msgstr "Trình duyệt"
-
-msgid "Camera"
-msgstr "Máy ảnh"
-
-msgid "Files"
-msgstr "Tệp tin"
-
-msgid "Clock"
-msgstr "Đồng hồ"
-
-msgid "Calendar"
-msgstr "Lịch"
-
+#: shell\ui\apps.slint:319 shell\ui\screens.slint:717 shell\ui\screens.slint:1544
 msgid "Notes"
 msgstr "Ghi chú"
 
-msgid "Calculator"
-msgstr "Máy tính"
-
-msgid "Settings"
-msgstr "Cài đặt"
-
-msgid "Store"
-msgstr "Cửa hàng"
-
-msgid "Weather"
-msgstr "Thời tiết"
-
-msgid "Music"
-msgstr "Âm nhạc"
-
-msgid "Radio"
-msgstr "Đài phát thanh"
-
-msgid "Radio & Podcasts"
-msgstr "Đài & Podcast"
-
-msgid "Mail"
-msgstr "Thư điện tử"
-
-msgid "Maps"
-msgstr "Bản đồ"
-
-msgid "Remote"
-msgstr "Điều khiển TV"
-
-msgid "Code"
-msgstr "Mã nguồn & Terminal"
-
-msgid "Terminal"
-msgstr "Dòng lệnh (Terminal)"
-
-msgid "Gadgets"
-msgstr "Tiện ích (Gadgets)"
-
-msgid "Log"
-msgstr "Nhật ký hệ thống"
-
-msgid "Contacts"
-msgstr "Danh bạ"
-
-msgid "Recents"
-msgstr "Gần đây"
-
-msgid "Keypad"
-msgstr "Bàn phím số"
-
-msgid "Alarm"
-msgstr "Báo thức"
-
-msgid "Timer"
-msgstr "Hẹn giờ"
-
-msgid "Stopwatch"
-msgstr "Bấm giờ"
-
-msgid "Home"
-msgstr "Màn hình chính"
-
-msgid "Lock"
-msgstr "Khóa màn hình"
-
-msgid "Power"
-msgstr "Nguồn"
-
-msgid "Power off"
-msgstr "Tắt nguồn"
-
-msgid "Restart"
-msgstr "Khởi động lại"
-
-msgid "Restart now"
-msgstr "Khởi động lại ngay"
-
-msgid "Restarting"
-msgstr "Đang khởi động lại"
-
-msgid "Powering off"
-msgstr "Đang tắt nguồn"
-
-msgid "Swipe up to unlock"
-msgstr "Vuốt lên để mở khóa"
-
-msgid "Unlock to see it"
-msgstr "Mở khóa để xem"
-
-msgid "Unlock to open it"
-msgstr "Mở khóa để mở"
-
-msgid "Enter your PIN"
-msgstr "Nhập mã PIN"
-
-msgid "Draw your pattern"
-msgstr "Vẽ hình mở khóa"
-
-msgid "Choose a PIN (4 to 8 digits)"
-msgstr "Chọn mã PIN (4 đến 8 chữ số)"
-
-msgid "Draw a pattern (4 dots or more)"
-msgstr "Vẽ hình mở khóa (từ 4 điểm trở lên)"
-
-msgid "Type it again"
-msgstr "Nhập lại lần nữa"
-
-msgid "Draw it again"
-msgstr "Vẽ lại lần nữa"
-
-msgid "Wrong PIN"
-msgstr "Sai mã PIN"
-
-msgid "Wrong pattern"
-msgstr "Sai hình mở khóa"
-
-msgid "They don't match, try again"
-msgstr "Không khớp, hãy thử lại"
-
-msgid "Charging"
-msgstr "Đang sạc"
-
-msgid "Charging · "
-msgstr "Đang sạc · "
-
-msgid " · Charging"
-msgstr " · Đang sạc"
-
-msgid "Smart AOD · Double-tap to wake"
-msgstr "AOD thông minh · Chạm đúp để mở khóa"
-
-msgid "Double-tap to wake"
-msgstr "Chạm đúp để đánh thức"
-
-msgid "Vol+ & Vol− to unlock"
-msgstr "Nhấn Vol+ & Vol− để mở khóa"
-
-msgid "Tap anywhere to exit StandBy"
-msgstr "Chạm bất kỳ đâu để thoát StandBy"
-
-msgid "White"
-msgstr "Trắng"
-
-msgid "Warm"
-msgstr "Ấm"
-
-msgid "Soft"
-msgstr "Dịu"
-
-msgid "Edit home screen"
-msgstr "Chỉnh sửa màn hình chính"
-
-msgid "Edit tiles"
-msgstr "Sửa ô nhanh"
-
-msgid "Hold and drag to move · tap − to remove"
-msgstr "Nhấn giữ để kéo · chạm − để gỡ"
-
-msgid "Add tiles"
-msgstr "Thêm ô nhanh"
-
-msgid "Every tile is in use"
-msgstr "Đã dùng hết các ô"
-
-msgid "No notifications"
-msgstr "Không có thông báo"
-
-msgid "Notifications"
-msgstr "Thông báo"
-
-msgid "No recent apps"
-msgstr "Không có ứng dụng gần đây"
-
-msgid "App info"
-msgstr "Thông tin ứng dụng"
-
-msgid "Uninstall"
-msgstr "Gỡ cài đặt"
-
-msgid "Uninstall "
-msgstr "Gỡ cài đặt "
-
-msgid "Add to dock"
-msgstr "Thêm vào thanh Dock"
-
-msgid "Remove from dock"
-msgstr "Gỡ khỏi thanh Dock"
-
-msgid "Dock is full"
-msgstr "Thanh Dock đã đầy"
-
-msgid "Delete folder"
-msgstr "Xóa thư mục"
-
-msgid "Let go to put it on the home"
-msgstr "Thả tay để đặt ra màn hình chính"
-
-msgid "Hold an app and drag it out"
-msgstr "Nhấn giữ ứng dụng và kéo ra ngoài"
-
-msgid "Widgets"
-msgstr "Tiện ích (Widget)"
-
-msgid "Widget"
-msgstr "Tiện ích"
-
-msgid "Big clock"
-msgstr "Đồng hồ lớn"
-
-msgid "Clock and three readings"
-msgstr "Đồng hồ và 3 thông số"
-
-msgid "On home"
-msgstr "Trên màn hình chính"
-
-msgid "Next alarm"
-msgstr "Báo thức tiếp theo"
-
-msgid "Next alarm  "
-msgstr "Báo thức kế tiếp  "
-
-msgid "Next event"
-msgstr "Sự kiện kế tiếp"
-
-msgid "Now playing"
-msgstr "Đang phát"
-
-msgid "Nothing playing"
-msgstr "Không có nhạc đang phát"
-
-msgid "No events"
-msgstr "Không có sự kiện"
-
-msgid "No notes"
-msgstr "Chưa có ghi chú"
-
-msgid "None set"
-msgstr "Chưa đặt"
-
-msgid "Customize big clock"
-msgstr "Tùy chỉnh đồng hồ lớn"
-
-msgid "Customize "
-msgstr "Tùy chỉnh "
-
-msgid "Background"
-msgstr "Nền"
-
-msgid "Glass"
-msgstr "Trong mờ"
-
-msgid "Solid"
-msgstr "Đậm"
-
-msgid "Colour"
-msgstr "Màu sắc"
-
-msgid "Clock size"
-msgstr "Cỡ đồng hồ"
-
-msgid "Text size"
-msgstr "Cỡ chữ"
-
-msgid "Shows"
-msgstr "Hiển thị"
-
-msgid "Shows (up to three)"
-msgstr "Hiển thị (tối đa 3 mục)"
-
-msgid "Show the bar"
-msgstr "Hiện thanh mức"
-
-msgid "Show the description"
-msgstr "Hiện mô tả"
-
-msgid "Show the time of the event"
-msgstr "Hiện giờ sự kiện"
-
-msgid "Show the artist"
-msgstr "Hiện nghệ sĩ"
-
-msgid "Show system, Android and swap"
-msgstr "Hiện hệ thống, Android và Swap"
-
-msgid "Four at most: remove one first"
-msgstr "Tối đa 4 tiện ích: hãy gỡ bớt 1 cái"
-
-msgid "Tap + to add, hold to move"
-msgstr "Chạm + để thêm, nhấn giữ để sắp xếp"
-
-msgid "Hold and drag to rearrange"
-msgstr "Nhấn giữ và kéo để sắp xếp lại"
-
-msgid " MB freed"
-msgstr " MB đã giải phóng"
-
-msgid " MB used"
-msgstr " MB đã dùng"
-
-msgid "Swap "
-msgstr "Swap "
-
-msgid "Memory"
-msgstr "Bộ nhớ RAM"
-
-msgid "Battery"
-msgstr "Pin"
-
-msgid "Storage"
-msgstr "Bộ nhớ lưu trữ"
-
-msgid "Built in"
-msgstr "Tích hợp sẵn"
-
-msgid "Killed"
-msgstr "Đã đóng"
-
-msgid "System "
-msgstr "Hệ thống "
-
-msgid "Alarm "
-msgstr "Báo thức "
-
-msgid "Timer paused"
-msgstr "Hẹn giờ tạm dừng"
-
-msgid "Stopwatch  "
-msgstr "Bấm giờ  "
-
-msgid "Check"
-msgstr "Kiểm tra"
-
-msgid "Bluetooth"
-msgstr "Bluetooth"
-
-msgid "Dark theme"
-msgstr "Giao diện tối"
-
-msgid "Flashlight"
-msgstr "Đèn pin"
-
-msgid "Mobile data"
-msgstr "Dữ liệu di động"
-
-msgid "Auto-rotate"
-msgstr "Tự động xoay"
-
-msgid "Airplane mode"
-msgstr "Chế độ máy bay"
-
-msgid "Do Not Disturb"
-msgstr "Không làm phiền"
-
-msgid "Battery Saver"
-msgstr "Tiết kiệm pin"
-
-msgid "Night Light"
-msgstr "Ánh sáng đêm"
-
-msgid "Location"
-msgstr "Vị trí"
-
-msgid "Hotspot"
-msgstr "Điểm phát sóng"
-
-msgid "Android"
-msgstr "Android"
-
-msgid "Auto brightness"
-msgstr "Độ sáng tự động"
-
-msgid "Screen Recorder"
-msgstr "Quay màn hình"
-
-msgid "Stop Recording"
-msgstr "Dừng quay"
-
-msgid "Touch Lock"
-msgstr "Khóa cảm ứng"
-
-msgid "E-Reader Mode"
-msgstr "Chế độ Đọc sách"
-
-msgid "E-Reader: ON"
-msgstr "Đọc sách: BẬT"
-
-msgid "Clean RAM"
-msgstr "Dọn RAM"
-
-msgid "Pick a setting on the left"
-msgstr "Chọn một mục cài đặt bên trái"
-
-msgid "Search settings"
-msgstr "Tìm kiếm cài đặt"
-
-msgid "No settings match \""
-msgstr "Không tìm thấy cài đặt cho \""
-
-msgid "Network & internet"
-msgstr "Mạng và Internet"
-
-msgid "No Wi-Fi hardware found"
-msgstr "Không tìm thấy phần cứng Wi-Fi"
-
-msgid "Wi-Fi, mobile data"
-msgstr "Wi-Fi, dữ liệu di động"
-
-msgid "Wi-Fi off"
-msgstr "Wi-Fi đang tắt"
-
-msgid "Wi-Fi on"
-msgstr "Wi-Fi đang bật"
-
-msgid "Connected devices"
-msgstr "Thiết bị đã kết nối"
-
-msgid "Bluetooth, USB file transfer"
-msgstr "Bluetooth, truyền tệp USB"
-
-msgid "Apps"
-msgstr "Ứng dụng"
-
-msgid "Recent apps, all apps, Android"
-msgstr "Ứng dụng gần đây, tất cả ứng dụng"
-
-msgid "Level not available"
-msgstr "Không có dữ liệu pin"
-
-msgid " used of "
-msgstr " đã dùng trên "
-
-msgid "used of "
-msgstr "đã dùng trên "
-
-msgid "Sound & vibration"
-msgstr "Âm thanh và rung"
-
-msgid "Ring"
-msgstr "Chuông"
-
-msgid "Vibrate"
-msgstr "Rung"
-
-msgid "Silent"
-msgstr "Im lặng"
-
-msgid " · Volume "
-msgstr " · Âm lượng "
-
-msgid "Display & touch"
-msgstr "Hiển thị và cảm ứng"
-
-msgid "Brightness, navigation, screen timeout"
-msgstr "Độ sáng, điều hướng, thời gian chờ"
-
-msgid "Wallpaper & home"
-msgstr "Hình nền và màn hình chính"
-
-msgid "Style, app names, widget, icons"
-msgstr "Giao diện, tên ứng dụng, widget, biểu tượng"
-
-msgid "Accessibility"
-msgstr "Hỗ trợ tiếp cận"
-
-msgid "Remove animations"
-msgstr "Tắt hoạt ảnh"
-
-msgid "Security & lock screen"
-msgstr "Bảo mật và màn hình khóa"
-
-msgid "PIN, pattern, lock screen shortcuts"
-msgstr "Mã PIN, hình vẽ, lối tắt màn hình khóa"
-
-msgid "Security & privacy"
-msgstr "Bảo mật và quyền riêng tư"
-
-msgid "Android apps"
-msgstr "Ứng dụng Android"
-
-msgid "Setting up"
-msgstr "Đang thiết lập"
-
-msgid "Starting"
-msgstr "Đang khởi động"
-
-msgid "Running"
-msgstr "Đang chạy"
-
-msgid "Suspended"
-msgstr "Tạm dừng"
-
-msgid "Suspending"
-msgstr "Đang tạm dừng"
-
-msgid "Not set up"
-msgstr "Chưa thiết lập"
-
-msgid "Set up"
-msgstr "Thiết lập"
-
-msgid "Set up failed"
-msgstr "Thiết lập thất bại"
-
-msgid "Suspend"
-msgstr "Tạm dừng"
-
-msgid "System"
-msgstr "Hệ thống"
-
-msgid "Languages, time, reset"
-msgstr "Ngôn ngữ, ngày giờ, đặt lại"
-
-msgid "System update"
-msgstr "Cập nhật hệ thống"
-
-msgid "Update available: "
-msgstr "Có bản cập nhật mới: "
-
-msgid "About "
-msgstr "Giới thiệu "
-
-msgid "About phone"
-msgstr "Giới thiệu thiết bị"
-
-msgid "About tablet"
-msgstr "Giới thiệu máy tính bảng"
-
-msgid "Changing language…"
-msgstr "Đang chuyển ngôn ngữ…"
-
-msgid "Internet"
-msgstr "Internet"
-
-msgid "Use Wi-Fi"
-msgstr "Bật Wi-Fi"
-
-msgid "Wi-Fi is off"
-msgstr "Wi-Fi đang tắt"
-
-msgid "Looking for networks"
-msgstr "Đang tìm mạng Wi-Fi"
-
-msgid "Available networks"
-msgstr "Mạng hiện có"
-
-msgid "Restart the Wi-Fi chip"
-msgstr "Khởi động lại chip Wi-Fi"
-
-msgid "It is not answering: no networks can be found"
-msgstr "Chip không phản hồi: không tìm được mạng"
-
-msgid "Use data over the mobile network"
-msgstr "Dùng mạng dữ liệu di động"
-
-msgid "Needs a modem driver"
-msgstr "Cần trình điều khiển modem"
-
-msgid "Turns off all radios"
-msgstr "Tắt mọi kết nối không dây"
-
-msgid "Needs mobile data and tethering support"
-msgstr "Cần dữ liệu di động và hỗ trợ phát sóng"
-
-msgid "SIM"
-msgstr "Thẻ SIM"
-
-msgid "Carrier"
-msgstr "Nhà mạng"
-
-msgid "No SIM card found"
-msgstr "Không tìm thấy thẻ SIM"
-
-msgid "Signal"
-msgstr "Sóng di động"
-
-msgid "No signal"
-msgstr "Không có sóng"
-
-msgid "Headphones, speakers and cars"
-msgstr "Tai nghe, loa và thiết bị khác"
-
-msgid "Paired devices"
-msgstr "Thiết bị đã ghép nối"
-
-msgid "No paired devices"
-msgstr "Chưa có thiết bị đã ghép nối"
-
-msgid "Forget a device"
-msgstr "Quên thiết bị"
-
-msgid "Available devices"
-msgstr "Thiết bị khả dụng"
-
-msgid "Searching…"
-msgstr "Đang tìm kiếm…"
-
-msgid "Pair new device"
-msgstr "Ghép nối thiết bị mới"
-
-msgid "Put the device in pairing mode first"
-msgstr "Hãy bật chế độ ghép nối trên thiết bị trước"
-
-msgid "USB"
-msgstr "Kết nối USB"
-
-msgid "File transfer"
-msgstr "Truyền tệp tin (MTP)"
-
-msgid "Your folders on the computer, over the cable"
-msgstr "Xem thư mục máy trên máy tính qua cáp USB"
-
-msgid "   Volume"
-msgstr "   Âm lượng"
-
-msgid "Volume"
-msgstr "Âm lượng"
-
-msgid "Ring and notifications"
-msgstr "Chuông và thông báo"
-
-msgid "Music, videos and apps"
-msgstr "Nhạc, video và ứng dụng"
-
-msgid "Alarms and timers"
-msgstr "Báo thức và hẹn giờ"
-
-msgid "   Alarm sound"
-msgstr "   Âm báo thức"
-
-msgid "   Phone ringtone"
-msgstr "   Nhạc chuông"
-
-msgid "   Notification sound"
-msgstr "   Âm thông báo"
-
-msgid "Vibrate when ringing"
-msgstr "Rung khi đổ chuông"
-
-msgid "Also vibrate for calls"
-msgstr "Rung kèm chuông khi có cuộc gọi"
-
-msgid "Charging sound"
-msgstr "Âm thanh sạc"
-
-msgid "When you plug in the charger"
-msgstr "Phát âm khi cắm sạc"
-
-msgid "Low battery alert"
-msgstr "Cảnh báo pin yếu"
-
-msgid "A sound with the low battery warning"
-msgstr "Phát âm thanh khi pin yếu"
-
-msgid "Screen lock sound"
-msgstr "Âm khóa màn hình"
-
-msgid "Power key on and off"
-msgstr "Phát âm khi bật/tắt màn hình"
-
-msgid "Touch vibration"
-msgstr "Rung khi chạm"
-
-msgid "A light buzz on buttons and switches"
-msgstr "Rung nhẹ khi nhấn nút và công tắc"
-
-msgid "Keyboard"
-msgstr "Bàn phím"
-
-msgid "   Typing"
-msgstr "   Nhập liệu"
-
-msgid "   Smart input & switching"
-msgstr "   Nhập liệu & chuyển ngôn ngữ thông minh"
-
-msgid "Smart auto-switch with system language"
-msgstr "Tự đổi bàn phím theo ngôn ngữ máy"
-
-msgid "Automatically switch keyboard when system language changes; swipe spacebar or tap Globe to switch anytime"
-msgstr "Tự chuyển bộ gõ khi đổi ngôn ngữ hệ thống; vuốt phím Cách hoặc nhấn Quả cầu để đổi nhanh bất cứ lúc nào"
-
-msgid "   Download & enable keyboard languages"
-msgstr "   Tải và bật ngôn ngữ bàn phím"
-
-msgid " · Active"
-msgstr " · Đang dùng"
-
-msgid "   Quick switch active keyboard"
-msgstr "   Chọn nhanh bàn phím đang dùng"
-
-msgid "Choose keyboard language (swipe spacebar to switch)"
-msgstr "Chọn ngôn ngữ bàn phím (vuốt phím Cách để chuyển nhanh)"
-
-msgid "Vibrate on keypress"
-msgstr "Rung khi bấm phím"
-
-msgid "A light tick on every key"
-msgstr "Rung nhẹ mỗi lần gõ phím"
-
-msgid "Popup on keypress"
-msgstr "Phóng to chữ khi bấm"
-
-msgid "Show the letter above your finger"
-msgstr "Hiện ký tự nổi phía trên ngón tay"
-
-msgid "Clipboard"
-msgstr "Khay nhớ tạm"
-
-msgid "space"
-msgstr "Cách"
-
-msgid "Vibration, key popup"
-msgstr "Ngôn ngữ gõ, rung phím, phóng to chữ"
-
-msgid "   Brightness"
-msgstr "   Độ sáng"
-
-msgid "Brightness"
-msgstr "Độ sáng"
-
-msgid "Adaptive brightness"
-msgstr "Độ sáng tự động"
-
-msgid "Follows the light around you"
-msgstr "Tự điều chỉnh theo ánh sáng xung quanh"
-
-msgid "Bright by day, dim at night"
-msgstr "Sáng ban ngày, dịu vào ban đêm"
-
-msgid "   Rotation"
-msgstr "   Xoay màn hình"
-
-msgid "Auto-rotate screen"
-msgstr "Tự động xoay màn hình"
-
-msgid "Apps turn with the "
-msgstr "Ứng dụng xoay theo "
-
-msgid ", the home stays upright"
-msgstr ", màn hình chính giữ thẳng"
-
-msgid "Apps turn with the phone, the home stays upright"
-msgstr "Ứng dụng xoay theo máy, màn hình chính giữ thẳng"
-
-msgid "Needs a sensor driver"
-msgstr "Cần trình điều khiển cảm biến"
-
-msgid "Smart floating rotate button"
-msgstr "Nút xoay nổi thông minh"
-
-msgid "Shows a 3s rotate corner button when Auto-rotate is off"
-msgstr "Hiện nút xoay góc màn hình trong 3 giây khi tắt tự động xoay"
-
-msgid "   Double-tap & Pocket Mode"
-msgstr "   Chạm đúp & Chế độ bỏ túi"
-
-msgid "Double-tap to turn off screen"
-msgstr "Chạm đúp để tắt màn hình"
-
-msgid "Tap twice on the status bar, empty home, or lock screen"
-msgstr "Chạm 2 lần vào thanh trạng thái, chỗ trống màn hình chính hoặc màn hình khóa"
-
-msgid "Double-tap to wake lock screen"
-msgstr "Chạm đúp để sáng màn hình khóa"
-
-msgid "Tap twice on the off screen to wake onto Lock screen"
-msgstr "Chạm 2 lần khi màn hình tắt để hiện màn hình khóa"
-
-msgid "Smart Always-On Display (AOD)"
-msgstr "Màn hình luôn bật thông minh (AOD)"
-
-msgid "Dim clock & alerts on tap/lock (15s on battery, stays on while charging)"
-msgstr "Hiện đồng hồ & thông báo mờ (tắt sau 15 giây dùng pin, sáng liên tục khi sạc)"
-
-msgid "Smart pocket mode"
-msgstr "Chế độ chống chạm nhầm bỏ túi"
-
-msgid "Uses proximity sensor to pause AOD & block accidental wake"
-msgstr "Dùng cảm biến tiệm cận tắt AOD và chặn sáng màn hình khi bị che"
-
-msgid "   StandBy & Bedtime"
-msgstr "   StandBy & Giờ đi ngủ"
-
-msgid "StandBy desk clock"
-msgstr "Đồng hồ để bàn StandBy"
-
-msgid "Large clock, weather & media when charging in landscape"
-msgstr "Đồng hồ lớn, thời tiết & nhạc khi sạc xoay ngang"
-
-msgid "Digital photo frame in StandBy"
-msgstr "Khung ảnh kỹ thuật số trong StandBy"
-
-msgid "Cycle photos from ~/Pictures during StandBy"
-msgstr "Trình chiếu ảnh trong ~/Pictures khi ở chế độ StandBy"
-
-msgid "Bedtime routine (23:00–07:00)"
-msgstr "Lịch đi ngủ (23:00–07:00)"
-
-msgid "Auto Night Light, gentle dim & Cool profile at night"
-msgstr "Tự bật lọc ánh sáng xanh, giảm sáng và làm mát ban đêm"
-
-msgid "   Night Light"
-msgstr "   Ánh sáng đêm"
-
-msgid "Use Night Light"
-msgstr "Dùng Ánh sáng đêm"
-
-msgid "Tints the screen amber, easier on the eyes"
-msgstr "Lọc ánh sáng xanh màu ấm, dễ chịu cho mắt"
-
-msgid "Tints the screen amber, easier on the eyes at night"
-msgstr "Lọc ánh sáng xanh màu ấm vào ban đêm"
-
-msgid "Night Light settings"
-msgstr "Cài đặt Ánh sáng đêm"
-
-msgid "Intensity and schedule"
-msgstr "Cường độ và lịch bật tắt"
-
-msgid "Intensity"
-msgstr "Cường độ"
-
-msgid "Schedule"
-msgstr "Lịch trình"
-
-msgid "Turn on by itself"
-msgstr "Tự động bật"
-
-msgid "Sunset and sunrise where the Weather app shows you"
-msgstr "Theo hoàng hôn và bình minh tại vị trí Thời tiết"
-
-msgid "   System navigation"
-msgstr "   Điều hướng hệ thống"
-
-msgid "System navigation"
-msgstr "Điều hướng hệ thống"
-
-msgid "3-button navigation"
-msgstr "Điều hướng 3 nút"
-
-msgid "Gesture navigation"
-msgstr "Điều hướng cử chỉ"
-
-msgid "3-button or gesture navigation"
-msgstr "3 nút hoặc cử chỉ vuốt"
-
-msgid "Gestures"
-msgstr "Cử chỉ"
-
-msgid "What pressing power twice opens"
-msgstr "Chọn ứng dụng khi nhấn đúp nút nguồn"
-
-msgid "   Display size"
-msgstr "   Kích thước hiển thị"
-
-msgid "Small"
-msgstr "Nhỏ"
-
-msgid "Default"
-msgstr "Mặc định"
-
-msgid "Large"
-msgstr "Lớn"
-
-msgid "Makes everything on the screen smaller or larger"
-msgstr "Thu nhỏ hoặc phóng to toàn bộ giao diện"
-
-msgid "   Screen timeout"
-msgstr "   Thời gian sáng màn hình"
-
-msgid "Screen timeout"
-msgstr "Thời gian sáng màn hình"
-
-msgid "Turn the screen off after a while"
-msgstr "Tự tắt màn hình sau một khoảng không dùng"
-
-msgid "   Frame rate"
-msgstr "   Tốc độ khung hình (FPS)"
-
-msgid "Frame rate"
-msgstr "Tốc độ khung hình"
-
-msgid "Dynamic, 30 or 60 fps (more on faster screens)"
-msgstr "Linh hoạt, 30 hoặc 60 fps"
-
-msgid "Battery Saver on"
-msgstr "Đang bật Tiết kiệm pin"
-
-msgid "On battery"
-msgstr "Đang dùng pin"
-
-msgid "   Since last charge"
-msgstr "   Từ lần sạc gần nhất"
-
-msgid "Use the "
-msgstr "Hãy dùng "
-
-msgid " on battery for a while to see the apps here"
-msgstr " bằng pin một lúc để xem thống kê ứng dụng"
-
-msgid "   Battery Saver"
-msgstr "   Tiết kiệm pin"
-
-msgid "slower graphics"
-msgstr "giảm xung đồ họa"
-
-msgid "slower graphics, until you turn it off"
-msgstr "giảm xung đồ họa cho đến khi tắt"
-
-msgid "Turn on automatically"
-msgstr "Tự động bật"
-
-msgid "At "
-msgstr "Ở mức "
-
-msgid "%, off again on the charger"
-msgstr "%, tự tắt khi cắm sạc"
-
-msgid "   Battery Protection"
-msgstr "   Bảo vệ pin"
-
-msgid "Charge limit protection"
-msgstr "Giới hạn mức sạc pin"
-
-msgid "Charges to 100%"
-msgstr "Sạc đầy 100%"
-
-msgid "Stops charging at "
-msgstr "Ngắt sạc ở mức "
-
-msgid "% to protect battery lifespan"
-msgstr "% để kéo dài tuổi thọ pin"
-
-msgid "Off (100%)"
-msgstr "Tắt (100%)"
-
-msgid "   Status bar"
-msgstr "   Thanh trạng thái"
-
-msgid "Show battery percentage"
-msgstr "Hiển thị phần trăm pin"
-
-msgid "Show battery level next to the status bar icon"
-msgstr "Hiện số % pin cạnh biểu tượng pin trên thanh trạng thái"
-
-msgid "   Alerts"
-msgstr "   Cảnh báo"
-
-msgid "Low battery warning"
-msgstr "Cảnh báo pin yếu"
-
-msgid "A notification at "
-msgstr "Thông báo khi còn "
-
-msgid "   Standby"
-msgstr "   Chế độ chờ (Standby)"
-
-msgid "Close apps in standby"
-msgstr "Đóng ứng dụng khi ở chế độ chờ"
-
-msgid "A minute after the screen goes off"
-msgstr "Sau khi tắt màn hình 1 phút"
-
-msgid "Keep running"
-msgstr "Giữ chạy nền"
-
-msgid "Keep running in standby"
-msgstr "Giữ chạy nền khi tắt màn hình"
-
-msgid "The others close a minute after the screen goes off"
-msgstr "Các ứng dụng khác sẽ tự đóng sau 1 phút tắt màn hình"
-
-msgid "  ·  always"
-msgstr "  ·  luôn giữ"
-
-msgid "   Battery health"
-msgstr "   Tình trạng pin"
-
-msgid "Health"
-msgstr "Sức khỏe pin"
-
-msgid "Charge cycles"
-msgstr "Chu kỳ sạc"
-
-msgid "   What uses the space"
-msgstr "   Chi tiết dung lượng sử dụng"
-
-msgid "Measuring apps and files"
-msgstr "Đang đo dung lượng ứng dụng và tệp tin"
-
-msgid "   Memory"
-msgstr "   Bộ nhớ RAM"
-
-msgid "Memory (RAM)"
-msgstr "Bộ nhớ (RAM)"
-
-msgid "Auto-hibernate idle Android"
-msgstr "Tự ngủ đông Android khi rảnh"
-
-msgid "Stops Waydroid container 3 minutes after closing all Android apps to reclaim RAM back to ~180 MB"
-msgstr "Dừng Waydroid sau 3 phút đóng hết app Android để thu hồi RAM"
-
-msgid "   Home screen"
-msgstr "   Màn hình chính"
-
-msgid "App names"
-msgstr "Hiện tên ứng dụng"
-
-msgid "Show the name under each app"
-msgstr "Hiển thị tên bên dưới biểu tượng ứng dụng"
-
-msgid "Home widgets"
-msgstr "Tiện ích màn hình chính"
-
-msgid "Hold an empty spot on the home to add or move them"
-msgstr "Nhấn giữ khoảng trống trên màn hình chính để thêm hoặc di chuyển"
-
-msgid "Home grid"
-msgstr "Lưới màn hình chính"
-
-msgid "Icon size"
-msgstr "Kích cỡ biểu tượng"
-
-msgid "   Wallpaper"
-msgstr "   Hình nền"
-
-msgid "   Custom photos (Home & Lock screen)"
-msgstr "   Ảnh tùy chỉnh (Màn hình chính & Màn hình khóa)"
-
-msgid "Home: "
-msgstr "Màn hình chính: "
-
-msgid "Built-in"
-msgstr "Mặc định hệ thống"
-
-msgid "Lock screen: "
-msgstr "Màn hình khóa: "
-
-msgid "Same as Home"
-msgstr "Giống màn hình chính"
-
-msgid "Reset Home"
-msgstr "Đặt lại Màn chính"
-
-msgid "Reset Lock"
-msgstr "Đặt lại Màn khóa"
-
-msgid "Pick any photo from Pictures, Downloads or DCIM"
-msgstr "Chọn ảnh bất kỳ từ Pictures, Downloads hoặc DCIM"
-
-msgid "No photos found yet — save images in Pictures or Downloads, then tap Refresh"
-msgstr "Chưa có ảnh — hãy lưu ảnh vào Pictures hoặc Downloads rồi chạm Làm mới"
-
-msgid "   Color palette"
-msgstr "   Bảng màu"
-
-msgid "   Color style"
-msgstr "   Phong cách màu"
-
-msgid "AMOLED black"
-msgstr "Đen tuyền AMOLED"
-
-msgid "Black everywhere, wallpaper included, with Lumia colours"
-msgstr "Nền đen toàn bộ kèm màu nhấn nổi bật"
-
-msgid "   Theme"
-msgstr "   Chủ đề sáng / tối"
-
-msgid "   Icon shape"
-msgstr "   Hình dáng biểu tượng"
-
-msgid "   Icon pack"
-msgstr "   Gói biểu tượng"
-
-msgid "Languages"
-msgstr "Ngôn ngữ"
-
-msgid "Date & time"
-msgstr "Ngày và giờ"
-
-msgid "Time zone"
-msgstr "Múi giờ"
-
-msgid "Set time automatically"
-msgstr "Đặt giờ tự động"
-
-msgid "From the internet, when there is a connection"
-msgstr "Đồng bộ qua mạng khi có kết nối"
-
-msgid "Set date and time"
-msgstr "Đặt ngày và giờ"
-
-msgid "Use 24-hour format"
-msgstr "Dùng định dạng 24 giờ"
-
-msgid "Reset options"
-msgstr "Tùy chọn đặt lại"
-
-msgid "Reset Wi-Fi, mobile & Bluetooth"
-msgstr "Đặt lại Wi-Fi, di động và Bluetooth"
-
-msgid "Forget saved networks and paired devices"
-msgstr "Quên tất cả mạng Wi-Fi và thiết bị Bluetooth đã lưu"
-
-msgid "Reset app preferences"
-msgstr "Đặt lại tùy chọn ứng dụng"
-
-msgid "Settings go back to their defaults, some after a restart. The screen lock stays"
-msgstr "Khôi phục cài đặt về mặc định (giữ nguyên khóa màn hình)"
-
-msgid "Erase all data"
-msgstr "Xóa toàn bộ dữ liệu"
-
-msgid "Developer options"
-msgstr "Tùy chọn nhà phát triển"
-
-msgid "Frame rate, test updates"
-msgstr "Tốc độ khung hình, gỡ lỗi, hiệu năng, GPU"
-
-msgid "Memory & Diagnostics"
-msgstr "Bộ nhớ & Chẩn đoán"
-
-msgid "Running memory (RAM)"
-msgstr "Bộ nhớ đang chạy (RAM)"
-
-msgid "Take bug report"
-msgstr "Tạo báo cáo lỗi (Bug report)"
-
-msgid "Save full logs, kernel dmesg & hardware stats to ~/Downloads"
-msgstr "Lưu toàn bộ nhật ký hệ thống, dmesg & phần cứng vào ~/Downloads"
-
-msgid "System log & live diagnostics"
-msgstr "Nhật ký hệ thống & chẩn đoán trực tiếp"
-
-msgid "Battery, GPU, Wi-Fi, USB and kernel logs"
-msgstr "Nhật ký Pin, GPU, Wi-Fi, USB và nhân Linux"
-
-msgid "Debugging & USB"
-msgstr "Gỡ lỗi & Kết nối USB"
-
-msgid "USB debugging (SSH / NCM)"
-msgstr "Gỡ lỗi USB (SSH / NCM)"
-
-msgid "Stay awake"
-msgstr "Luôn giữ màn hình sáng"
-
-msgid "Screen never sleeps while active"
-msgstr "Không tự tắt màn hình khi đang bật"
-
-msgid "Default USB configuration"
-msgstr "Cấu hình USB mặc định"
-
-msgid "USB repair access"
-msgstr "Truy cập sửa chữa qua USB"
-
-msgid "Lets the Cheip OS developer connect over USB on next boot"
-msgstr "Cho phép kết nối sửa lỗi qua cáp USB ở lần khởi động sau"
-
-msgid "Drawing & GPU Acceleration"
-msgstr "Vẽ giao diện & Tăng tốc GPU"
-
-msgid "Window & transition animation scale"
-msgstr "Tỷ lệ hoạt ảnh cửa sổ & chuyển cảnh"
-
-msgid "Animation scale"
-msgstr "Tỷ lệ hoạt ảnh"
-
-msgid "Remove all animations"
-msgstr "Tắt toàn bộ hoạt ảnh (0 ms)"
-
-msgid "Instant 0 ms transitions and skip snapshot stalls"
-msgstr "Chuyển cảnh tức thì 0 ms và bỏ khựng ảnh xem trước"
-
-msgid "Disable blur shadows (Adreno GPU boost)"
-msgstr "Tắt bóng mờ (tăng tốc GPU Adreno)"
-
-msgid "Avoids multi-pass FBO blurs for smoother 60 fps"
-msgstr "Tránh xử lý làm mờ nặng để giữ mượt 60 fps"
-
-msgid "Show refresh rate & FPS overlay"
-msgstr "Hiện tốc độ làm tươi & FPS"
-
-msgid "Show frame rate"
-msgstr "Hiện tốc độ khung hình (FPS)"
-
-msgid "Live Skia/GPU frame rate and CPU frame time"
-msgstr "Hiển thị FPS thực tế và thời gian xử lý CPU/GPU"
-
-msgid "Display size & frame rate"
-msgstr "Cỡ hiển thị & Tần số quét"
-
-msgid "DPI scaling, 60 fps lock, Smart AOD"
-msgstr "Tỷ lệ DPI, khóa 60 fps, AOD thông minh"
-
-msgid "Simulate color space (Monochrome)"
-msgstr "Mô phỏng không gian màu (Đen trắng)"
-
-msgid "Reading grayscale filter"
-msgstr "Bộ lọc đơn sắc bảo vệ mắt"
-
-msgid "Force Dark theme"
-msgstr "Bắt buộc giao diện Tối"
-
-msgid "Dark surface palette across shell"
-msgstr "Áp dụng nền tối toàn hệ thống"
-
-msgid "Hardware, CPU & Background Limits"
-msgstr "Phần cứng, CPU & Giới hạn nền"
-
-msgid "Performance & thermal profile"
-msgstr "Chế độ hiệu năng & nhiệt độ"
-
-msgid "Performance profile"
-msgstr "Chế độ hiệu năng"
-
-msgid "CPU frequency governor"
-msgstr "Bộ điều tốc CPU (Governor)"
-
-msgid "CPU governor"
-msgstr "Bộ điều tốc CPU"
-
-msgid "Background process limit (Standby)"
-msgstr "Giới hạn tiến trình nền (Standby)"
-
-msgid "Close unused background apps 1 minute after screen off"
-msgstr "Tự đóng ứng dụng nền sau 1 phút tắt màn hình"
-
-msgid "Tools & Boot Modes"
-msgstr "Công cụ & Chế độ khởi động"
-
-msgid "Linux Terminal"
-msgstr "Cửa sổ lệnh Linux (Terminal)"
-
-msgid "Open interactive shell directly"
-msgstr "Mở thẳng trình dòng lệnh bash/sh"
-
-msgid "Hardware & Modem Lab (Gadgets)"
-msgstr "Phòng Lab Phần cứng & Modem (Gadgets)"
-
-msgid "Modem AT console, port scanner, hotspot, USB HID, PC Display"
-msgstr "Lệnh AT modem, quét cổng, phát Wi-Fi, USB HID, Màn hình phụ PC"
-
-msgid "Reboot to Fastboot / Bootloader"
-msgstr "Khởi động vào Fastboot / Bootloader"
-
-msgid "Restarts straight into lk2nd fastboot mode"
-msgstr "Vào thẳng chế độ fastboot lk2nd"
-
-msgid "Reboot to Recovery"
-msgstr "Khởi động vào Recovery"
-
-msgid "Restarts into recovery mode"
-msgstr "Khởi động lại vào chế độ khôi phục"
-
-msgid "Test updates"
-msgstr "Bản cập nhật thử nghiệm"
-
-msgid "New builds first, may have bugs"
-msgstr "Nhận bản build mới sớm nhất, có thể còn lỗi"
-
-msgid "This device"
-msgstr "Thiết bị này"
-
-msgid "Device name"
-msgstr "Tên thiết bị"
-
-msgid "Model"
-msgstr "Kiểu máy"
-
-msgid "Processor"
-msgstr "Bộ xử lý"
-
-msgid "Cores"
-msgstr "Nhân CPU"
-
-msgid "Graphics"
-msgstr "Đồ họa (GPU)"
-
-msgid "Performance"
-msgstr "Hiệu năng"
-
-msgid "Deep sleep"
-msgstr "Ngủ sâu (Deep sleep)"
-
-msgid "Sleep with the screen off"
-msgstr "Tiết kiệm tối đa khi tắt màn hình"
-
-msgid "Much longer battery. Messages and notifications arrive when the phone wakes up"
-msgstr "Pin chờ lâu hơn nhiều. Tin nhắn và thông báo sẽ nhận khi bật màn hình"
-
-msgid "Screen"
-msgstr "Màn hình"
-
-msgid "Software"
-msgstr "Phần mềm"
-
-msgid "Cheip OS version"
-msgstr "Phiên bản Cheip OS"
-
-msgid "Kernel"
-msgstr "Nhân Linux (Kernel)"
-
-msgid "Build number"
-msgstr "Số bản dựng"
-
-msgid "Download and install"
-msgstr "Tải xuống và cài đặt"
-
-msgid "Check for update"
-msgstr "Kiểm tra bản cập nhật"
-
-msgid "Permissions"
-msgstr "Quyền ứng dụng"
-
-msgid "      Permissions"
-msgstr "      Quyền ứng dụng"
-
-msgid "Microphone"
-msgstr "Micrô"
-
-msgid "Device unlock"
-msgstr "Mở khóa thiết bị"
-
-msgid "Lock screen"
-msgstr "Màn hình khóa"
-
-msgid "Screen lock"
-msgstr "Khóa màn hình"
-
-msgid "Swipe"
-msgstr "Vuốt"
-
-msgid "PIN"
-msgstr "Mã PIN"
-
-msgid "Pattern"
-msgstr "Hình vẽ"
-
-msgid "Left shortcut"
-msgstr "Lối tắt bên trái"
-
-msgid "Right shortcut"
-msgstr "Lối tắt bên phải"
-
-msgid "On the lock screen"
-msgstr "Trên màn hình khóa"
-
-msgid "Saved passwords"
-msgstr "Mật khẩu đã lưu"
-
-msgid "Privacy"
-msgstr "Quyền riêng tư"
-
-msgid "No account, no ads, no tracking: nothing about you leaves the phone"
-msgstr "Không tài khoản, không quảng cáo, không theo dõi"
-
-msgid "Use location"
-msgstr "Bật dịch vụ vị trí"
-
-msgid "Instant transitions, smoother on this phone"
-msgstr "Chuyển cảnh tức thì 0 ms, mượt hơn trên máy này"
-
-msgid "Press power twice"
-msgstr "Nhấn đúp nút nguồn"
-
-msgid "Quick actions"
-msgstr "Thao tác nhanh"
-
-msgid "Android Lite Studio"
-msgstr "Android Lite Studio"
-
-msgid "Hardware & Modem Lab"
-msgstr "Phòng Lab Phần cứng & Modem"
-
-msgid "Gadgets & PC Tools"
-msgstr "Tiện ích & Công cụ PC"
-
-msgid "USB HID PC Mode"
-msgstr "Chế độ USB HID cho PC"
-
-msgid "Macro Deck"
-msgstr "Bàn phím Macro"
-
-msgid "Numpad"
-msgstr "Bàn phím số"
-
-msgid "Touchpad"
-msgstr "Bàn di chuột"
-
-msgid "Touchpad Surface · Slide to move cursor, tap to click"
-msgstr "Bề mặt Touchpad · Vuốt để di chuột, chạm để nhấn"
-
-msgid "Left Click"
-msgstr "Chuột trái"
-
-msgid "Scroll Up"
-msgstr "Cuộn lên"
-
-msgid "Scroll Dn"
-msgstr "Cuộn xuống"
-
-msgid "Right Click"
-msgstr "Chuột phải"
-
-msgid "Secondary Monitor (PC → Tab 60 FPS)"
-msgstr "Màn hình phụ (PC → Tab 60 FPS)"
-
-msgid "Start 60 FPS"
-msgstr "Bật nhận 60 FPS"
-
-msgid "How to use on Windows / Linux PC:"
-msgstr "Cách dùng cực nhanh trên PC Windows / Linux:"
-
-msgid "1. Plug USB cable (or same Wi-Fi) & tap 'PC Installer Hub' below"
-msgstr "1. Cắm cáp USB (hoặc chung Wi-Fi) và bấm 'Mở trang tải PC' bên dưới"
-
-msgid "2. Open http://172.16.42.1:8081/pc on PC → download Windows/Linux script"
-msgstr "2. Mở http://172.16.42.1:8081/pc trên PC → tải script Windows/Linux"
-
-msgid "3. Tap 'Start 60 FPS' above & run script on PC (keeps ADB/SSH intact)"
-msgstr "3. Bấm 'Bật nhận 60 FPS' ở trên rồi chạy script trên PC (giữ nguyên SSH/ADB)"
-
-msgid "PC Installer Hub (:8081/pc)"
-msgstr "Mở trang tải PC (:8081/pc)"
-
-msgid "Copy Link"
-msgstr "Chép link"
-
-msgid "Web View"
-msgstr "Mở Web"
-
-msgid "Remote Control Tab from PC (Tab → PC)"
-msgstr "Điều khiển Tab từ PC (Tab → PC)"
-
-msgid "Off (0 MB RAM) · View & control Tab in PC browser (no PC app needed)"
-msgstr "Đang tắt (0 MB RAM) · Xem & điều khiển Tab ngay trên trình duyệt PC"
-
-msgid "Copy USB Mirror URL"
-msgstr "Chép link USB Mirror"
-
-msgid "Copy Wi-Fi URL"
-msgstr "Chép link Wi-Fi"
-
-msgid "Wi-Fi Web File Drop"
-msgstr "Gửi tệp qua Wi-Fi (Web Drop)"
-
-msgid "Off (0 MB RAM) · Send & receive files in any PC/phone browser"
-msgstr "Đang tắt (0 MB RAM) · Gửi & nhận tệp qua trình duyệt PC/điện thoại"
-
-msgid "Copy :8080 Link"
-msgstr "Chép link :8080"
-
-msgid "USB Wi-Fi / 4G Tethering"
-msgstr "Chia sẻ mạng USB sang PC"
-
-msgid "Share tablet internet to PC over USB cable (keeps SSH)"
-msgstr "Phát mạng Wi-Fi/4G từ Tab sang PC qua cáp USB (giữ nguyên SSH)"
-
-msgid "PC Sensor Panel"
-msgstr "Bảng theo dõi thông số PC"
-
-msgid "Live"
-msgstr "Trực tiếp"
-
-msgid "Waiting on :8080/api/pc-push"
-msgstr "Đang chờ PC gửi qua :8080/api/pc-push"
-
-msgid "PC Media Remote · "
-msgstr "Điều khiển nhạc PC · "
-
-msgid "4G LTE Wi-Fi Hotspot Router"
-msgstr "Bộ phát Wi-Fi Hotspot từ 4G LTE"
-
-msgid "LAN Open Port Scanner (18 TCP Ports)"
-msgstr "Quét cổng TCP mở trong mạng LAN (18 cổng)"
-
-msgid "Scanning…"
-msgstr "Đang quét…"
-
-msgid "Scan Ports"
-msgstr "Quét cổng"
-
-msgid "Wake-on-LAN (1-Tap Wake PC)"
-msgstr "Wake-on-LAN (Bật PC từ xa 1 chạm)"
-
-msgid "Wake PC"
-msgstr "Bật PC"
-
-msgid "Ping Host / Latency Check"
-msgstr "Kiểm tra Ping / Độ trễ mạng"
-
-msgid "Current Wi-Fi Credentials"
-msgstr "Mật khẩu Wi-Fi đang kết nối"
-
-msgid "Show & Copy"
-msgstr "Xem & Sao chép"
-
-msgid "Wi-Fi Channel & Signal Analyzer"
-msgstr "Phân tích kênh & cường độ sóng Wi-Fi"
-
-msgid "Analyze"
-msgstr "Phân tích"
-
-msgid "Home LAN Device Scanner"
-msgstr "Quét thiết bị trong mạng LAN"
-
-msgid "Local IP: "
-msgstr "IP nội bộ: "
-
-msgid "Scan LAN"
-msgstr "Quét LAN"
-
-msgid "Selected "
-msgstr "Đã chọn "
-
-msgid "Waydroid Android is not installed"
-msgstr "Chưa cài đặt Waydroid Android"
-
-msgid "Android container was removed to keep RAM free and performance smooth on SM-T295. Native Linux apps (Firefox, Chromium, GNOME Web, Code/Terminal) run directly with zero overhead."
-msgstr "Waydroid đã được gỡ để tiết kiệm RAM và giúp SM-T295 mượt tối đa. Các ứng dụng Linux (Firefox, Chromium, GNOME Web, Code/Terminal) chạy trực tiếp siêu nhẹ."
-
-msgid "Live SM-T295 Hardware Telemetry"
-msgstr "Thông số phần cứng SM-T295 trực tiếp"
-
-msgid "CPU Frequency Governor ("
-msgstr "Bộ điều tốc xung CPU ("
-
-msgid "4G LTE Modem · "
-msgstr "Modem 4G LTE · "
-
-msgid "Auto 4G/3G"
-msgstr "Tự động 4G/3G"
-
-msgid "4G LTE Only"
-msgstr "Chỉ 4G LTE"
-
-msgid "3G Only"
-msgstr "Chỉ 3G"
-
-msgid "Send AT"
-msgstr "Gửi lệnh AT"
-
-msgid "Root Quick Inspector"
-msgstr "Kiểm tra nhanh hệ thống (Root)"
-
-msgid "Full Terminal"
-msgstr "Mở Terminal"
-
-msgid "Tablet Telemetry"
-msgstr "Trạng thái máy tính bảng"
-
-msgid "Performance Profile"
-msgstr "Chế độ hiệu năng"
-
-msgid "Cool"
-msgstr "Mát pin"
-
-msgid "Balanced"
-msgstr "Cân bằng"
-
-msgid "60 FPS"
-msgstr "60 FPS tối đa"
-
-msgid "Battery Charge Limit Protection"
-msgstr "Bảo vệ pin bằng giới hạn sạc"
-
-msgid "Sleep Timer · "
-msgstr "Hẹn giờ ngủ · "
-
-msgid " min left"
-msgstr " phút còn lại"
-
-msgid "Sleep Timer (Auto Stop Audio & Sleep)"
-msgstr "Hẹn giờ ngủ (tự tắt nhạc & màn hình)"
-
-msgid "System-wide Ad Blocker"
-msgstr "Chặn quảng cáo toàn hệ thống"
-
-msgid "Zero-RAM /etc/hosts ad & tracker blocking"
-msgstr "Chặn quảng cáo & theo dõi qua /etc/hosts (0 MB RAM)"
-
-msgid "StandBy Clock"
-msgstr "Đồng hồ StandBy"
-
-msgid "Desk clock & media"
-msgstr "Đồng hồ để bàn & nhạc"
-
-msgid "Photo Frame"
-msgstr "Khung ảnh số"
-
-msgid "Cycle ~/Pictures"
-msgstr "Trình chiếu ~/Pictures"
-
-msgid "Mono + Caffeine + Vol scroll"
-msgstr "Đen trắng + Sáng màn + Vol cuộn trang"
-
-msgid "Open shell in Code"
-msgstr "Mở dòng lệnh Linux"
-
-msgid "Close Mini Calc"
-msgstr "Đóng Máy tính nổi"
-
-msgid "Floating Calculator"
-msgstr "Máy tính nổi"
-
-msgid "Overlay over any app"
-msgstr "Cửa sổ nổi trên mọi ứng dụng"
-
-msgid "Close Mini Note"
-msgstr "Đóng Ghi chú nổi"
-
-msgid "Floating Quick Note"
-msgstr "Ghi chú nhanh nổi"
-
-msgid "Scratchpad overlay"
-msgstr "Cửa sổ ghi chú nhanh"
-
-msgid "Venus H.264 -> ~/Movies"
-msgstr "Mã hóa cứng Venus H.264 -> ~/Movies"
-
-msgid "Lock screen for videos"
-msgstr "Khóa cảm ứng khi xem video"
-
-msgid "Net"
-msgstr "Mạng"
-
-msgid "Sys"
-msgstr "Hệ thống"
-
-msgid "Internal storage"
-msgstr "Bộ nhớ trong"
-
-msgid "Categories"
-msgstr "Danh mục"
-
-msgid "Indexing files…"
-msgstr "Đang lập chỉ mục tệp…"
-
-msgid "Pick a category"
-msgstr "Chọn danh mục"
-
-msgid "Or open Internal storage to browse the folders"
-msgstr "Hoặc mở Bộ nhớ trong để duyệt thư mục"
-
-msgid " selected"
-msgstr " đã chọn"
-
-msgid "Empty folder. Paste here, or open another one"
-msgstr "Thư mục trống. Dán vào đây hoặc mở thư mục khác"
-
-msgid "Nothing here"
-msgstr "Không có gì ở đây"
-
-msgid " item"
-msgstr " mục"
-
-msgid " items"
-msgstr " mục"
-
-msgid "Pick a folder"
-msgstr "Chọn thư mục"
-
-msgid "Open a folder first"
-msgstr "Hãy mở một thư mục trước"
-
-msgid "Delete "
-msgstr "Xóa "
-
-msgid " items?"
-msgstr " mục?"
-
-msgid "This can't be undone"
-msgstr "Hành động này không thể hoàn tác"
-
-msgid "New folder"
-msgstr "Thư mục mới"
-
-msgid "New file"
-msgstr "Tệp mới"
-
-msgid "Open folder"
-msgstr "Mở thư mục"
-
-msgid "No preview for this file type"
-msgstr "Không có xem trước cho loại tệp này"
-
+#: shell\ui\apps.slint:327 shell\ui\mail.slint:319 apps\code\ui\app.slint:545
+msgid "All"
+msgstr "Tất cả"
+
+#: shell\ui\apps.slint:328
 msgid "Pinned"
 msgstr "Đã ghim"
 
+#: shell\ui\apps.slint:361 shell\ui\phone.slint:217 shell\ui\store.slint:323
+msgid " more"
+msgstr ""
+
+#: shell\ui\apps.slint:362
 msgid "Empty list"
 msgstr "Danh sách trống"
 
+#: shell\ui\apps.slint:370
 msgid "No notes yet"
 msgstr "Chưa có ghi chú nào"
 
+#: shell\ui\apps.slint:370
 msgid "Tap New to write a note or a checklist"
 msgstr "Chạm Mới để tạo ghi chú hoặc danh sách việc cần làm"
 
+#: shell\ui\apps.slint:378
 msgid "Checklist"
 msgstr "Danh sách kiểm"
 
+#: shell\ui\apps.slint:378
 msgid "Text"
 msgstr "Văn bản"
 
+#: shell\ui\apps.slint:405
+msgid "New"
+msgstr "Mới"
+
+#: shell\ui\apps.slint:439 shell\ui\main.slint:1147
 msgid "Note"
 msgstr "Ghi chú"
 
+#: shell\ui\apps.slint:473
 msgid "Add item"
 msgstr "Thêm mục"
 
-msgid "Save to Notes"
-msgstr "Lưu vào Ghi chú"
+#: shell\ui\apps.slint:491
+msgid "1 ticked item"
+msgstr ""
 
-msgid "Calc"
-msgstr "Máy tính"
+#: shell\ui\apps.slint:491
+msgid " ticked items"
+msgstr ""
 
+#: shell\ui\apps.slint:598
 msgid "Starting camera…"
 msgstr "Đang khởi động máy ảnh…"
 
-msgid "Enter a number"
-msgstr "Nhập số điện thoại"
-
-msgid "Call"
-msgstr "Gọi"
-
-msgid "No calls yet"
-msgstr "Chưa có cuộc gọi nào"
-
-msgid "Calls you make and receive show up here"
-msgstr "Các cuộc gọi đi và đến sẽ hiện tại đây"
-
-msgid "Add contact"
-msgstr "Thêm liên hệ"
-
-msgid "New contact"
-msgstr "Liên hệ mới"
-
-msgid "Edit contact"
-msgstr "Sửa liên hệ"
-
-msgid "Delete contact"
-msgstr "Xóa liên hệ"
-
-msgid "Number"
-msgstr "Số điện thoại"
-
-msgid "Incoming call"
-msgstr "Cuộc gọi đến"
-
-msgid "Incoming call, silent"
-msgstr "Cuộc gọi đến (im lặng)"
-
-msgid "Decline"
-msgstr "Từ chối"
-
-msgid "Answer"
-msgstr "Nghe máy"
-
-msgid "Mute"
-msgstr "Tắt mic"
-
-msgid "Unmute"
-msgstr "Bật mic"
-
-msgid "Speaker"
-msgstr "Loa ngoài"
-
-msgid "End call"
-msgstr "Kết thúc"
-
-msgid "Hide keypad"
-msgstr "Ẩn bàn phím"
-
-msgid "Pick a conversation"
-msgstr "Chọn một cuộc trò chuyện"
-
-msgid "Search conversations"
-msgstr "Tìm cuộc trò chuyện"
-
-msgid "Start chat"
-msgstr "Nhắn tin mới"
-
-msgid "No conversations yet"
-msgstr "Chưa có tin nhắn nào"
-
-msgid "Tap Start chat to write a message"
-msgstr "Chạm Nhắn tin mới để bắt đầu trò chuyện"
-
-msgid "Message"
-msgstr "Tin nhắn"
-
-msgid "No results"
-msgstr "Không có kết quả"
-
-msgid "Nothing found"
-msgstr "Không tìm thấy"
-
-msgid "Search apps"
-msgstr "Tìm ứng dụng"
-
-msgid "All your apps are up to date"
-msgstr "Tất cả ứng dụng đều đã mới nhất"
-
-msgid "Update all"
-msgstr "Cập nhật tất cả"
-
-msgid "Up to date"
-msgstr "Đã cập nhật mới nhất"
-
-msgid "No apps yet"
-msgstr "Chưa có ứng dụng"
-
-msgid "Connect to Wi-Fi and open the Store again"
-msgstr "Kết nối Wi-Fi rồi mở lại Cửa hàng"
-
-msgid "Search or type a URL"
-msgstr "Tìm kiếm hoặc nhập địa chỉ web"
-
-msgid "Search or type an address"
-msgstr "Tìm kiếm hoặc nhập địa chỉ"
-
-msgid "Browse the web"
-msgstr "Duyệt web"
-
-msgid "Shortcuts"
-msgstr "Lối tắt"
-
-msgid "New tab"
-msgstr "Thẻ mới"
-
-msgid "Tabs"
-msgstr "Các thẻ"
-
-msgid "Add to bookmarks"
-msgstr "Thêm dấu trang"
-
-msgid "Remove bookmark"
-msgstr "Xóa dấu trang"
-
-msgid "Add to home screen"
-msgstr "Thêm ra màn hình chính"
-
-msgid "Start page"
-msgstr "Trang bắt đầu"
-
-msgid "Welcome to Cheip OS"
-msgstr "Chào mừng đến với Cheip OS"
-
-msgid "Get started"
-msgstr "Bắt đầu"
-
-msgid "Getting things ready"
-msgstr "Đang chuẩn bị hệ thống"
-
-msgid "Your home is almost here"
-msgstr "Màn hình chính sắp sẵn sàng"
-
-msgid "Enter SIM PIN"
-msgstr "Nhập mã PIN SIM"
-
-msgid "Enter the PUK"
-msgstr "Nhập mã PUK"
-
-msgid "Humidity"
-msgstr "Độ ẩm"
-
-msgid "Wind"
-msgstr "Gió"
-
-msgid "Sun"
-msgstr "Mặt trời"
-
-msgid "Next hours"
-msgstr "Vài giờ tới"
-
-msgid "This week"
-msgstr "Tuần này"
-
-msgid "Use my location"
-msgstr "Dùng vị trí của tôi"
-
-msgid "Turn on location?"
-msgstr "Bật định vị?"
-
-msgid "Turn on"
-msgstr "Bật lên"
-
-msgid "Mostly clear"
-msgstr "Quang mây"
-
-msgid "Mostly sunny"
-msgstr "Nắng nhẹ"
-
-msgid "Partly cloudy"
-msgstr "Ít mây"
-
-msgid "Cloudy"
-msgstr "Nhiều mây"
-
-msgid "Fog"
-msgstr "Sương mù"
-
-msgid "Drizzle"
-msgstr "Mưa phùn"
-
-msgid "Rain"
-msgstr "Mưa"
-
-msgid "Heavy rain"
-msgstr "Mưa lớn"
-
-msgid "Showers"
-msgstr "Mưa rào"
-
-msgid "Thunderstorm"
-msgstr "Dông bão"
-
-msgid "No alarms"
-msgstr "Không có báo thức"
-
-msgid "Snooze"
-msgstr "Báo lại"
-
-msgid "Select time"
-msgstr "Chọn giờ"
-
-msgid "Add a city"
-msgstr "Thêm thành phố"
-
-msgid "Search cities"
-msgstr "Tìm thành phố"
-
-msgid "Open a file from the folder, or make a new one"
-msgstr "Mở tệp từ thư mục hoặc tạo tệp mới"
-
-msgid "Problems"
-msgstr "Lỗi mã nguồn"
-
-msgid "No problems found"
-msgstr "Không có lỗi nào"
-
-msgid "Assistant"
-msgstr "Trợ lý AI"
-
-msgid "Thinking…"
-msgstr "Đang suy nghĩ…"
-
-msgid "The terminal could not start"
-msgstr "Không thể khởi động Terminal"
-
+#: shell\ui\audio.slint:42 apps\novagram\ui\app.slint:1313 apps\novagram\ui\app.slint:1391
+msgid "Connecting…"
+msgstr "Đang kết nối…"
+
+#: shell\ui\audio.slint:100
+msgid "LIVE"
+msgstr ""
+
+#: shell\ui\audio.slint:123 shell\ui\screens.slint:715 apps\novagram\src\tg.rs:348
+msgid "Music"
+msgstr "Âm nhạc"
+
+#: shell\ui\audio.slint:125
+msgid "Looking for your songs…"
+msgstr ""
+
+#: shell\ui\audio.slint:131
 msgid "Shuffle"
 msgstr "Phát ngẫu nhiên"
 
+#: shell\ui\audio.slint:157
+msgid "Your music lives here"
+msgstr ""
+
+#: shell\ui\audio.slint:158
+msgid "Put songs in the Music folder: from a computer over the cable, or download them."
+msgstr ""
+
+#: shell\ui\audio.slint:165
 msgid "Look again"
 msgstr "Tìm lại"
 
-msgid "No mail found"
-msgstr "Không tìm thấy thư"
+#: shell\ui\audio.slint:199 shell\ui\audio.slint:203
+msgid "Radio"
+msgstr "Đài phát thanh"
 
-msgid "New mail"
-msgstr "Thư mới"
+#: shell\ui\audio.slint:199 shell\src\controller.rs:154
+msgid "Radio & Podcasts"
+msgstr "Đài & Podcast"
 
+#: shell\ui\audio.slint:204 shell\ui\audio.slint:207
+msgid "Podcasts"
+msgstr ""
+
+#: shell\ui\audio.slint:206
+msgid "Radio stations"
+msgstr ""
+
+#: shell\ui\audio.slint:210
+msgid "Search stations"
+msgstr ""
+
+#: shell\ui\audio.slint:210
+msgid "Search podcasts"
+msgstr ""
+
+#: shell\ui\browser.slint:25 shell\ui\browser.slint:121
+msgid "Search or type a URL"
+msgstr "Tìm kiếm hoặc nhập địa chỉ web"
+
+#: shell\ui\browser.slint:114
+msgid "Browse the web"
+msgstr "Duyệt web"
+
+#: shell\ui\browser.slint:125 shell\src\ctl_settings.rs:960
+msgid "Shortcuts"
+msgstr "Lối tắt"
+
+#: shell\ui\browser.slint:162
+msgid " tab"
+msgstr ""
+
+#: shell\ui\browser.slint:162 shell\ui\webchrome.slint:183
+msgid " tabs"
+msgstr ""
+
+#: shell\ui\browser.slint:176 shell\ui\webchrome.slint:75 shell\ui\webchrome.slint:216
+msgid "New tab"
+msgstr "Thẻ mới"
+
+#: shell\ui\clock.slint:30 shell\ui\clock.slint:491 shell\ui\clock.slint:515
+msgid "Alarm"
+msgstr "Báo thức"
+
+#: shell\ui\clock.slint:81
+msgid "Select time"
+msgstr "Chọn giờ"
+
+#: shell\ui\clock.slint:166 apps\novagram\ui\app.slint:1237 apps\code\ui\app.slint:587
+msgid "OK"
+msgstr "OK"
+
+#: shell\ui\clock.slint:179
+msgid "No alarms"
+msgstr "Không có báo thức"
+
+#: shell\ui\clock.slint:295 shell\ui\clock.slint:448
+msgid "Add a city"
+msgstr "Thêm thành phố"
+
+#: shell\ui\clock.slint:448 shell\ui\setup.slint:111 shell\src\ctl_settings.rs:1085
+msgid "Time zone"
+msgstr "Múi giờ"
+
+#: shell\ui\clock.slint:453
+msgid "Search a city or a zone"
+msgstr ""
+
+#: shell\ui\clock.slint:453
+msgid "Search cities"
+msgstr "Tìm thành phố"
+
+#: shell\ui\clock.slint:475
+msgid "No city with that name"
+msgstr ""
+
+#: shell\ui\clock.slint:491 shell\ui\clock.slint:516 shell\ui\detox.slint:210
+msgid "Clock"
+msgstr "Đồng hồ"
+
+#: shell\ui\clock.slint:491 shell\ui\clock.slint:517 shell\ui\screens.slint:2423
+msgid "Timer"
+msgstr "Hẹn giờ"
+
+#: shell\ui\clock.slint:491 shell\ui\clock.slint:518
+msgid "Stopwatch"
+msgstr "Bấm giờ"
+
+#: shell\ui\clock.slint:552 shell\ui\gadgets.slint:218 shell\ui\gadgets.slint:539
+msgid "Stop"
+msgstr "Dừng"
+
+#: shell\ui\clock.slint:557
+msgid "Snooze"
+msgstr "Báo lại"
+
+#: shell\ui\data.slint:978 shell\ui\files.slint:142 shell\ui\main.slint:1375
+msgid "Files"
+msgstr "Tệp tin"
+
+#: shell\ui\data.slint:1109 shell\ui\settings.slint:279 shell\ui\webchrome.slint:277
+msgid "Settings"
+msgstr "Cài đặt"
+
+#: shell\ui\detox.slint:194 shell\ui\detox.slint:389 shell\src\controller.rs:333
+msgid "Detox"
+msgstr ""
+
+#: shell\ui\detox.slint:198
+msgid "A quiet "
+msgstr ""
+
+#: shell\ui\detox.slint:198
+msgid ". One big clock, the apps you choose, calls and messages. Nothing else."
+msgstr ""
+
+#: shell\ui\detox.slint:232 shell\ui\settings.slint:316 shell\src\ctl_settings.rs:880
+msgid "Apps"
+msgstr "Ứng dụng"
+
+#: shell\ui\detox.slint:233 shell\ui\detox.slint:323
+msgid " of 3"
+msgstr ""
+
+#: shell\ui\detox.slint:236
+msgid "Phone and Messages are always there. Add up to three more apps."
+msgstr ""
+
+#: shell\ui\detox.slint:265
+msgid "Choose apps"
+msgstr ""
+
+#: shell\ui\detox.slint:278
+msgid "Night clock"
+msgstr ""
+
+#: shell\ui\detox.slint:279
+msgid "Dim and moving on black, after a minute untouched"
+msgstr ""
+
+#: shell\ui\detox.slint:292
+msgid "Bedside clock"
+msgstr ""
+
+#: shell\ui\detox.slint:293
+msgid "The night clock sideways, for the "
+msgstr ""
+
+#: shell\ui\detox.slint:293
+msgid " lying on its charger"
+msgstr ""
+
+#: shell\ui\detox.slint:306
+msgid "Start Detox"
+msgstr ""
+
+#: shell\ui\detox.slint:322
+msgid "Apps in Detox"
+msgstr ""
+
+#: shell\ui\detox.slint:352 shell\ui\files.slint:714 shell\ui\screens.slint:1024
+msgid "Done"
+msgstr "Xong"
+
+#: shell\ui\detox.slint:439
+msgid "Keep holding to leave"
+msgstr ""
+
+#: shell\ui\detox.slint:439
+msgid "Tap for the night clock, hold to leave"
+msgstr ""
+
+#: shell\ui\files.slint:87 shell\ui\phone.slint:426 shell\ui\settings.slint:1361
+msgid "Name"
+msgstr "Tên"
+
+#: shell\ui\files.slint:151
+msgid "Internal storage"
+msgstr "Bộ nhớ trong"
+
+#: shell\ui\files.slint:159
+msgid "Categories"
+msgstr "Danh mục"
+
+#: shell\ui\files.slint:176
+msgid "Indexing files…"
+msgstr "Đang lập chỉ mục tệp…"
+
+#: shell\ui\files.slint:187
+msgid "Pick a category"
+msgstr "Chọn danh mục"
+
+#: shell\ui\files.slint:188
+msgid "Or open Internal storage to browse the folders"
+msgstr "Hoặc mở Bộ nhớ trong để duyệt thư mục"
+
+#: shell\ui\files.slint:219 shell\ui\messages.slint:115 shell\ui\messages.slint:226
+msgid " selected"
+msgstr " đã chọn"
+
+#: shell\ui\files.slint:224 shell\ui\keyboard.slint:273 shell\ui\messages.slint:120
+msgid "Select all"
+msgstr "Chọn tất cả"
+
+#: shell\ui\files.slint:297
+msgid "Empty folder. Paste here, or open another one"
+msgstr "Thư mục trống. Dán vào đây hoặc mở thư mục khác"
+
+#: shell\ui\files.slint:297 shell\ui\mail.slint:249
+msgid "Nothing here"
+msgstr "Không có gì ở đây"
+
+#: shell\ui\files.slint:331 shell\ui\gadgets.slint:702 shell\ui\keyboard.slint:274
+msgid "Copy"
+msgstr "Sao chép"
+
+#: shell\ui\files.slint:332
+msgid "Move"
+msgstr "Di chuyển"
+
+#: shell\ui\files.slint:333 shell\ui\files.slint:423 apps\code\ui\app.slint:558
+msgid "Rename"
+msgstr "Đổi tên"
+
+#: shell\ui\files.slint:334 shell\ui\files.slint:413 shell\ui\messages.slint:176
+msgid "Delete"
+msgstr "Xóa"
+
+#: shell\ui\files.slint:365
+msgid "Move "
+msgstr "Di chuyển "
+
+#: shell\ui\files.slint:365
+msgid "Copy "
+msgstr "Sao chép "
+
+#: shell\ui\files.slint:365
+msgid " item"
+msgstr " mục"
+
+#: shell\ui\files.slint:365
+msgid " items"
+msgstr " mục"
+
+#: shell\ui\files.slint:370
+msgid "Pick a folder"
+msgstr "Chọn thư mục"
+
+#: shell\ui\files.slint:370
+msgid "Open a folder first"
+msgstr "Hãy mở một thư mục trước"
+
+#: shell\ui\files.slint:384
+msgid "Paste here"
+msgstr "Dán vào đây"
+
+#: shell\ui\files.slint:402 shell\ui\files.slint:402 shell\ui\messages.slint:502
+msgid "Delete "
+msgstr "Xóa "
+
+#: shell\ui\files.slint:402
+msgid " items?"
+msgstr " mục?"
+
+#: shell\ui\files.slint:408 shell\ui\messages.slint:508
+msgid "This can't be undone"
+msgstr "Hành động này không thể hoàn tác"
+
+#: shell\ui\files.slint:418 apps\code\ui\app.slint:449 apps\code\ui\app.slint:583
+msgid "New folder"
+msgstr "Thư mục mới"
+
+#: shell\ui\files.slint:554
+msgid "No preview for this file type"
+msgstr "Không có xem trước cho loại tệp này"
+
+#: shell\ui\files.slint:717 shell\ui\settings.slint:1023 shell\ui\store.slint:35
+msgid "Open"
+msgstr "Mở"
+
+#: shell\ui\files.slint:720
+msgid "Updating…"
+msgstr "Đang cập nhật…"
+
+#: shell\ui\files.slint:720
+msgid "Installing…"
+msgstr "Đang cài đặt…"
+
+#: shell\ui\files.slint:720
+msgid "Try again"
+msgstr "Thử lại"
+
+#: shell\ui\gadgets.slint:67
+msgid "Android Lite Studio"
+msgstr "Android Lite Studio"
+
+#: shell\ui\gadgets.slint:67
+msgid "Hardware & Modem Lab"
+msgstr "Phòng Lab Phần cứng & Modem"
+
+#: shell\ui\gadgets.slint:67
+msgid "Gadgets & PC Tools"
+msgstr "Tiện ích & Công cụ PC"
+
+#: shell\ui\gadgets.slint:92
+msgid "USB HID PC Mode"
+msgstr "Chế độ USB HID cho PC"
+
+#: shell\ui\gadgets.slint:99
+msgid "Macro Deck"
+msgstr "Bàn phím Macro"
+
+#: shell\ui\gadgets.slint:99
+msgid "Numpad"
+msgstr "Bàn phím số"
+
+#: shell\ui\gadgets.slint:99
+msgid "Touchpad"
+msgstr "Bàn di chuột"
+
+#: shell\ui\gadgets.slint:164
+msgid "Touchpad Surface · Slide to move cursor, tap to click"
+msgstr "Bề mặt Touchpad · Vuốt để di chuột, chạm để nhấn"
+
+#: shell\ui\gadgets.slint:193
+msgid "Left Click"
+msgstr "Chuột trái"
+
+#: shell\ui\gadgets.slint:194
+msgid "Scroll Up"
+msgstr "Cuộn lên"
+
+#: shell\ui\gadgets.slint:195
+msgid "Scroll Dn"
+msgstr "Cuộn xuống"
+
+#: shell\ui\gadgets.slint:196
+msgid "Right Click"
+msgstr "Chuột phải"
+
+#: shell\ui\gadgets.slint:214
+msgid "Secondary Monitor (PC → Tab 60 FPS)"
+msgstr "Màn hình phụ (PC → Tab 60 FPS)"
+
+#: shell\ui\gadgets.slint:218
+msgid "Start 60 FPS"
+msgstr "Bật nhận 60 FPS"
+
+#: shell\ui\gadgets.slint:232
+msgid "How to use on Windows / Linux PC:"
+msgstr "Cách dùng cực nhanh trên PC Windows / Linux:"
+
+#: shell\ui\gadgets.slint:233
+msgid "1. Plug USB cable (or same Wi-Fi) & tap 'PC Installer Hub' below"
+msgstr "1. Cắm cáp USB (hoặc chung Wi-Fi) và bấm 'Mở trang tải PC' bên dưới"
+
+#: shell\ui\gadgets.slint:234
+msgid "2. Open http://172.16.42.1:8081/pc on PC → download Windows/Linux script"
+msgstr "2. Mở http://172.16.42.1:8081/pc trên PC → tải script Windows/Linux"
+
+#: shell\ui\gadgets.slint:235
+msgid "3. Tap 'Start 60 FPS' above & run script on PC (keeps ADB/SSH intact)"
+msgstr "3. Bấm 'Bật nhận 60 FPS' ở trên rồi chạy script trên PC (giữ nguyên SSH/ADB)"
+
+#: shell\ui\gadgets.slint:240
+msgid "PC Installer Hub (:8081/pc)"
+msgstr "Mở trang tải PC (:8081/pc)"
+
+#: shell\ui\gadgets.slint:241
+msgid "Copy Link"
+msgstr "Chép link"
+
+#: shell\ui\gadgets.slint:246
+msgid "Web View"
+msgstr "Mở Web"
+
+#: shell\ui\gadgets.slint:260
+msgid "Remote Control Tab from PC (Tab → PC)"
+msgstr "Điều khiển Tab từ PC (Tab → PC)"
+
+#: shell\ui\gadgets.slint:262
+msgid "Off (0 MB RAM) · View & control Tab in PC browser (no PC app needed)"
+msgstr "Đang tắt (0 MB RAM) · Xem & điều khiển Tab ngay trên trình duyệt PC"
+
+#: shell\ui\gadgets.slint:271
+msgid "Copy USB Mirror URL"
+msgstr "Chép link USB Mirror"
+
+#: shell\ui\gadgets.slint:272
+msgid "Copy Wi-Fi URL"
+msgstr "Chép link Wi-Fi"
+
+#: shell\ui\gadgets.slint:286 shell\src\ctl_settings.rs:851
+msgid "Wi-Fi Web File Drop"
+msgstr "Gửi tệp qua Wi-Fi (Web Drop)"
+
+#: shell\ui\gadgets.slint:288
+msgid "Off (0 MB RAM) · Send & receive files in any PC/phone browser"
+msgstr "Đang tắt (0 MB RAM) · Gửi & nhận tệp qua trình duyệt PC/điện thoại"
+
+#: shell\ui\gadgets.slint:297
+msgid "Copy :8080 Link"
+msgstr "Chép link :8080"
+
+#: shell\ui\gadgets.slint:306
+msgid "USB Wi-Fi / 4G Tethering"
+msgstr "Chia sẻ mạng USB sang PC"
+
+#: shell\ui\gadgets.slint:307
+msgid "Share tablet internet to PC over USB cable (keeps SSH)"
+msgstr "Phát mạng Wi-Fi/4G từ Tab sang PC qua cáp USB (giữ nguyên SSH)"
+
+#: shell\ui\gadgets.slint:317
+msgid "PC Sensor Panel"
+msgstr "Bảng theo dõi thông số PC"
+
+#: shell\ui\gadgets.slint:318
+msgid "Live"
+msgstr "Trực tiếp"
+
+#: shell\ui\gadgets.slint:318
+msgid "Waiting on :8080/api/pc-push"
+msgstr "Đang chờ PC gửi qua :8080/api/pc-push"
+
+#: shell\ui\gadgets.slint:343
+msgid "PC Media Remote · "
+msgstr "Điều khiển nhạc PC · "
+
+#: shell\ui\gadgets.slint:346
+msgid "Prev"
+msgstr "Trước"
+
+#: shell\ui\gadgets.slint:347 shell\ui\screens.slint:148
+msgid "Play"
+msgstr "Phát"
+
+#: shell\ui\gadgets.slint:348 shell\ui\setup.slint:130 shell\ui\setup.slint:199
+msgid "Next"
+msgstr "Tiếp theo"
+
+#: shell\ui\gadgets.slint:369
+msgid "4G LTE Wi-Fi Hotspot Router"
+msgstr "Bộ phát Wi-Fi Hotspot từ 4G LTE"
+
+#: shell\ui\gadgets.slint:387
+msgid "LAN Open Port Scanner (18 TCP Ports)"
+msgstr "Quét cổng TCP mở trong mạng LAN (18 cổng)"
+
+#: shell\ui\gadgets.slint:391 shell\ui\gadgets.slint:451 shell\ui\gadgets.slint:478
+msgid "Scanning…"
+msgstr "Đang quét…"
+
+#: shell\ui\gadgets.slint:391
+msgid "Scan Ports"
+msgstr "Quét cổng"
+
+#: shell\ui\gadgets.slint:402
+msgid "Wake-on-LAN (1-Tap Wake PC)"
+msgstr "Wake-on-LAN (Bật PC từ xa 1 chạm)"
+
+#: shell\ui\gadgets.slint:406
+msgid "Wake PC"
+msgstr "Bật PC"
+
+#: shell\ui\gadgets.slint:417
+msgid "Ping Host / Latency Check"
+msgstr "Kiểm tra Ping / Độ trễ mạng"
+
+#: shell\ui\gadgets.slint:421 shell\ui\gadgets.slint:627
+msgid "…"
+msgstr ""
+
+#: shell\ui\gadgets.slint:421
+msgid "Ping"
+msgstr ""
+
+#: shell\ui\gadgets.slint:433
+msgid "Current Wi-Fi Credentials"
+msgstr "Mật khẩu Wi-Fi đang kết nối"
+
+#: shell\ui\gadgets.slint:434
+msgid "Show & Copy"
+msgstr "Xem & Sao chép"
+
+#: shell\ui\gadgets.slint:448
+msgid "Wi-Fi Channel & Signal Analyzer"
+msgstr "Phân tích kênh & cường độ sóng Wi-Fi"
+
+#: shell\ui\gadgets.slint:451
+msgid "Analyze"
+msgstr "Phân tích"
+
+#: shell\ui\gadgets.slint:475
+msgid "Home LAN Device Scanner"
+msgstr "Quét thiết bị trong mạng LAN"
+
+#: shell\ui\gadgets.slint:476
+msgid "Local IP: "
+msgstr "IP nội bộ: "
+
+#: shell\ui\gadgets.slint:478
+msgid "Scan LAN"
+msgstr "Quét LAN"
+
+#: shell\ui\gadgets.slint:493
+msgid "Selected "
+msgstr "Đã chọn "
+
+#: shell\ui\gadgets.slint:508
+msgid "Waydroid Android is not installed"
+msgstr "Chưa cài đặt Waydroid Android"
+
+#: shell\ui\gadgets.slint:510
+msgid "Android container was removed to keep RAM free and performance smooth on SM-T295. Native Linux apps (Firefox, Chromium, GNOME Web, Code/Terminal) run directly with zero overhead."
+msgstr "Waydroid đã được gỡ để tiết kiệm RAM và giúp SM-T295 mượt tối đa. Các ứng dụng Linux (Firefox, Chromium, GNOME Web, Code/Terminal) chạy trực tiếp siêu nhẹ."
+
+#: shell\ui\gadgets.slint:529
+msgid "Waydroid Android 13 Lite · "
+msgstr ""
+
+#: shell\ui\gadgets.slint:538 shell\ui\main.slint:1004 shell\ui\screens.slint:2474
+msgid "Restart"
+msgstr "Khởi động lại"
+
+#: shell\ui\gadgets.slint:548
+msgid "Full Android UI"
+msgstr ""
+
+#: shell\ui\gadgets.slint:548
+msgid "Launcher, Recents, Multi-App"
+msgstr ""
+
+#: shell\ui\gadgets.slint:549
+msgid "Android Settings"
+msgstr ""
+
+#: shell\ui\gadgets.slint:549
+msgid "Dev Options, Apps, Perms"
+msgstr ""
+
+#: shell\ui\gadgets.slint:553
+msgid "Optimize Lite"
+msgstr ""
+
+#: shell\ui\gadgets.slint:553
+msgid "No Blurs, Debloat, Fast UI"
+msgstr ""
+
+#: shell\ui\gadgets.slint:554
+msgid "Grant All Perms"
+msgstr ""
+
+#: shell\ui\gadgets.slint:554
+msgid "Fix APK storage/media crashes"
+msgstr ""
+
+#: shell\ui\gadgets.slint:562
+msgid "Adreno 504 Hardware GPU"
+msgstr ""
+
+#: shell\ui\gadgets.slint:563
+msgid "Mesa Freedreno + SkiaGL (smooth 60 FPS)"
+msgstr ""
+
+#: shell\ui\gadgets.slint:563
+msgid "SwiftShader CPU fallback (slow, high compat)"
+msgstr ""
+
+#: shell\ui\gadgets.slint:573
+msgid "2 GB Full Android Heap (384 MB)"
+msgstr ""
+
+#: shell\ui\gadgets.slint:574
+msgid "3 apps in RAM · fixes heavy APK crashes"
+msgstr ""
+
+#: shell\ui\gadgets.slint:574
+msgid "Android Go Lite (96m/192m, min RAM)"
+msgstr ""
+
+#: shell\ui\gadgets.slint:584
+msgid "ADB over Network (Port 5555)"
+msgstr ""
+
+#: shell\ui\gadgets.slint:586
+msgid "Debug & install APKs directly from PC via ADB"
+msgstr ""
+
+#: shell\ui\gadgets.slint:599
+msgid "Android Screen Density (DPI: "
+msgstr ""
+
+#: shell\ui\gadgets.slint:617
+msgid "APK / XAPK Sideloader (~/Downloads)"
+msgstr ""
+
+#: shell\ui\gadgets.slint:618
+msgid "Drop .apk, .xapk or .apks in ~/Downloads"
+msgstr ""
+
+#: shell\ui\gadgets.slint:618
+msgid "1-tap install with auto-permissions & split-APK support"
+msgstr ""
+
+#: shell\ui\gadgets.slint:620
+msgid "Refresh"
+msgstr "Làm mới"
+
+#: shell\ui\gadgets.slint:643
+msgid "Live SM-T295 Hardware Telemetry"
+msgstr "Thông số phần cứng SM-T295 trực tiếp"
+
+#: shell\ui\gadgets.slint:656
+msgid "CPU Frequency Governor ("
+msgstr "Bộ điều tốc xung CPU ("
+
+#: shell\ui\gadgets.slint:671
+msgid "4G LTE Modem · "
+msgstr "Modem 4G LTE · "
+
+#: shell\ui\gadgets.slint:673
+msgid "Auto 4G/3G"
+msgstr "Tự động 4G/3G"
+
+#: shell\ui\gadgets.slint:673
+msgid "4G LTE Only"
+msgstr "Chỉ 4G LTE"
+
+#: shell\ui\gadgets.slint:673
+msgid "3G Only"
+msgstr "Chỉ 3G"
+
+#: shell\ui\gadgets.slint:681
+msgid "Send AT"
+msgstr "Gửi lệnh AT"
+
+#: shell\ui\gadgets.slint:700
+msgid "Root Quick Inspector"
+msgstr "Kiểm tra nhanh hệ thống (Root)"
+
+#: shell\ui\gadgets.slint:701
+msgid "Full Terminal"
+msgstr "Mở Terminal"
+
+#: shell\ui\gadgets.slint:743
+msgid "Tablet Telemetry"
+msgstr "Trạng thái máy tính bảng"
+
+#: shell\ui\gadgets.slint:744
+msgid "RAM "
+msgstr ""
+
+#: shell\ui\gadgets.slint:746 shell\src\controller.rs:345
+msgid "Clean RAM"
+msgstr "Dọn RAM"
+
+#: shell\ui\gadgets.slint:754
+msgid "Performance Profile"
+msgstr "Chế độ hiệu năng"
+
+#: shell\ui\gadgets.slint:756 shell\src\controller.rs:2275
+msgid "Cool"
+msgstr "Mát pin"
+
+#: shell\ui\gadgets.slint:756 shell\src\controller.rs:2277 shell\src\controller.rs:343
+msgid "Balanced"
+msgstr "Cân bằng"
+
+#: shell\ui\gadgets.slint:756 shell\src\controller.rs:2276
+msgid "60 FPS"
+msgstr "60 FPS tối đa"
+
+#: shell\ui\gadgets.slint:768
+msgid "Battery Charge Limit Protection"
+msgstr "Bảo vệ pin bằng giới hạn sạc"
+
+#: shell\ui\gadgets.slint:770 shell\ui\settings.slint:820
+msgid "Off (100%)"
+msgstr "Tắt (100%)"
+
+#: shell\ui\gadgets.slint:770
+msgid "80%"
+msgstr ""
+
+#: shell\ui\gadgets.slint:770
+msgid "85%"
+msgstr ""
+
+#: shell\ui\gadgets.slint:783
+msgid "Sleep Timer · "
+msgstr "Hẹn giờ ngủ · "
+
+#: shell\ui\gadgets.slint:783
+msgid " min left"
+msgstr " phút còn lại"
+
+#: shell\ui\gadgets.slint:783
+msgid "Sleep Timer (Auto Stop Audio & Sleep)"
+msgstr "Hẹn giờ ngủ (tự tắt nhạc & màn hình)"
+
+#: shell\ui\gadgets.slint:787 shell\ui\main.slint:1319 shell\ui\screens.slint:2034
+msgid "Off"
+msgstr "Tắt"
+
+#: shell\ui\gadgets.slint:799
+msgid "System-wide Ad Blocker"
+msgstr "Chặn quảng cáo toàn hệ thống"
+
+#: shell\ui\gadgets.slint:800 shell\src\ctl_settings.rs:806
+msgid "Zero-RAM /etc/hosts ad & tracker blocking"
+msgstr "Chặn quảng cáo & theo dõi qua /etc/hosts (0 MB RAM)"
+
+#: shell\ui\gadgets.slint:808
+msgid "StandBy Clock"
+msgstr "Đồng hồ StandBy"
+
+#: shell\ui\gadgets.slint:808
+msgid "Desk clock & media"
+msgstr "Đồng hồ để bàn & nhạc"
+
+#: shell\ui\gadgets.slint:809
+msgid "Photo Frame"
+msgstr "Khung ảnh số"
+
+#: shell\ui\gadgets.slint:809
+msgid "Cycle ~/Pictures"
+msgstr "Trình chiếu ~/Pictures"
+
+#: shell\ui\gadgets.slint:814
+msgid "E-Reader: ON"
+msgstr "Đọc sách: BẬT"
+
+#: shell\ui\gadgets.slint:814
+msgid "E-Reader Mode"
+msgstr "Chế độ Đọc sách"
+
+#: shell\ui\gadgets.slint:815
+msgid "Mono + Caffeine + Vol scroll"
+msgstr "Đen trắng + Sáng màn + Vol cuộn trang"
+
+#: shell\ui\gadgets.slint:820 shell\src\ctl_settings.rs:1134
+msgid "Linux Terminal"
+msgstr "Cửa sổ lệnh Linux (Terminal)"
+
+#: shell\ui\gadgets.slint:821
+msgid "Open shell in Code"
+msgstr "Mở dòng lệnh Linux"
+
+#: shell\ui\gadgets.slint:829
+msgid "Close Mini Calc"
+msgstr "Đóng Máy tính nổi"
+
+#: shell\ui\gadgets.slint:829
+msgid "Floating Calculator"
+msgstr "Máy tính nổi"
+
+#: shell\ui\gadgets.slint:830
+msgid "Overlay over any app"
+msgstr "Cửa sổ nổi trên mọi ứng dụng"
+
+#: shell\ui\gadgets.slint:835
+msgid "Close Mini Note"
+msgstr "Đóng Ghi chú nổi"
+
+#: shell\ui\gadgets.slint:835
+msgid "Floating Quick Note"
+msgstr "Ghi chú nhanh nổi"
+
+#: shell\ui\gadgets.slint:836
+msgid "Scratchpad overlay"
+msgstr "Cửa sổ ghi chú nhanh"
+
+#: shell\ui\gadgets.slint:844
+msgid "Stop Recording"
+msgstr "Dừng quay"
+
+#: shell\ui\gadgets.slint:844
+msgid "Screen Recorder"
+msgstr "Quay màn hình"
+
+#: shell\ui\gadgets.slint:845
+msgid "Venus H.264 -> ~/Movies"
+msgstr "Mã hóa cứng Venus H.264 -> ~/Movies"
+
+#: shell\ui\gadgets.slint:850
+msgid "Touch Lock"
+msgstr "Khóa cảm ứng"
+
+#: shell\ui\gadgets.slint:851
+msgid "Lock screen for videos"
+msgstr "Khóa cảm ứng khi xem video"
+
+#: shell\ui\gadgets.slint:869
+msgid "HID"
+msgstr ""
+
+#: shell\ui\gadgets.slint:870
+msgid "PC"
+msgstr ""
+
+#: shell\ui\gadgets.slint:871
+msgid "Net"
+msgstr "Mạng"
+
+#: shell\ui\gadgets.slint:872 shell\src\controller.rs:336
+msgid "Android"
+msgstr "Android"
+
+#: shell\ui\gadgets.slint:873
+msgid "Lab"
+msgstr ""
+
+#: shell\ui\gadgets.slint:874
+msgid "Sys"
+msgstr "Hệ thống"
+
+#: shell\ui\games.slint:121
+msgid "New game"
+msgstr ""
+
+#: shell\ui\games.slint:127
+msgid "2048! Keep going"
+msgstr ""
+
+#: shell\ui\games.slint:129
+msgid "No moves left"
+msgstr ""
+
+#: shell\ui\games.slint:129
+msgid "Score "
+msgstr ""
+
+#: shell\ui\games.slint:129
+msgid ", your best!"
+msgstr ""
+
+#: shell\ui\games.slint:187
+msgid "Perfect x"
+msgstr ""
+
+#: shell\ui\games.slint:191 shell\src\controller.rs:151
+msgid "Tower"
+msgstr ""
+
+#: shell\ui\games.slint:192
+msgid "Best "
+msgstr ""
+
+#: shell\ui\games.slint:194
+msgid "Tap to drop the block"
+msgstr ""
+
+#: shell\ui\games.slint:197
+msgid "New best!"
+msgstr ""
+
+#: shell\ui\games.slint:197
+msgid "The tower fell"
+msgstr ""
+
+#: shell\ui\games.slint:198
+msgid "Height "
+msgstr ""
+
+#: shell\ui\games.slint:198
+msgid "  ·  Best "
+msgstr ""
+
+#: shell\ui\keyboard.slint:275
+msgid "Cut"
+msgstr "Cắt"
+
+#: shell\ui\keyboard.slint:276
+msgid "Paste"
+msgstr "Dán"
+
+#: shell\ui\keyboard.slint:279
+msgid "Clipboard"
+msgstr "Khay nhớ tạm"
+
+#: shell\ui\keyboard.slint:291
+msgid "Choose keyboard language (swipe spacebar to switch)"
+msgstr "Chọn ngôn ngữ bàn phím (vuốt phím Cách để chuyển nhanh)"
+
+#: shell\ui\keyboard.slint:356
+msgid "ABC"
+msgstr ""
+
+#: shell\ui\mail.slint:35 shell\ui\mail.slint:280
+msgid "(no subject)"
+msgstr ""
+
+#: shell\ui\mail.slint:76 shell\src\controller.rs:155
+msgid "Mail"
+msgstr "Thư điện tử"
+
+#: shell\ui\mail.slint:78
+msgid "Gmail, iCloud, Libero, Yahoo, Aruba and any mailbox with IMAP."
+msgstr ""
+
+#: shell\ui\mail.slint:83
+msgid "Email address"
+msgstr ""
+
+#: shell\ui\mail.slint:87 shell\ui\settings.slint:428
+msgid "Password"
+msgstr "Mật khẩu"
+
+#: shell\ui\mail.slint:99
+msgid "Your name (shown to who you write to)"
+msgstr ""
+
+#: shell\ui\mail.slint:105
+msgid "Hide server settings"
+msgstr ""
+
+#: shell\ui\mail.slint:105
+msgid "Server settings"
+msgstr ""
+
+#: shell\ui\mail.slint:111
+msgid "Incoming (IMAP) server:993"
+msgstr ""
+
+#: shell\ui\mail.slint:115
+msgid "Outgoing (SMTP) server:465"
+msgstr ""
+
+#: shell\ui\mail.slint:125
 msgid "Sign in"
 msgstr "Đăng nhập"
 
-msgid "Sign out"
-msgstr "Đăng xuất"
+#: shell\ui\mail.slint:131
+msgid "The password stays on this "
+msgstr ""
 
-msgid "Reply"
-msgstr "Trả lời"
+#: shell\ui\mail.slint:131
+msgid ". Mail talks only to your mail server, and only while the app is open."
+msgstr ""
 
-msgid "Forward"
-msgstr "Chuyển tiếp"
+#: shell\ui\mail.slint:160
+msgid "New mail"
+msgstr "Thư mới"
 
+#: shell\ui\mail.slint:164 shell\ui\picker.slint:129
+msgid "Send"
+msgstr "Gửi"
+
+#: shell\ui\mail.slint:168
+msgid "To"
+msgstr ""
+
+#: shell\ui\mail.slint:172 shell\ui\mail.slint:176
+msgid "Cc"
+msgstr ""
+
+#: shell\ui\mail.slint:177
+msgid "Bcc (hidden copy)"
+msgstr ""
+
+#: shell\ui\mail.slint:178
+msgid "Subject"
+msgstr ""
+
+#: shell\ui\mail.slint:181
+msgid "Write here"
+msgstr ""
+
+#: shell\ui\mail.slint:218
+msgid "Search in "
+msgstr ""
+
+#: shell\ui\mail.slint:241
+msgid "Loading..."
+msgstr "Đang tải..."
+
+#: shell\ui\mail.slint:241
+msgid "Older mail"
+msgstr ""
+
+#: shell\ui\mail.slint:249
+msgid "Search this folder"
+msgstr ""
+
+#: shell\ui\mail.slint:249
+msgid "No mail found"
+msgstr "Không tìm thấy thư"
+
+#: shell\ui\mail.slint:250
+msgid "Write a name, an address or some words, then Enter"
+msgstr ""
+
+#: shell\ui\mail.slint:250
+msgid "Nothing with “"
+msgstr ""
+
+#: shell\ui\mail.slint:250
+msgid "” in "
+msgstr ""
+
+#: shell\ui\mail.slint:250
+msgid "New mail shows up here"
+msgstr ""
+
+#: shell\ui\mail.slint:254
 msgid "Write"
 msgstr "Soạn thư"
 
-msgid "Directions"
-msgstr "Chỉ đường"
+#: shell\ui\mail.slint:288
+msgid "  to "
+msgstr ""
 
-msgid "Search here"
-msgstr "Tìm ở đây"
+#: shell\ui\mail.slint:309
+msgid "Show as web page"
+msgstr ""
 
-msgid "Restaurants"
-msgstr "Nhà hàng"
+#: shell\ui\mail.slint:318 shell\ui\screens.slint:140 apps\novagram\src\ui.rs:207
+msgid "Reply"
+msgstr "Trả lời"
 
-msgid "Cafés"
-msgstr "Quán cà phê"
+#: shell\ui\mail.slint:320
+msgid "Forward"
+msgstr "Chuyển tiếp"
 
-msgid "Supermarkets"
-msgstr "Siêu thị"
+#: shell\ui\mail.slint:335
+msgid "      Move to"
+msgstr ""
 
-msgid "Fuel"
-msgstr "Trạm xăng"
+#: shell\ui\mail.slint:359
+msgid "Sign out of "
+msgstr ""
 
-msgid "Pharmacies"
-msgstr "Nhà thuốc"
+#: shell\ui\main.slint:46
+msgid "Log"
+msgstr "Nhật ký hệ thống"
 
-msgid "Parking"
-msgstr "Bãi đỗ xe"
+#: shell\ui\main.slint:47
+msgid "What the "
+msgstr ""
 
-msgid "Hotels"
-msgstr "Khách sạn"
+#: shell\ui\main.slint:47
+msgid " is doing, updated every few seconds"
+msgstr ""
 
-msgid "Always-On Display"
-msgstr "Màn hình luôn bật (AOD)"
+#: shell\ui\main.slint:125 shell\ui\settings.slint:357 shell\ui\splash.slint:74
+msgid "Cheip OS"
+msgstr ""
 
-msgid "Always-On Display & StandBy"
-msgstr "Màn hình luôn bật (AOD) & StandBy"
+#: shell\ui\main.slint:795
+msgid "Write an answer"
+msgstr ""
 
-msgid "Always-On Display (AOD Studio)"
-msgstr "Màn hình luôn bật (AOD Studio)"
+#: shell\ui\main.slint:1003
+msgid "Power off"
+msgstr "Tắt nguồn"
 
-msgid "On · Tap to show"
-msgstr "Bật · Chạm để hiện"
+#: shell\ui\main.slint:1005
+msgid "Lock"
+msgstr "Khóa màn hình"
 
-msgid "On · While charging"
-msgstr "Bật · Khi đang sạc"
+#: shell\ui\main.slint:1032
+msgid "Restarting"
+msgstr "Đang khởi động lại"
 
-msgid "On · Always on"
-msgstr "Bật · Luôn hiển thị"
+#: shell\ui\main.slint:1032
+msgid "Powering off"
+msgstr "Đang tắt nguồn"
 
-msgid "Tap to show (10s · best battery)"
-msgstr "Chạm để hiện (10 giây · tiết kiệm pin)"
+#: shell\ui\main.slint:1051 shell\ui\screens.slint:2464 shell\ui\settings.slint:332
+msgid "Cheip OS "
+msgstr ""
 
-msgid "Always while charging"
-msgstr "Luôn bật khi cắm sạc"
+#: shell\ui\main.slint:1051
+msgid " is ready"
+msgstr ""
 
-msgid "Always on (dim)"
-msgstr "Luôn bật (mờ dịu mắt)"
+#: shell\ui\main.slint:1056
+msgid "Restart the "
+msgstr ""
 
-msgid "Classic Digital"
-msgstr "Đồng hồ số cổ điển"
+#: shell\ui\main.slint:1056
+msgid " to finish the update. Your apps and data stay as they are."
+msgstr ""
 
-msgid "Stacked Bold"
-msgstr "Số lớn xếp chồng (Pixel / One UI)"
+#: shell\ui\main.slint:1061
+msgid "Later"
+msgstr "Để sau"
 
-msgid "Minimal Analog"
-msgstr "Đồng hồ kim tối giản"
+#: shell\ui\main.slint:1062 shell\ui\settings.slint:988
+msgid "Restart now"
+msgstr "Khởi động lại ngay"
 
-msgid "Desk Stand Neon"
-msgstr "Đồng hồ để bàn Neon + thanh pin"
+#: shell\ui\main.slint:1084 shell\ui\screens.slint:977
+msgid "Charging · "
+msgstr "Đang sạc · "
 
-msgid "   Display mode"
-msgstr "   Chế độ hiển thị"
+#: shell\ui\main.slint:1084 shell\ui\screens.slint:713 shell\ui\screens.slint:977
+msgid "Charging"
+msgstr "Đang sạc"
 
-msgid "   Clock style"
-msgstr "   Kiểu đồng hồ"
+#: shell\ui\main.slint:1141
+msgid "Calc"
+msgstr "Máy tính"
 
-msgid "   Accent color"
-msgstr "   Màu nhấn"
+#: shell\ui\main.slint:1195 apps\novagram\ui\app.slint:1001 shell/src/calendar.rs
+msgid "Clear"
+msgstr "Xóa"
 
-msgid "   AOD widgets & sensors"
-msgstr "   Tiện ích & cảm biến AOD"
+#: shell\ui\main.slint:1196
+msgid "Save to Notes"
+msgstr "Lưu vào Ghi chú"
 
-msgid "Show glanceable centered clock & controls on off screen"
-msgstr "Hiện đồng hồ căn giữa và điều khiển nhạc khi tắt màn hình"
+#: shell\ui\main.slint:1224 shell\ui\main.slint:1599 shell\ui\settings.slint:318
+msgid " · Charging"
+msgstr " · Đang sạc"
 
-msgid "Media controls on AOD"
-msgstr "Điều khiển nhạc ngay trên AOD"
+#: shell\ui\main.slint:1226
+msgid "No photos yet · add some to ~/Pictures for the Photo Frame"
+msgstr ""
 
-msgid "Pause, play & skip music directly without unlocking"
-msgstr "Phát, tạm dừng và chuyển bài trực tiếp không cần mở khóa"
+#: shell\ui\main.slint:1229 shell\ui\main.slint:1267
+msgid "Tap anywhere to exit StandBy"
+msgstr "Chạm bất kỳ đâu để thoát StandBy"
 
-msgid "Weather & cellular signal"
-msgstr "Thời tiết & sóng di động"
+#: shell\ui\main.slint:1282
+msgid "Vol+ & Vol− to unlock"
+msgstr "Nhấn Vol+ & Vol− để mở khóa"
 
-msgid "Show current temperature & 3G/4G indicator under clock"
-msgstr "Hiện nhiệt độ và mạng 3G/4G ngay dưới đồng hồ"
+#: shell\ui\main.slint:1286 shell\ui\phone.slint:611
+msgid "Hold"
+msgstr "Giữ"
 
-msgid "Notification icons & preview"
-msgstr "Biểu tượng & xem trước thông báo"
+#: shell\ui\main.slint:1304
+msgid "White"
+msgstr "Trắng"
 
-msgid "Show app badges and newest alert snippet on AOD"
-msgstr "Hiện icon ứng dụng và tin nhắn mới nhất trên AOD"
+#: shell\ui\main.slint:1304
+msgid "Warm"
+msgstr "Ấm"
 
-msgid "Always On · Double-tap to wake"
-msgstr "Luôn bật · Chạm đúp để mở khóa"
+#: shell\ui\main.slint:1304
+msgid "Soft"
+msgstr "Dịu"
 
+#: shell\ui\main.slint:1362
 msgid "Edge Panel"
 msgstr "Thanh cạnh bên"
 
-msgid "Edge Quick Panel"
-msgstr "Thanh công cụ cạnh bên (Edge Panel)"
-
-msgid "Subtle side handle for instant app switching & tools"
-msgstr "Thanh kéo mảnh ở mép màn hình để mở nhanh app & công cụ"
-
+#: shell\ui\main.slint:1369
 msgid "Quick apps"
 msgstr "Ứng dụng nhanh"
 
+#: shell\ui\main.slint:1390 shell\ui\store.slint:142 shell\src\controller.rs:141
+msgid "Camera"
+msgstr "Máy ảnh"
+
+#: shell\ui\main.slint:1404
 msgid "Instant tools"
 msgstr "Công cụ nhanh"
 
+#: shell\ui\main.slint:1408
 msgid "Shot"
 msgstr "Chụp màn"
 
+#: shell\ui\main.slint:1409 shell\src\controller.rs:339
 msgid "Record"
 msgstr "Quay phim"
 
+#: shell\ui\main.slint:1410
 msgid "Rotate"
 msgstr "Xoay"
 
+#: shell\ui\main.slint:1425
 msgid "Torch"
 msgstr "Đèn"
 
+#: shell\ui\main.slint:1427
 msgid "Boost"
 msgstr "Tăng tốc"
 
+#: shell\ui\main.slint:1444
 msgid "AOD Settings"
 msgstr "Cài đặt AOD"
 
-msgid "Live Performance HUD"
-msgstr "Bảng thông số hiệu năng trực tiếp (HUD)"
+#: shell\ui\main.slint:1680
+msgid "Always On · Double-tap to wake"
+msgstr "Luôn bật · Chạm đúp để mở khóa"
 
-msgid "Live Performance HUD (FPS · °C · RAM)"
-msgstr "Bảng thông số trực tiếp (FPS · °C · RAM)"
+#: shell\ui\main.slint:1681
+msgid "Smart AOD · Double-tap to wake"
+msgstr "AOD thông minh · Chạm đúp để mở khóa"
 
-msgid "Show floating FPS, CPU temperature, RAM & battery overlay"
-msgstr "Hiện FPS, nhiệt độ CPU, RAM và pin góc màn hình"
+#: shell\ui\main.slint:1682
+msgid "Double-tap to wake"
+msgstr "Chạm đúp để đánh thức"
 
-msgid "   Custom wallpaper from Gallery"
-msgstr "   Chọn hình nền từ Thư viện ảnh"
+#: shell\ui\messages.slint:88
+msgid "Pick a conversation"
+msgstr "Chọn một cuộc trò chuyện"
 
-msgid "Choose Home photo"
-msgstr "Chọn ảnh Màn hình chính"
+#: shell\ui\messages.slint:101 shell\src\controller.rs:139
+msgid "Messages"
+msgstr "Tin nhắn"
 
-msgid "Choose Lock photo"
-msgstr "Chọn ảnh Màn hình khóa"
+#: shell\ui\messages.slint:131
+msgid "Search conversations"
+msgstr "Tìm cuộc trò chuyện"
 
-msgid "Choose Home wallpaper"
-msgstr "Chọn ảnh nền Màn hình chính"
+#: shell\ui\messages.slint:158 shell\ui\messages.slint:204
+msgid "Start chat"
+msgstr "Nhắn tin mới"
 
-msgid "Choose Lock screen wallpaper"
-msgstr "Chọn ảnh nền Màn hình khóa"
+#: shell\ui\messages.slint:163
+msgid "No conversations yet"
+msgstr "Chưa có tin nhắn nào"
 
+#: shell\ui\messages.slint:163
+msgid "Tap Start chat to write a message"
+msgstr "Chạm Nhắn tin mới để bắt đầu trò chuyện"
+
+#: shell\ui\messages.slint:174
+msgid "Read"
+msgstr ""
+
+#: shell\ui\messages.slint:175
+msgid "Unread"
+msgstr ""
+
+#: shell\ui\messages.slint:197
+msgid "Search your messages"
+msgstr ""
+
+#: shell\ui\messages.slint:197
+msgid "No results"
+msgstr "Không có kết quả"
+
+#: shell\ui\messages.slint:197
+msgid "Names, numbers and words in texts"
+msgstr ""
+
+#: shell\ui\messages.slint:197
+msgid "Nothing matches "
+msgstr ""
+
+#: shell\ui\messages.slint:255
+msgid "To: name or number"
+msgstr ""
+
+#: shell\ui\messages.slint:338
+msgid "No messages yet. Say hello"
+msgstr ""
+
+#: shell\ui\messages.slint:355
+msgid "Send to "
+msgstr ""
+
+#: shell\ui\messages.slint:375 shell\ui\phone.slint:321
+msgid "No contacts yet"
+msgstr ""
+
+#: shell\ui\messages.slint:375
+msgid "Type a number in To"
+msgstr ""
+
+#: shell\ui\messages.slint:402 shell\ui\phone.slint:364 apps\novagram\ui\app.slint:861
+msgid "Message"
+msgstr "Tin nhắn"
+
+#: shell\ui\messages.slint:473 shell\ui\messages.slint:503
+msgid "Delete the conversation with "
+msgstr ""
+
+#: shell\ui\messages.slint:478
+msgid "All its messages go. This can't be undone"
+msgstr ""
+
+#: shell\ui\messages.slint:502 apps\novagram\ui\app.slint:1012
+msgid "Delete this message?"
+msgstr ""
+
+#: shell\ui\messages.slint:502 apps\novagram\ui\app.slint:1012
+msgid " messages?"
+msgstr ""
+
+#: shell\ui\messages.slint:503
+msgid " conversations?"
+msgstr ""
+
+#: shell\ui\messages.slint:508
+msgid "All their messages go. This can't be undone"
+msgstr ""
+
+#: shell\ui\phone.slint:141 shell\src\controller.rs:138
+msgid "Phone"
+msgstr "Điện thoại"
+
+#: shell\ui\phone.slint:141 shell\ui\phone.slint:339
+msgid "Recents"
+msgstr "Gần đây"
+
+#: shell\ui\phone.slint:141 shell\ui\phone.slint:340 apps\novagram\ui\app.slint:1064
+msgid "Contacts"
+msgstr "Danh bạ"
+
+#: shell\ui\phone.slint:176
+msgid "Enter a number"
+msgstr "Nhập số điện thoại"
+
+#: shell\ui\phone.slint:245 shell\ui\phone.slint:363
+msgid "Call"
+msgstr "Gọi"
+
+#: shell\ui\phone.slint:285
+msgid "No calls yet"
+msgstr "Chưa có cuộc gọi nào"
+
+#: shell\ui\phone.slint:285
+msgid "Calls you make and receive show up here"
+msgstr "Các cuộc gọi đi và đến sẽ hiện tại đây"
+
+#: shell\ui\phone.slint:321
+msgid "Tap Contact to add one"
+msgstr ""
+
+#: shell\ui\phone.slint:325 apps\novagram\src\tg.rs:360
+msgid "Contact"
+msgstr ""
+
+#: shell\ui\phone.slint:338 shell\ui\phone.slint:609
+msgid "Keypad"
+msgstr "Bàn phím số"
+
+#: shell\ui\phone.slint:358
+msgid "Not in your contacts"
+msgstr ""
+
+#: shell\ui\phone.slint:366
+msgid "Favorite"
+msgstr ""
+
+#: shell\ui\phone.slint:369
+msgid "Edit"
+msgstr "Chỉnh sửa"
+
+#: shell\ui\phone.slint:370
+msgid "Add contact"
+msgstr "Thêm liên hệ"
+
+#: shell\ui\phone.slint:379
+msgid "Delete contact"
+msgstr "Xóa liên hệ"
+
+#: shell\ui\phone.slint:387
+msgid "Keep"
+msgstr "Giữ lại"
+
+#: shell\ui\phone.slint:406
+msgid "New contact"
+msgstr "Liên hệ mới"
+
+#: shell\ui\phone.slint:406
+msgid "Edit contact"
+msgstr "Sửa liên hệ"
+
+#: shell\ui\phone.slint:439
+msgid "Number"
+msgstr "Số điện thoại"
+
+#: shell\ui\phone.slint:442
+msgid "Numbers starting with + or 00 keep their own country code"
+msgstr ""
+
+#: shell\ui\phone.slint:450
+msgid "Country code"
+msgstr ""
+
+#: shell\ui\phone.slint:453
+msgid "Search country or code"
+msgstr ""
+
+#: shell\ui\phone.slint:532
+msgid "Incoming call, silent"
+msgstr "Cuộc gọi đến (im lặng)"
+
+#: shell\ui\phone.slint:532
+msgid "Incoming call"
+msgstr "Cuộc gọi đến"
+
+#: shell\ui\phone.slint:533
+msgid "On hold"
+msgstr "Đang giữ"
+
+#: shell\ui\phone.slint:548 shell\ui\phone.slint:554 apps\novagram\ui\app.slint:1334
+msgid "Decline"
+msgstr "Từ chối"
+
+#: shell\ui\phone.slint:567 shell\ui\phone.slint:573 apps\novagram\ui\app.slint:1335
+msgid "Answer"
+msgstr "Nghe máy"
+
+#: shell\ui\phone.slint:608
+msgid "Unmute"
+msgstr "Bật mic"
+
+#: shell\ui\phone.slint:608 shell\ui\remote.slint:25 apps\novagram\ui\app.slint:1353
+msgid "Mute"
+msgstr "Tắt mic"
+
+#: shell\ui\phone.slint:610 apps\novagram\ui\app.slint:1354
+msgid "Speaker"
+msgstr "Loa ngoài"
+
+#: shell\ui\phone.slint:611
+msgid "Resume"
+msgstr "Tiếp tục"
+
+#: shell\ui\phone.slint:621
+msgid "End call"
+msgstr "Kết thúc"
+
+#: shell\ui\phone.slint:629
+msgid "Hide keypad"
+msgstr "Ẩn bàn phím"
+
+#: shell\ui\picker.slint:113
+msgid "No folders in here"
+msgstr ""
+
+#: shell\ui\picker.slint:113
 msgid "No photos in this folder"
 msgstr "Không có ảnh nào trong thư mục này"
 
-msgid "Gallery wallpaper, style, icons"
-msgstr "Ảnh nền thư viện, giao diện, biểu tượng"
+#: shell\ui\picker.slint:113
+msgid "Nothing in this folder"
+msgstr ""
 
+#: shell\ui\picker.slint:129
+msgid "Save here"
+msgstr "Lưu tại đây"
+
+#: shell\ui\picker.slint:129
+msgid "Send "
+msgstr "Gửi "
+
+#: shell\ui\remote.slint:25
+msgid "Power"
+msgstr "Nguồn"
+
+#: shell\ui\remote.slint:25
+msgid "Volume +"
+msgstr ""
+
+#: shell\ui\remote.slint:25
+msgid "Volume −"
+msgstr ""
+
+#: shell\ui\remote.slint:25
+msgid "Channel +"
+msgstr ""
+
+#: shell\ui\remote.slint:25
+msgid "Channel −"
+msgstr ""
+
+#: shell\ui\remote.slint:36
+msgid "Find my TV"
+msgstr ""
+
+#: shell\ui\remote.slint:45
+msgid "Which brand is your TV? The codes of that brand are tried first."
+msgstr ""
+
+#: shell\ui\remote.slint:53
+msgid "I don't know"
+msgstr ""
+
+#: shell\ui\remote.slint:53
+msgid "Try the most common codes first"
+msgstr ""
+
+#: shell\ui\remote.slint:67
+msgid "Step {} of 6"
+msgstr ""
+
+#: shell\ui\remote.slint:78
+msgid "Point the top of the phone at the TV. The phone has just sent a code. Did the TV turn on or off?\n\nIf it turned off, turn it on again with its own remote before you answer."
+msgstr ""
+
+#: shell\ui\remote.slint:79
+msgid "The phone has just sent this key. Did the TV react (volume, mute or channel)?"
+msgstr ""
+
+#: shell\ui\remote.slint:84
+msgid "Code {} of {}"
+msgstr ""
+
+#: shell\ui\remote.slint:92
+msgid "Yes, it worked"
+msgstr ""
+
+#: shell\ui\remote.slint:94
+msgid "No, try the next code"
+msgstr ""
+
+#: shell\ui\remote.slint:94
+msgid "No, skip this key"
+msgstr ""
+
+#: shell\ui\remote.slint:95
+msgid "Send it again"
+msgstr ""
+
+#: shell\ui\remote.slint:103
+msgid "Found it"
+msgstr ""
+
+#: shell\ui\remote.slint:107
+msgid "These keys work: {}.\nGive your TV a name to keep it."
+msgstr ""
+
+#: shell\ui\remote.slint:110
+msgid "Name of the TV (Living room)"
+msgstr ""
+
+#: shell\ui\remote.slint:124
+msgid "No code worked"
+msgstr ""
+
+#: shell\ui\remote.slint:128
+msgid "All the codes we know were tried. Check that the phone points at the TV (the infrared window is on its top edge), that the TV is on, and try again from the brand list."
+msgstr ""
+
+#: shell\ui\remote.slint:131
+msgid "Start again"
+msgstr ""
+
+#: shell\ui\remote.slint:203
+msgid "TV remote"
+msgstr ""
+
+#: shell\ui\remote.slint:237
+msgid "Delete this TV"
+msgstr ""
+
+#: shell\ui\remote.slint:266
+msgid "Volume"
+msgstr "Âm lượng"
+
+#: shell\ui\remote.slint:277 apps\novagram\src\tg.rs:1999
+msgid "Channel"
+msgstr ""
+
+#: shell\ui\remote.slint:284
+msgid "Choose your TV"
+msgstr ""
+
+#: shell\ui\screens.slint:273
+msgid "They don't match, try again"
+msgstr "Không khớp, hãy thử lại"
+
+#: shell\ui\screens.slint:273
+msgid "Wrong PIN"
+msgstr "Sai mã PIN"
+
+#: shell\ui\screens.slint:273
+msgid "Wrong pattern"
+msgstr "Sai hình mở khóa"
+
+#: shell\ui\screens.slint:274
+msgid "Choose a PIN (4 to 8 digits)"
+msgstr "Chọn mã PIN (4 đến 8 chữ số)"
+
+#: shell\ui\screens.slint:274
+msgid "Draw a pattern (4 dots or more)"
+msgstr "Vẽ hình mở khóa (từ 4 điểm trở lên)"
+
+#: shell\ui\screens.slint:274
+msgid "Type it again"
+msgstr "Nhập lại lần nữa"
+
+#: shell\ui\screens.slint:274
+msgid "Draw it again"
+msgstr "Vẽ lại lần nữa"
+
+#: shell\ui\screens.slint:275
+msgid "Enter your PIN"
+msgstr "Nhập mã PIN"
+
+#: shell\ui\screens.slint:275
+msgid "Draw your pattern"
+msgstr "Vẽ hình mở khóa"
+
+#: shell\ui\screens.slint:459
+msgid "Detox on"
+msgstr ""
+
+#: shell\ui\screens.slint:476
+msgid "Unlock to see it"
+msgstr "Mở khóa để xem"
+
+#: shell\ui\screens.slint:510
+msgid "Unlock to open it"
+msgstr "Mở khóa để mở"
+
+#: shell\ui\screens.slint:510
+msgid "Swipe up to unlock"
+msgstr "Vuốt lên để mở khóa"
+
+#: shell\ui\screens.slint:573 shell\ui\screens.slint:723
+msgid "No events"
+msgstr "Không có sự kiện"
+
+#: shell\ui\screens.slint:574 shell\ui\screens.slint:722
+msgid "Nothing playing"
+msgstr "Không có nhạc đang phát"
+
+#: shell\ui\screens.slint:575
+msgid "of "
+msgstr ""
+
+#: shell\ui\screens.slint:575
+msgid " MB, Android "
+msgstr ""
+
+#: shell\ui\screens.slint:713 shell\ui\screens.slint:1546 shell\ui\screens.slint:1607
+msgid "Memory"
+msgstr "Bộ nhớ RAM"
+
+#: shell\ui\screens.slint:713 shell\ui\screens.slint:1545 shell\ui\screens.slint:1608
+msgid "Battery"
+msgstr "Pin"
+
+#: shell\ui\screens.slint:714 shell\ui\screens.slint:1547 shell\ui\settings.slint:319
+msgid "Storage"
+msgstr "Bộ nhớ lưu trữ"
+
+#: shell\ui\screens.slint:714 shell\ui\screens.slint:1540 shell\ui\screens.slint:1605
+msgid "Weather"
+msgstr "Thời tiết"
+
+#: shell\ui\screens.slint:715
+msgid "Playing"
+msgstr "Đang phát"
+
+#: shell\ui\screens.slint:715
+msgid "Paused"
+msgstr "Tạm dừng"
+
+#: shell\ui\screens.slint:716 shell\src\controller.rs:143
+msgid "Calendar"
+msgstr "Lịch"
+
+#: shell\ui\screens.slint:724
+msgid "None set"
+msgstr "Chưa đặt"
+
+#: shell\ui\screens.slint:725
+msgid "No notes"
+msgstr "Chưa có ghi chú"
+
+#: shell\ui\screens.slint:727
+msgid "System "
+msgstr "Hệ thống "
+
+#: shell\ui\screens.slint:977
+msgid "Alarm "
+msgstr "Báo thức "
+
+#: shell\ui\screens.slint:977
+msgid "Battery level not available"
+msgstr ""
+
+#: shell\ui\screens.slint:977
+msgid "% battery"
+msgstr ""
+
+#: shell\ui\screens.slint:1017
+msgid "Widget"
+msgstr "Tiện ích"
+
+#: shell\ui\screens.slint:1030
+msgid "Hold and drag to rearrange"
+msgstr "Nhấn giữ và kéo để sắp xếp lại"
+
+#: shell\ui\screens.slint:1541 shell\ui\screens.slint:1610
+msgid "Now playing"
+msgstr "Đang phát"
+
+#: shell\ui\screens.slint:1542 shell\ui\screens.slint:1609
+msgid "Next event"
+msgstr "Sự kiện kế tiếp"
+
+#: shell\ui\screens.slint:1556
+msgid "Widgets"
+msgstr "Tiện ích (Widget)"
+
+#: shell\ui\screens.slint:1559
+msgid "Four at most: remove one first"
+msgstr "Tối đa 4 tiện ích: hãy gỡ bớt 1 cái"
+
+#: shell\ui\screens.slint:1559
+msgid "Tap + to add, hold to move"
+msgstr "Chạm + để thêm, nhấn giữ để sắp xếp"
+
+#: shell\ui\screens.slint:1571
+msgid "Big clock"
+msgstr "Đồng hồ lớn"
+
+#: shell\ui\screens.slint:1572
+msgid "Clock and three readings"
+msgstr "Đồng hồ và 3 thông số"
+
+#: shell\ui\screens.slint:1576 shell\ui\screens.slint:1588
+msgid "On home"
+msgstr "Trên màn hình chính"
+
+#: shell\ui\screens.slint:1576 shell\ui\webchrome.slint:317
+msgid "Add"
+msgstr "Thêm"
+
+#: shell\ui\screens.slint:1606
+msgid "Next alarm"
+msgstr "Báo thức tiếp theo"
+
+#: shell\ui\screens.slint:1617
+msgid "Customize big clock"
+msgstr "Tùy chỉnh đồng hồ lớn"
+
+#: shell\ui\screens.slint:1628 shell\ui\screens.slint:1716
+msgid "Background"
+msgstr "Nền"
+
+#: shell\ui\screens.slint:1629 shell\ui\screens.slint:1717
+msgid "Glass"
+msgstr "Trong mờ"
+
+#: shell\ui\screens.slint:1630 shell\ui\screens.slint:1718
+msgid "Solid"
+msgstr "Đậm"
+
+#: shell\ui\screens.slint:1637 shell\ui\screens.slint:1725
+msgid "Colour"
+msgstr "Màu sắc"
+
+#: shell\ui\screens.slint:1649
+msgid "Clock size"
+msgstr "Cỡ đồng hồ"
+
+#: shell\ui\screens.slint:1656
+msgid "Shows (up to three)"
+msgstr "Hiển thị (tối đa 3 mục)"
+
+#: shell\ui\screens.slint:1689
+msgid "Show the description"
+msgstr "Hiện mô tả"
+
+#: shell\ui\screens.slint:1690
+msgid "Show the time of the event"
+msgstr "Hiện giờ sự kiện"
+
+#: shell\ui\screens.slint:1691
+msgid "Show the artist"
+msgstr "Hiện nghệ sĩ"
+
+#: shell\ui\screens.slint:1692
+msgid "Show system, Android and swap"
+msgstr "Hiện hệ thống, Android và Swap"
+
+#: shell\ui\screens.slint:1692 shell\ui\screens.slint:1693 shell\ui\screens.slint:1694
+msgid "Show the bar"
+msgstr "Hiện thanh mức"
+
+#: shell\ui\screens.slint:1705
+msgid "Customize "
+msgstr "Tùy chỉnh "
+
+#: shell\ui\screens.slint:1736 apps\code\ui\app.slint:561
+msgid "Text size"
+msgstr "Cỡ chữ"
+
+#: shell\ui\screens.slint:1743
+msgid "Shows"
+msgstr "Hiển thị"
+
+#: shell\ui\screens.slint:1794 shell\ui\screens.slint:1810
+msgid "Edit home screen"
+msgstr "Chỉnh sửa màn hình chính"
+
+#: shell\ui\screens.slint:1798
+msgid "Delete folder"
+msgstr "Xóa thư mục"
+
+#: shell\ui\screens.slint:1802
+msgid "Dock is full"
+msgstr "Thanh Dock đã đầy"
+
+#: shell\ui\screens.slint:1802
+msgid "Add to dock"
+msgstr "Thêm vào thanh Dock"
+
+#: shell\ui\screens.slint:1806
+msgid "Remove from dock"
+msgstr "Gỡ khỏi thanh Dock"
+
+#: shell\ui\screens.slint:1814 shell\ui\settings.slint:1009
+msgid "App info"
+msgstr "Thông tin ứng dụng"
+
+#: shell\ui\screens.slint:1818 shell\ui\screens.slint:1856 shell\ui\settings.slint:1024
+msgid "Uninstall"
+msgstr "Gỡ cài đặt"
+
+#: shell\ui\screens.slint:1845
+msgid "Uninstall "
+msgstr "Gỡ cài đặt "
+
+#: shell\ui\screens.slint:1846
+msgid "The app and all its data are removed from the "
+msgstr ""
+
+#: shell\ui\screens.slint:1846
+msgid ". You can install it again from the Store."
+msgstr ""
+
+#: shell\ui\screens.slint:1991
+msgid "Let go to put it on the home"
+msgstr "Thả tay để đặt ra màn hình chính"
+
+#: shell\ui\screens.slint:1991
+msgid "Hold an app and drag it out"
+msgstr "Nhấn giữ ứng dụng và kéo ra ngoài"
+
+#: shell\ui\screens.slint:2034
+msgid "On"
+msgstr "Bật"
+
+#: shell\ui\screens.slint:2079
+msgid "Edit tiles"
+msgstr "Sửa ô nhanh"
+
+#: shell\ui\screens.slint:2081
+msgid "Reset"
+msgstr "Đặt lại"
+
+#: shell\ui\screens.slint:2090
+msgid "Hold and drag to move · tap − to remove"
+msgstr "Nhấn giữ để kéo · chạm − để gỡ"
+
+#: shell\ui\screens.slint:2144
+msgid "Add tiles"
+msgstr "Thêm ô nhanh"
+
+#: shell\ui\screens.slint:2147
+msgid "Every tile is in use"
+msgstr "Đã dùng hết các ô"
+
+#: shell\ui\screens.slint:2410
+msgid "No notifications"
+msgstr "Không có thông báo"
+
+#: shell\ui\screens.slint:2410 shell\ui\settings.slint:317 shell\src\ctl_settings.rs:963
+msgid "Notifications"
+msgstr "Thông báo"
+
+#: shell\ui\screens.slint:2413 shell\ui\screens.slint:2849
+msgid "Clear all"
+msgstr "Xóa tất cả"
+
+#: shell\ui\screens.slint:2423
+msgid "Timer paused"
+msgstr "Hẹn giờ tạm dừng"
+
+#: shell\ui\screens.slint:2436
+msgid "Stopwatch  "
+msgstr "Bấm giờ  "
+
+#: shell\ui\screens.slint:2441
+msgid "Next alarm  "
+msgstr "Báo thức kế tiếp  "
+
+#: shell\ui\screens.slint:2474
+msgid "Check"
+msgstr "Kiểm tra"
+
+#: shell\ui\screens.slint:2583 shell\ui\screens.slint:2843
+msgid " MB"
+msgstr ""
+
+#: shell\ui\screens.slint:2583
+msgid "Killed"
+msgstr "Đã đóng"
+
+#: shell\ui\screens.slint:2583
+msgid "Built in"
+msgstr "Tích hợp sẵn"
+
+#: shell\ui\screens.slint:2779
+msgid "No recent apps"
+msgstr "Không có ứng dụng gần đây"
+
+#: shell\ui\screens.slint:2796
+msgid " MB freed"
+msgstr " MB đã giải phóng"
+
+#: shell\ui\screens.slint:2796
+msgid " MB used"
+msgstr " MB đã dùng"
+
+#: shell\ui\screens.slint:2843
+msgid "Swap "
+msgstr "Swap "
+
+#: shell\ui\settings.slint:264
+msgid "Pick a setting on the left"
+msgstr "Chọn một mục cài đặt bên trái"
+
+#: shell\ui\settings.slint:287
+msgid "Search settings"
+msgstr "Tìm kiếm cài đặt"
+
+#: shell\ui\settings.slint:305
+msgid "No settings match \""
+msgstr "Không tìm thấy cài đặt cho \""
+
+#: shell\ui\settings.slint:313
+msgid "Network & internet"
+msgstr "Mạng và Internet"
+
+#: shell\ui\settings.slint:313
+msgid "No Wi-Fi hardware found"
+msgstr "Không tìm thấy phần cứng Wi-Fi"
+
+#: shell\ui\settings.slint:313
+msgid "Wi-Fi, mobile data"
+msgstr "Wi-Fi, dữ liệu di động"
+
+#: shell\ui\settings.slint:313 shell\src\ctl_settings.rs:796
+msgid "Wi-Fi off"
+msgstr "Wi-Fi đang tắt"
+
+#: shell\ui\settings.slint:314
+msgid "Connected devices"
+msgstr "Thiết bị đã kết nối"
+
+#: shell\ui\settings.slint:314
+msgid "Bluetooth, USB file transfer"
+msgstr "Bluetooth, truyền tệp USB"
+
+#: shell\ui\settings.slint:316
+msgid "Recent apps, all apps, Android"
+msgstr "Ứng dụng gần đây, tất cả ứng dụng"
+
+#: shell\ui\settings.slint:317 shell\src\controller.rs:325 shell\src\ctl_settings.rs:880
+msgid "Do Not Disturb"
+msgstr "Không làm phiền"
+
+#: shell\ui\settings.slint:318
+msgid "Level not available"
+msgstr "Không có dữ liệu pin"
+
+#: shell\ui\settings.slint:319
+msgid " used of "
+msgstr " đã dùng trên "
+
+#: shell\ui\settings.slint:321 shell\ui\settings.slint:440
+msgid "Sound & vibration"
+msgstr "Âm thanh và rung"
+
+#: shell\ui\settings.slint:321
+msgid "Ring"
+msgstr "Chuông"
+
+#: shell\ui\settings.slint:321 shell\ui\settings.slint:465
+msgid "Vibrate"
+msgstr "Rung"
+
+#: shell\ui\settings.slint:321 shell\ui\settings.slint:465
+msgid "Silent"
+msgstr "Im lặng"
+
+#: shell\ui\settings.slint:321
+msgid " · Volume "
+msgstr " · Âm lượng "
+
+#: shell\ui\settings.slint:322 shell\ui\settings.slint:542 shell\src\ctl_settings.rs:896
+msgid "Display & touch"
+msgstr "Hiển thị và cảm ứng"
+
+#: shell\ui\settings.slint:322
 msgid "Brightness, Edge Panel, timeout, FPS"
 msgstr "Độ sáng, Thanh cạnh, thời gian tắt, FPS"
 
+#: shell\ui\settings.slint:323 shell\ui\settings.slint:613
+msgid "Always-On Display"
+msgstr "Màn hình luôn bật (AOD)"
+
+#: shell\ui\settings.slint:323
+msgid "On · Tap to show"
+msgstr "Bật · Chạm để hiện"
+
+#: shell\ui\settings.slint:323
+msgid "On · While charging"
+msgstr "Bật · Khi đang sạc"
+
+#: shell\ui\settings.slint:323
+msgid "On · Always on"
+msgstr "Bật · Luôn hiển thị"
+
+#: shell\ui\settings.slint:324 shell\ui\settings.slint:1057
+msgid "Wallpaper & home"
+msgstr "Hình nền và màn hình chính"
+
+#: shell\ui\settings.slint:324
+msgid "Gallery wallpaper, style, icons"
+msgstr "Ảnh nền thư viện, giao diện, biểu tượng"
+
+#: shell\ui\settings.slint:325
+msgid "Accessibility"
+msgstr "Hỗ trợ tiếp cận"
+
+#: shell\ui\settings.slint:325 shell\src\ctl_settings.rs:943
+msgid "Remove animations"
+msgstr "Tắt hoạt ảnh"
+
+#: shell\ui\settings.slint:327
+msgid "Security & lock screen"
+msgstr "Bảo mật và màn hình khóa"
+
+#: shell\ui\settings.slint:327
+msgid "PIN, pattern, lock screen shortcuts"
+msgstr "Mã PIN, hình vẽ, lối tắt màn hình khóa"
+
+#: shell\ui\settings.slint:328 apps\novagram\src\tg.rs:362 shell\src\controller.rs:337
+msgid "Location"
+msgstr "Vị trí"
+
+#: shell\ui\settings.slint:328
+msgid "GPS"
+msgstr ""
+
+#: shell\ui\settings.slint:330 shell\ui\settings.slint:912 shell\ui\settings.slint:918
+msgid "Android apps"
+msgstr "Ứng dụng Android"
+
+#: shell\ui\settings.slint:330 shell\ui\settings.slint:930
+msgid "Downloading"
+msgstr "Đang tải xuống"
+
+#: shell\ui\settings.slint:330 shell\ui\settings.slint:930
+msgid "Setting up"
+msgstr "Đang thiết lập"
+
+#: shell\ui\settings.slint:330 shell\ui\settings.slint:930
+msgid "Starting"
+msgstr "Đang khởi động"
+
+#: shell\ui\settings.slint:330 shell\ui\settings.slint:930
+msgid "Running"
+msgstr "Đang chạy"
+
+#: shell\ui\settings.slint:330 shell\ui\settings.slint:930
+msgid "Suspended"
+msgstr "Tạm dừng"
+
+#: shell\ui\settings.slint:330 shell\ui\settings.slint:930
+msgid "Not set up"
+msgstr "Chưa thiết lập"
+
+#: shell\ui\settings.slint:331 shell\src\ctl_settings.rs:1160
+msgid "System"
+msgstr "Hệ thống"
+
+#: shell\ui\settings.slint:331
+msgid "Languages, time, reset"
+msgstr "Ngôn ngữ, ngày giờ, đặt lại"
+
+#: shell\ui\settings.slint:332 shell\ui\settings.slint:972 shell\src\ctl_settings.rs:1000
+msgid "System update"
+msgstr "Cập nhật hệ thống"
+
+#: shell\ui\settings.slint:332
+msgid "Update available: "
+msgstr "Có bản cập nhật mới: "
+
+#: shell\ui\settings.slint:333
+msgid "About "
+msgstr "Giới thiệu "
+
+#: shell\ui\settings.slint:335
+msgid "   Try it (demo only)"
+msgstr ""
+
+#: shell\ui\settings.slint:336
+msgid "Simulate incoming call"
+msgstr ""
+
+#: shell\ui\settings.slint:336
+msgid "Rings in 2 seconds"
+msgstr ""
+
+#: shell\ui\settings.slint:337
+msgid "Simulate new message"
+msgstr ""
+
+#: shell\ui\settings.slint:337
+msgid "Arrives in 2 seconds"
+msgstr ""
+
+#: shell\ui\settings.slint:338
+msgid "Show volume panel"
+msgstr ""
+
+#: shell\ui\settings.slint:338
+msgid "Like pressing a volume key"
+msgstr ""
+
+#: shell\ui\settings.slint:381 shell\src\controller.rs:323 shell\src\ctl_settings.rs:796
+msgid "Internet"
+msgstr "Internet"
+
+#: shell\ui\settings.slint:385
+msgid "Use Wi-Fi"
+msgstr "Bật Wi-Fi"
+
+#: shell\ui\settings.slint:393
+msgid "Wi-Fi is off"
+msgstr "Wi-Fi đang tắt"
+
+#: shell\ui\settings.slint:393
+msgid "Looking for networks"
+msgstr "Đang tìm mạng Wi-Fi"
+
+#: shell\ui\settings.slint:394
+msgid "Available networks"
+msgstr "Mạng hiện có"
+
+#: shell\ui\settings.slint:415
+msgid "Connected"
+msgstr "Đã kết nối"
+
+#: shell\ui\settings.slint:431
+msgid "Connect"
+msgstr "Kết nối"
+
+#: shell\ui\settings.slint:461
+msgid "   Volume"
+msgstr "   Âm lượng"
+
+#: shell\ui\settings.slint:464
+msgid "Ring and notifications"
+msgstr "Chuông và thông báo"
+
+#: shell\ui\settings.slint:470
+msgid "Music, videos and apps"
+msgstr "Nhạc, video và ứng dụng"
+
+#: shell\ui\settings.slint:476
+msgid "Alarms and timers"
+msgstr "Báo thức và hẹn giờ"
+
+#: shell\ui\settings.slint:480
+msgid "   Alarm sound"
+msgstr "   Âm báo thức"
+
+#: shell\ui\settings.slint:486
+msgid "   Phone ringtone"
+msgstr "   Nhạc chuông"
+
+#: shell\ui\settings.slint:492
+msgid "   Notification sound"
+msgstr "   Âm thông báo"
+
+#: shell\ui\settings.slint:499
+msgid "Vibrate when ringing"
+msgstr "Rung khi đổ chuông"
+
+#: shell\ui\settings.slint:499
+msgid "Also vibrate for calls"
+msgstr "Rung kèm chuông khi có cuộc gọi"
+
+#: shell\ui\settings.slint:500
+msgid "Charging sound"
+msgstr "Âm thanh sạc"
+
+#: shell\ui\settings.slint:500
+msgid "When you plug in the charger"
+msgstr "Phát âm khi cắm sạc"
+
+#: shell\ui\settings.slint:501
+msgid "Low battery alert"
+msgstr "Cảnh báo pin yếu"
+
+#: shell\ui\settings.slint:501
+msgid "A sound with the low battery warning"
+msgstr "Phát âm thanh khi pin yếu"
+
+#: shell\ui\settings.slint:502
+msgid "Screen lock sound"
+msgstr "Âm khóa màn hình"
+
+#: shell\ui\settings.slint:502
+msgid "Power key on and off"
+msgstr "Phát âm khi bật/tắt màn hình"
+
+#: shell\ui\settings.slint:503
+msgid "Touch vibration"
+msgstr "Rung khi chạm"
+
+#: shell\ui\settings.slint:503
+msgid "A light buzz on buttons and switches"
+msgstr "Rung nhẹ khi nhấn nút và công tắc"
+
+#: shell\ui\settings.slint:509 shell\src\ctl_settings.rs:998
+msgid "Keyboard"
+msgstr "Bàn phím"
+
+#: shell\ui\settings.slint:510
+msgid "   Smart input & switching"
+msgstr "   Nhập liệu & chuyển ngôn ngữ thông minh"
+
+#: shell\ui\settings.slint:513
+msgid "Smart auto-switch with system language"
+msgstr "Tự đổi bàn phím theo ngôn ngữ máy"
+
+#: shell\ui\settings.slint:514
+msgid "Automatically switch keyboard when system language changes; swipe spacebar or tap Globe to switch anytime"
+msgstr "Tự chuyển bộ gõ khi đổi ngôn ngữ hệ thống; vuốt phím Cách hoặc nhấn Quả cầu để đổi nhanh bất cứ lúc nào"
+
+#: shell\ui\settings.slint:518
+msgid "Vibrate on keypress"
+msgstr "Rung khi bấm phím"
+
+#: shell\ui\settings.slint:518
+msgid "A light tick on every key"
+msgstr "Rung nhẹ mỗi lần gõ phím"
+
+#: shell\ui\settings.slint:519
+msgid "Popup on keypress"
+msgstr "Phóng to chữ khi bấm"
+
+#: shell\ui\settings.slint:519
+msgid "Show the letter above your finger"
+msgstr "Hiện ký tự nổi phía trên ngón tay"
+
+#: shell\ui\settings.slint:520
+msgid "   Download & enable keyboard languages"
+msgstr "   Tải và bật ngôn ngữ bàn phím"
+
+#: shell\ui\settings.slint:524
+msgid " · Active"
+msgstr " · Đang dùng"
+
+#: shell\ui\settings.slint:529
+msgid "   Quick switch active keyboard"
+msgstr "   Chọn nhanh bàn phím đang dùng"
+
+#: shell\ui\settings.slint:543
+msgid "   Brightness"
+msgstr "   Độ sáng"
+
+#: shell\ui\settings.slint:548 shell\src\controller.rs:332 shell\src\ctl_settings.rs:898
+msgid "Adaptive brightness"
+msgstr "Độ sáng tự động"
+
+#: shell\ui\settings.slint:548 shell\src\ctl_settings.rs:898
+msgid "Follows the light around you"
+msgstr "Tự điều chỉnh theo ánh sáng xung quanh"
+
+#: shell\ui\settings.slint:548 shell\src\ctl_settings.rs:898
+msgid "Bright by day, dim at night"
+msgstr "Sáng ban ngày, dịu vào ban đêm"
+
+#: shell\ui\settings.slint:549
+msgid "   Rotation"
+msgstr "   Xoay màn hình"
+
+#: shell\ui\settings.slint:551 shell\src\ctl_settings.rs:899 shell\src\ctl_settings.rs:899
+msgid "Auto-rotate screen"
+msgstr "Tự động xoay màn hình"
+
+#: shell\ui\settings.slint:553
+msgid "Apps turn with the "
+msgstr "Ứng dụng xoay theo "
+
+#: shell\ui\settings.slint:553
+msgid ", the home stays upright"
+msgstr ", màn hình chính giữ thẳng"
+
+#: shell\ui\settings.slint:553 shell\src\ctl_settings.rs:899
+msgid "Needs a sensor driver"
+msgstr "Cần trình điều khiển cảm biến"
+
+#: shell\ui\settings.slint:557 shell\src\ctl_settings.rs:900
+msgid "Smart floating rotate button"
+msgstr "Nút xoay nổi thông minh"
+
+#: shell\ui\settings.slint:559 shell\src\ctl_settings.rs:900
+msgid "Shows a 3s rotate corner button when Auto-rotate is off"
+msgstr "Hiện nút xoay góc màn hình trong 3 giây khi tắt tự động xoay"
+
+#: shell\ui\settings.slint:562
 msgid "   Double-tap & Quick Features"
 msgstr "   Chạm đúp & Tính năng nhanh"
 
+#: shell\ui\settings.slint:564 shell\src\ctl_settings.rs:901
+msgid "Double-tap to turn off screen"
+msgstr "Chạm đúp để tắt màn hình"
+
+#: shell\ui\settings.slint:565 shell\src\ctl_settings.rs:901
+msgid "Tap twice on the status bar, empty home, or lock screen"
+msgstr "Chạm 2 lần vào thanh trạng thái, chỗ trống màn hình chính hoặc màn hình khóa"
+
+#: shell\ui\settings.slint:569 shell\src\ctl_settings.rs:902
+msgid "Double-tap to wake lock screen"
+msgstr "Chạm đúp để sáng màn hình khóa"
+
+#: shell\ui\settings.slint:570 shell\src\ctl_settings.rs:902
+msgid "Tap twice on the off screen to wake onto Lock screen"
+msgstr "Chạm 2 lần khi màn hình tắt để hiện màn hình khóa"
+
+#: shell\ui\settings.slint:574 shell\src\ctl_settings.rs:903
+msgid "Edge Quick Panel"
+msgstr "Thanh công cụ cạnh bên (Edge Panel)"
+
+#: shell\ui\settings.slint:575 shell\src\ctl_settings.rs:903
+msgid "Subtle side handle for instant app switching & tools"
+msgstr "Thanh kéo mảnh ở mép màn hình để mở nhanh app & công cụ"
+
+#: shell\ui\settings.slint:579 shell\src\ctl_settings.rs:904
+msgid "Live Performance HUD"
+msgstr "Bảng thông số hiệu năng trực tiếp (HUD)"
+
+#: shell\ui\settings.slint:580 shell\src\ctl_settings.rs:904
+msgid "Show floating FPS, CPU temperature, RAM & battery overlay"
+msgstr "Hiện FPS, nhiệt độ CPU, RAM và pin góc màn hình"
+
+#: shell\ui\settings.slint:583 shell\src\ctl_settings.rs:905
+msgid "Always-On Display & StandBy"
+msgstr "Màn hình luôn bật (AOD) & StandBy"
+
+#: shell\ui\settings.slint:583 shell\src\ctl_settings.rs:905
+msgid "Clock styles, accent colors, media controls & pocket mode"
+msgstr ""
+
+#: shell\ui\settings.slint:584
+msgid "   Night Light"
+msgstr "   Ánh sáng đêm"
+
+#: shell\ui\settings.slint:585 shell\src\controller.rs:330 shell\src\ctl_settings.rs:906
+msgid "Night Light"
+msgstr "Ánh sáng đêm"
+
+#: shell\ui\settings.slint:585 shell\src\ctl_settings.rs:906
+msgid "Tints the screen amber, easier on the eyes"
+msgstr "Lọc ánh sáng xanh màu ấm, dễ chịu cho mắt"
+
+#: shell\ui\settings.slint:586 shell\src\ctl_settings.rs:907
+msgid "Night Light settings"
+msgstr "Cài đặt Ánh sáng đêm"
+
+#: shell\ui\settings.slint:586 shell\src\ctl_settings.rs:907
+msgid "Intensity and schedule"
+msgstr "Cường độ và lịch bật tắt"
+
+#: shell\ui\settings.slint:587 shell\src\ctl_settings.rs:908 shell\src\ctl_settings.rs:997
+msgid "Gestures"
+msgstr "Cử chỉ"
+
+#: shell\ui\settings.slint:587 shell\src\ctl_settings.rs:908
+msgid "What pressing power twice opens"
+msgstr "Chọn ứng dụng khi nhấn đúp nút nguồn"
+
+#: shell\ui\settings.slint:588
+msgid "   Display size"
+msgstr "   Kích thước hiển thị"
+
+#: shell\ui\settings.slint:595
+msgid "   Screen timeout"
+msgstr "   Thời gian sáng màn hình"
+
+#: shell\ui\settings.slint:601
+msgid "   Frame rate"
+msgstr "   Tốc độ khung hình (FPS)"
+
+#: shell\ui\settings.slint:667
+msgid "Smart Always-On Display (AOD)"
+msgstr "Màn hình luôn bật thông minh (AOD)"
+
+#: shell\ui\settings.slint:668
+msgid "Show glanceable centered clock & controls on off screen"
+msgstr "Hiện đồng hồ căn giữa và điều khiển nhạc khi tắt màn hình"
+
+#: shell\ui\settings.slint:671
+msgid "   Display mode"
+msgstr "   Chế độ hiển thị"
+
+#: shell\ui\settings.slint:672
+msgid "Tap to show (10s · best battery)"
+msgstr "Chạm để hiện (10 giây · tiết kiệm pin)"
+
+#: shell\ui\settings.slint:672
+msgid "Always while charging"
+msgstr "Luôn bật khi cắm sạc"
+
+#: shell\ui\settings.slint:672
+msgid "Always on (dim)"
+msgstr "Luôn bật (mờ dịu mắt)"
+
+#: shell\ui\settings.slint:677
+msgid "   Clock style"
+msgstr "   Kiểu đồng hồ"
+
+#: shell\ui\settings.slint:678
+msgid "Classic Digital"
+msgstr "Đồng hồ số cổ điển"
+
+#: shell\ui\settings.slint:678
+msgid "Stacked Bold"
+msgstr "Số lớn xếp chồng (Pixel / One UI)"
+
+#: shell\ui\settings.slint:678
+msgid "Minimal Analog"
+msgstr "Đồng hồ kim tối giản"
+
+#: shell\ui\settings.slint:678
+msgid "Desk Stand Neon"
+msgstr "Đồng hồ để bàn Neon + thanh pin"
+
+#: shell\ui\settings.slint:683
+msgid "   Accent color"
+msgstr "   Màu nhấn"
+
+#: shell\ui\settings.slint:698
+msgid "   AOD widgets & sensors"
+msgstr "   Tiện ích & cảm biến AOD"
+
+#: shell\ui\settings.slint:700
+msgid "Media controls on AOD"
+msgstr "Điều khiển nhạc ngay trên AOD"
+
+#: shell\ui\settings.slint:701
+msgid "Pause, play & skip music directly without unlocking"
+msgstr "Phát, tạm dừng và chuyển bài trực tiếp không cần mở khóa"
+
+#: shell\ui\settings.slint:705
+msgid "Weather & cellular signal"
+msgstr "Thời tiết & sóng di động"
+
+#: shell\ui\settings.slint:706
+msgid "Show current temperature & 3G/4G indicator under clock"
+msgstr "Hiện nhiệt độ và mạng 3G/4G ngay dưới đồng hồ"
+
+#: shell\ui\settings.slint:710
+msgid "Notification icons & preview"
+msgstr "Biểu tượng & xem trước thông báo"
+
+#: shell\ui\settings.slint:711
+msgid "Show app badges and newest alert snippet on AOD"
+msgstr "Hiện icon ứng dụng và tin nhắn mới nhất trên AOD"
+
+#: shell\ui\settings.slint:715
+msgid "Smart pocket mode"
+msgstr "Chế độ chống chạm nhầm bỏ túi"
+
+#: shell\ui\settings.slint:716
+msgid "Uses proximity sensor to pause AOD & block accidental wake"
+msgstr "Dùng cảm biến tiệm cận tắt AOD và chặn sáng màn hình khi bị che"
+
+#: shell\ui\settings.slint:719
+msgid "   StandBy & Bedtime"
+msgstr "   StandBy & Giờ đi ngủ"
+
+#: shell\ui\settings.slint:721
+msgid "StandBy desk clock"
+msgstr "Đồng hồ để bàn StandBy"
+
+#: shell\ui\settings.slint:722
+msgid "Large clock, weather & media when charging in landscape"
+msgstr "Đồng hồ lớn, thời tiết & nhạc khi sạc xoay ngang"
+
+#: shell\ui\settings.slint:726
+msgid "Digital photo frame in StandBy"
+msgstr "Khung ảnh kỹ thuật số trong StandBy"
+
+#: shell\ui\settings.slint:727
+msgid "Cycle photos from ~/Pictures during StandBy"
+msgstr "Trình chiếu ảnh trong ~/Pictures khi ở chế độ StandBy"
+
+#: shell\ui\settings.slint:731
+msgid "Bedtime routine (23:00–07:00)"
+msgstr "Lịch đi ngủ (23:00–07:00)"
+
+#: shell\ui\settings.slint:732
+msgid "Auto Night Light, gentle dim & Cool profile at night"
+msgstr "Tự bật lọc ánh sáng xanh, giảm sáng và làm mát ban đêm"
+
+#: shell\ui\settings.slint:755 shell\src\ctl_settings.rs:1015
+msgid "Battery Saver on"
+msgstr "Đang bật Tiết kiệm pin"
+
+#: shell\ui\settings.slint:755
+msgid "On battery"
+msgstr "Đang dùng pin"
+
+#: shell\ui\settings.slint:767
+msgid "   Since last charge"
+msgstr "   Từ lần sạc gần nhất"
+
+#: shell\ui\settings.slint:776
+msgid "Use the "
+msgstr "Hãy dùng "
+
+#: shell\ui\settings.slint:776
+msgid " on battery for a while to see the apps here"
+msgstr " bằng pin một lúc để xem thống kê ứng dụng"
+
+#: shell\ui\settings.slint:793
+msgid "   Battery Saver"
+msgstr "   Tiết kiệm pin"
+
+#: shell\ui\settings.slint:795 shell\src\controller.rs:329
+msgid "Battery Saver"
+msgstr "Tiết kiệm pin"
+
+#: shell\ui\settings.slint:796
+msgid "slower graphics"
+msgstr "giảm xung đồ họa"
+
+#: shell\ui\settings.slint:801
+msgid "Turn on automatically"
+msgstr "Tự động bật"
+
+#: shell\ui\settings.slint:804
+msgid "Never"
+msgstr "Không bao giờ"
+
+#: shell\ui\settings.slint:804
+msgid "At "
+msgstr "Ở mức "
+
+#: shell\ui\settings.slint:804
+msgid "%, off again on the charger"
+msgstr "%, tự tắt khi cắm sạc"
+
+#: shell\ui\settings.slint:813
+msgid "   Battery Protection"
+msgstr "   Bảo vệ pin"
+
+#: shell\ui\settings.slint:816
+msgid "Charge limit protection"
+msgstr "Giới hạn mức sạc pin"
+
+#: shell\ui\settings.slint:817
+msgid "Charges to 100%"
+msgstr "Sạc đầy 100%"
+
+#: shell\ui\settings.slint:817
+msgid "Stops charging at "
+msgstr "Ngắt sạc ở mức "
+
+#: shell\ui\settings.slint:817
+msgid "% to protect battery lifespan"
+msgstr "% để kéo dài tuổi thọ pin"
+
+#: shell\ui\settings.slint:825
+msgid "   Status bar"
+msgstr "   Thanh trạng thái"
+
+#: shell\ui\settings.slint:827
+msgid "Show battery percentage"
+msgstr "Hiển thị phần trăm pin"
+
+#: shell\ui\settings.slint:828
+msgid "Show battery level next to the status bar icon"
+msgstr "Hiện số % pin cạnh biểu tượng pin trên thanh trạng thái"
+
+#: shell\ui\settings.slint:831
+msgid "   Alerts"
+msgstr "   Cảnh báo"
+
+#: shell\ui\settings.slint:834
+msgid "Low battery warning"
+msgstr "Cảnh báo pin yếu"
+
+#: shell\ui\settings.slint:837
+msgid "A notification at "
+msgstr "Thông báo khi còn "
+
+#: shell\ui\settings.slint:846
+msgid "   Standby"
+msgstr "   Chế độ chờ (Standby)"
+
+#: shell\ui\settings.slint:848
+msgid "Close apps in standby"
+msgstr "Đóng ứng dụng khi ở chế độ chờ"
+
+#: shell\ui\settings.slint:849
+msgid "A minute after the screen goes off"
+msgstr "Sau khi tắt màn hình 1 phút"
+
+#: shell\ui\settings.slint:854
+msgid "Keep running"
+msgstr "Giữ chạy nền"
+
+#: shell\ui\settings.slint:862
+msgid "   Battery health"
+msgstr "   Tình trạng pin"
+
+#: shell\ui\settings.slint:863
+msgid "Health"
+msgstr "Sức khỏe pin"
+
+#: shell\ui\settings.slint:864
+msgid "Charge cycles"
+msgstr "Chu kỳ sạc"
+
+#: shell\ui\settings.slint:880
+msgid "used of "
+msgstr "đã dùng trên "
+
+#: shell\ui\settings.slint:897
+msgid "   What uses the space"
+msgstr "   Chi tiết dung lượng sử dụng"
+
+#: shell\ui\settings.slint:903
+msgid "Measuring apps and files"
+msgstr "Đang đo dung lượng ứng dụng và tệp tin"
+
+#: shell\ui\settings.slint:910
+msgid "   Memory"
+msgstr "   Bộ nhớ RAM"
+
+#: shell\ui\settings.slint:911
+msgid "Memory (RAM)"
+msgstr "Bộ nhớ (RAM)"
+
+#: shell\ui\settings.slint:930
+msgid "Suspending"
+msgstr "Đang tạm dừng"
+
+#: shell\ui\settings.slint:930
+msgid "Set up failed"
+msgstr "Thiết lập thất bại"
+
+#: shell\ui\settings.slint:947
+msgid "Please wait…"
+msgstr "Vui lòng đợi…"
+
+#: shell\ui\settings.slint:947
+msgid "Set up"
+msgstr "Thiết lập"
+
+#: shell\ui\settings.slint:947
+msgid "Suspend"
+msgstr "Tạm dừng"
+
+#: shell\ui\settings.slint:947 apps\maps\ui\app.slint:444
+msgid "Start"
+msgstr "Bắt đầu"
+
+#: shell\ui\settings.slint:955
+msgid "Ready at start"
+msgstr ""
+
+#: shell\ui\settings.slint:956
+msgid "Android starts by itself after the "
+msgstr ""
+
+#: shell\ui\settings.slint:956
+msgid " turns on, then sleeps. The first Android app opens in seconds instead of about a minute, but Android keeps memory busy"
+msgstr ""
+
+#: shell\ui\settings.slint:962
+msgid "Auto-hibernate idle Android"
+msgstr "Tự ngủ đông Android khi rảnh"
+
+#: shell\ui\settings.slint:963
+msgid "Stops Waydroid container 3 minutes after closing all Android apps to reclaim RAM back to ~180 MB"
+msgstr "Dừng Waydroid sau 3 phút đóng hết app Android để thu hồi RAM"
+
+#: shell\ui\settings.slint:988
+msgid "Download and install"
+msgstr "Tải xuống và cài đặt"
+
+#: shell\ui\settings.slint:988
+msgid "Check for update"
+msgstr "Kiểm tra bản cập nhật"
+
+#: shell\ui\settings.slint:1027
+msgid "Version"
+msgstr "Phiên bản"
+
+#: shell\ui\settings.slint:1030
+msgid "      Permissions"
+msgstr "      Quyền ứng dụng"
+
+#: shell\ui\settings.slint:1179
+msgid "   Home screen"
+msgstr "   Màn hình chính"
+
+#: shell\ui\settings.slint:1180
+msgid "App names"
+msgstr "Hiện tên ứng dụng"
+
+#: shell\ui\settings.slint:1180
+msgid "Show the name under each app"
+msgstr "Hiển thị tên bên dưới biểu tượng ứng dụng"
+
+#: shell\ui\settings.slint:1181
+msgid "Home widgets"
+msgstr "Tiện ích màn hình chính"
+
+#: shell\ui\settings.slint:1181
+msgid "Hold an empty spot on the home to add or move them"
+msgstr "Nhấn giữ khoảng trống trên màn hình chính để thêm hoặc di chuyển"
+
+#: shell\ui\settings.slint:1184 shell\ui\settings.slint:1185 shell\src\ctl_settings.rs:916
+msgid "Home grid"
+msgstr "Lưới màn hình chính"
+
+#: shell\ui\settings.slint:1186 shell\src\ctl_settings.rs:917
+msgid "Icon size"
+msgstr "Kích cỡ biểu tượng"
+
+#: shell\ui\settings.slint:1187
+msgid "   Wallpaper"
+msgstr "   Hình nền"
+
+#: shell\ui\settings.slint:1200
+msgid "   Custom wallpaper from Gallery"
+msgstr "   Chọn hình nền từ Thư viện ảnh"
+
+#: shell\ui\settings.slint:1208
+msgid "Choose Home photo"
+msgstr "Chọn ảnh Màn hình chính"
+
+#: shell\ui\settings.slint:1209
+msgid "Choose Lock photo"
+msgstr "Chọn ảnh Màn hình khóa"
+
+#: shell\ui\settings.slint:1216
+msgid "Home: "
+msgstr "Màn hình chính: "
+
+#: shell\ui\settings.slint:1216
+msgid "Built-in"
+msgstr "Mặc định hệ thống"
+
+#: shell\ui\settings.slint:1220
+msgid "Lock screen: "
+msgstr "Màn hình khóa: "
+
+#: shell\ui\settings.slint:1220
+msgid "Same as Home"
+msgstr "Giống màn hình chính"
+
+#: shell\ui\settings.slint:1224
+msgid "Reset Home"
+msgstr "Đặt lại Màn chính"
+
+#: shell\ui\settings.slint:1225
+msgid "Reset Lock"
+msgstr "Đặt lại Màn khóa"
+
+#: shell\ui\settings.slint:1229
+msgid "   Color palette"
+msgstr "   Bảng màu"
+
+#: shell\ui\settings.slint:1250
+msgid "   Color style"
+msgstr "   Phong cách màu"
+
+#: shell\ui\settings.slint:1256
+msgid "AMOLED black"
+msgstr "Đen tuyền AMOLED"
+
+#: shell\ui\settings.slint:1256
+msgid "Black everywhere, wallpaper included, with Lumia colours"
+msgstr "Nền đen toàn bộ kèm màu nhấn nổi bật"
+
+#: shell\ui\settings.slint:1260
+msgid "   Theme"
+msgstr "   Chủ đề sáng / tối"
+
+#: shell\ui\settings.slint:1262
+msgid "   Icon shape"
+msgstr "   Hình dáng biểu tượng"
+
+#: shell\ui\settings.slint:1278
+msgid "   Icon pack"
+msgstr "   Gói biểu tượng"
+
+#: shell\ui\settings.slint:1311
+msgid "Keep running in standby"
+msgstr "Giữ chạy nền khi tắt màn hình"
+
+#: shell\ui\settings.slint:1312
+msgid "The others close a minute after the screen goes off"
+msgstr "Các ứng dụng khác sẽ tự đóng sau 1 phút tắt màn hình"
+
+#: shell\ui\settings.slint:1325
+msgid "  ·  always"
+msgstr "  ·  luôn giữ"
+
+#: shell\ui\settings.slint:1406
+msgid "Changing language…"
+msgstr "Đang chuyển ngôn ngữ…"
+
+#: shell\ui\setup.slint:96
+msgid "Welcome to Cheip OS"
+msgstr "Chào mừng đến với Cheip OS"
+
+#: shell\ui\setup.slint:102
+msgid "Let's set your time zone, the date and the time. It takes ten seconds."
+msgstr ""
+
+#: shell\ui\setup.slint:106
+msgid "Get started"
+msgstr "Bắt đầu"
+
+#: shell\ui\setup.slint:114
+msgid "The clock follows it, summer time included."
+msgstr ""
+
+#: shell\ui\setup.slint:129 shell\ui\setup.slint:198 shell\ui\setup.slint:213
+msgid "Back"
+msgstr "Quay lại"
+
+#: shell\ui\setup.slint:137
+msgid "Date"
+msgstr "Ngày"
+
+#: shell\ui\setup.slint:237
+msgid "Getting things ready"
+msgstr "Đang chuẩn bị hệ thống"
+
+#: shell\ui\setup.slint:242
+msgid "Your home is almost here"
+msgstr "Màn hình chính sắp sẵn sàng"
+
+#: shell\ui\share.slint:20 shell\ui\webchrome.slint:273 apps\maps\ui\app.slint:417
+msgid "Share"
+msgstr "Chia sẻ"
+
+#: shell\ui\sim.slint:24
+msgid "Enter SIM PIN"
+msgstr "Nhập mã PIN SIM"
+
+#: shell\ui\sim.slint:24
+msgid "Enter the PUK"
+msgstr "Nhập mã PUK"
+
+#: shell\ui\sim.slint:24
+msgid "Choose a new SIM PIN"
+msgstr ""
+
+#: shell\ui\sim.slint:29
+msgid "Checking..."
+msgstr "Đang kiểm tra..."
+
+#: shell\ui\sim.slint:30
+msgid "Wrong code, "
+msgstr ""
+
+#: shell\ui\sim.slint:30 shell\ui\sim.slint:31
+msgid " try left"
+msgstr ""
+
+#: shell\ui\sim.slint:30 shell\ui\sim.slint:31
+msgid " tries left"
+msgstr ""
+
+#: shell\ui\sim.slint:30
+msgid "Wrong code"
+msgstr ""
+
+#: shell\ui\sim.slint:32
+msgid "The SIM is locked. The PUK is on the card it came in"
+msgstr ""
+
+#: shell\ui\sim.slint:75
+msgid "Skip"
+msgstr "Bỏ qua"
+
+#: shell\ui\store.slint:138
+msgid "Permissions"
+msgstr "Quyền ứng dụng"
+
+#: shell\ui\store.slint:145
+msgid "Microphone"
+msgstr "Micrô"
+
+#: shell\ui\store.slint:148
+msgid "Off until you allow them. A change counts the next time the app starts"
+msgstr ""
+
+#: shell\ui\store.slint:149
+msgid "About this app"
+msgstr ""
+
+#: shell\ui\store.slint:166 shell\ui\store.slint:215
+msgid "Updates"
+msgstr "Cập nhật"
+
+#: shell\ui\store.slint:169
+msgid "All your apps are up to date"
+msgstr "Tất cả ứng dụng đều đã mới nhất"
+
+#: shell\ui\store.slint:169
+msgid "1 app can be updated"
+msgstr ""
+
+#: shell\ui\store.slint:169
+msgid " apps can be updated"
+msgstr ""
+
+#: shell\ui\store.slint:173
+msgid "Update all"
+msgstr "Cập nhật tất cả"
+
+#: shell\ui\store.slint:179
+msgid "Up to date"
+msgstr "Đã cập nhật mới nhất"
+
+#: shell\ui\store.slint:180
+msgid "Cheip OS checks for app updates every few hours"
+msgstr ""
+
+#: shell\ui\store.slint:198 shell\src\controller.rs:148
+msgid "Store"
+msgstr "Cửa hàng"
+
+#: shell\ui\store.slint:215
+msgid "Updates ("
+msgstr ""
+
+#: shell\ui\store.slint:241
+msgid "Search apps"
+msgstr "Tìm ứng dụng"
+
+#: shell\ui\store.slint:277
+msgid "No apps yet"
+msgstr "Chưa có ứng dụng"
+
+#: shell\ui\store.slint:278
+msgid "Connect to Wi-Fi and open the Store again"
+msgstr "Kết nối Wi-Fi rồi mở lại Cửa hàng"
+
+#: shell\ui\store.slint:287
+msgid "Nothing found"
+msgstr "Không tìm thấy"
+
+#: shell\ui\store.slint:288
+msgid "Try another name or a category"
+msgstr ""
+
+#: shell\ui\store.slint:318
+msgid "1 update available"
+msgstr ""
+
+#: shell\ui\store.slint:318
+msgid " updates available"
+msgstr ""
+
+#: shell\ui\store.slint:323
+msgid " and "
+msgstr ""
+
+#: shell\ui\weather.slint:78
+msgid "Humidity"
+msgstr "Độ ẩm"
+
+#: shell\ui\weather.slint:78
+msgid "Wind"
+msgstr "Gió"
+
+#: shell\ui\weather.slint:78
+msgid "Sun"
+msgstr "Mặt trời"
+
+#: shell\ui\weather.slint:87
+msgid "Next hours"
+msgstr "Vài giờ tới"
+
+#: shell\ui\weather.slint:105
+msgid "This week"
+msgstr "Tuần này"
+
+#: shell\ui\weather.slint:126
+msgid "Data: open-meteo.com"
+msgstr ""
+
+#: shell\ui\weather.slint:142
+msgid "City or town"
+msgstr ""
+
+#: shell\ui\weather.slint:152
+msgid "Finding where you are…"
+msgstr ""
+
+#: shell\ui\weather.slint:152
+msgid "Use my location"
+msgstr "Dùng vị trí của tôi"
+
+#: shell\ui\weather.slint:153
+msgid "Outside or near a window it takes less"
+msgstr ""
+
+#: shell\ui\weather.slint:153
+msgid "With the GPS"
+msgstr ""
+
+#: shell\ui\weather.slint:162
+msgid "   Your places"
+msgstr ""
+
+#: shell\ui\weather.slint:192 apps\maps\ui\app.slint:542
+msgid "Turn on location?"
+msgstr "Bật định vị?"
+
+#: shell\ui\weather.slint:193
+msgid "Weather uses the GPS to find where you are. You can turn it off again from the quick settings."
+msgstr ""
+
+#: shell\ui\weather.slint:194 apps\maps\ui\app.slint:544
+msgid "Turn on"
+msgstr "Bật lên"
+
+#: shell\ui\webchrome.slint:38 shell\ui\webchrome.slint:107
+msgid "Loading…"
+msgstr "Đang tải…"
+
+#: shell\ui\webchrome.slint:38 shell\ui\webchrome.slint:107 shell\ui\webchrome.slint:136
+msgid "Search or type an address"
+msgstr "Tìm kiếm hoặc nhập địa chỉ"
+
+#: shell\ui\webchrome.slint:183
+msgid "1 tab"
+msgstr ""
+
+#: shell\ui\webchrome.slint:267
+msgid "Lite"
+msgstr ""
+
+#: shell\ui\webchrome.slint:268
+msgid "No ads, no trackers, faster pages"
+msgstr ""
+
+#: shell\ui\webchrome.slint:272
+msgid "Remove bookmark"
+msgstr "Xóa dấu trang"
+
+#: shell\ui\webchrome.slint:272
+msgid "Add to bookmarks"
+msgstr "Thêm dấu trang"
+
+#: shell\ui\webchrome.slint:274 shell\ui\webchrome.slint:294
+msgid "Add to home screen"
+msgstr "Thêm ra màn hình chính"
+
+#: shell\ui\webchrome.slint:275
+msgid "Start page"
+msgstr "Trang bắt đầu"
+
+#: shell\ui\webchrome.slint:276
+msgid "Tabs"
+msgstr "Các thẻ"
+
+#: shell\ui\webchrome.slint:296
+msgid "Icon"
+msgstr ""
+
+#: shell\ui\webchrome.slint:304
+msgid "Site"
+msgstr ""
+
+#: apps\novagram\ui\app.slint:345 apps\novagram\ui\app.slint:1281 shell\src\controller.rs:156
+msgid "Novagram"
+msgstr ""
+
+#: apps\novagram\ui\app.slint:347
+msgid "To get started you need API credentials. Go to my.telegram.org, sign in, create an application and paste your api_id and api_hash here."
+msgstr ""
+
+#: apps\novagram\ui\app.slint:348
+msgid "Enter your phone number to receive the code."
+msgstr ""
+
+#: apps\novagram\ui\app.slint:349
+msgid "Check the Telegram app or your SMS. Sent to "
+msgstr ""
+
+#: apps\novagram\ui\app.slint:350
+msgid "Enter your 2FA password."
+msgstr ""
+
+#: apps\novagram\ui\app.slint:350
+msgid " Hint: "
+msgstr ""
+
+#: apps\novagram\ui\app.slint:351
+msgid "Connecting."
+msgstr "Đang kết nối."
+
+#: apps\novagram\ui\app.slint:356
+msgid "API ID"
+msgstr ""
+
+#: apps\novagram\ui\app.slint:356
+msgid "Phone number (with country code)"
+msgstr ""
+
+#: apps\novagram\ui\app.slint:356
+msgid "Code received"
+msgstr ""
+
+#: apps\novagram\ui\app.slint:356
+msgid "2FA password"
+msgstr ""
+
+#: apps\novagram\ui\app.slint:361
+msgid "API Hash"
+msgstr ""
+
+#: apps\novagram\ui\app.slint:364
+msgid "Change number"
+msgstr ""
+
+#: apps\novagram\ui\app.slint:364
+msgid "Start over"
+msgstr ""
+
+#: apps\novagram\ui\app.slint:367
+msgid "Continue"
+msgstr "Tiếp tục"
+
+#: apps\novagram\ui\app.slint:367
+msgid "Sending…"
+msgstr "Đang gửi…"
+
+#: apps\novagram\ui\app.slint:367
+msgid "Send code"
+msgstr ""
+
+#: apps\novagram\ui\app.slint:367
+msgid "Verifying…"
+msgstr ""
+
+#: apps\novagram\ui\app.slint:374
+msgid "Novagram talks only to Telegram's servers. The account key stays on this device."
+msgstr ""
+
+#: apps\novagram\ui\app.slint:401
+msgid "You: "
+msgstr ""
+
+#: apps\novagram\ui\app.slint:446
+msgid "Chats"
+msgstr ""
+
+#: apps\novagram\ui\app.slint:446
+msgid "Groups"
+msgstr ""
+
+#: apps\novagram\ui\app.slint:446
+msgid "Channels"
+msgstr ""
+
+#: apps\novagram\ui\app.slint:465 apps\novagram\ui\app.slint:1026
+msgid "Search chats"
+msgstr ""
+
+#: apps\novagram\ui\app.slint:500
+msgid "No results for “"
+msgstr ""
+
+#: apps\novagram\ui\app.slint:500
+msgid "No chats yet."
+msgstr ""
+
+#: apps\novagram\ui\app.slint:500
+msgid "No groups."
+msgstr ""
+
+#: apps\novagram\ui\app.slint:500
+msgid "No channels."
+msgstr ""
+
+#: apps\novagram\ui\app.slint:707
+msgid "edited "
+msgstr ""
+
+#: apps\novagram\ui\app.slint:792
+msgid "Earlier messages"
+msgstr ""
+
+#: apps\novagram\ui\app.slint:805
+msgid "No messages here yet"
+msgstr ""
+
+#: apps\novagram\ui\app.slint:845
+msgid "Only admins can write here"
+msgstr ""
+
+#: apps\novagram\ui\app.slint:881
+msgid "‹  Slide to cancel"
+msgstr ""
+
+#: apps\novagram\ui\app.slint:960
+msgid "Turn notifications on"
+msgstr ""
+
+#: apps\novagram\ui\app.slint:960
+msgid "Mute notifications"
+msgstr ""
+
+#: apps\novagram\ui\app.slint:966
+msgid "View profile"
+msgstr ""
+
+#: apps\novagram\ui\app.slint:966
+msgid "Info"
+msgstr "Thông tin"
+
+#: apps\novagram\ui\app.slint:972
+msgid "Unblock"
+msgstr ""
+
+#: apps\novagram\ui\app.slint:972
+msgid "Block"
+msgstr ""
+
+#: apps\novagram\ui\app.slint:978
+msgid "Clear chat"
+msgstr ""
+
+#: apps\novagram\ui\app.slint:984
+msgid "Leave group"
+msgstr ""
+
+#: apps\novagram\ui\app.slint:984
+msgid "Leave channel"
+msgstr ""
+
+#: apps\novagram\ui\app.slint:984
+msgid "Delete chat"
+msgstr ""
+
+#: apps\novagram\ui\app.slint:998
+msgid "Clear all the messages of this chat? Only for you, the others keep them."
+msgstr ""
+
+#: apps\novagram\ui\app.slint:999
+msgid "Leave this group?"
+msgstr ""
+
+#: apps\novagram\ui\app.slint:999
+msgid "Leave this channel?"
+msgstr ""
+
+#: apps\novagram\ui\app.slint:999
+msgid "Delete this chat? Only for you."
+msgstr ""
+
+#: apps\novagram\ui\app.slint:1001
+msgid "Leave"
+msgstr ""
+
+#: apps\novagram\ui\app.slint:1013
+msgid "They go away for everyone in the chat."
+msgstr ""
+
+#: apps\novagram\ui\app.slint:1013
+msgid "Your own go away for everyone; the others only here, where Telegram allows it."
+msgstr ""
+
+#: apps\novagram\ui\app.slint:1025
+msgid "Forward to"
+msgstr ""
+
+#: apps\novagram\ui\app.slint:1025
+msgid "Send to"
+msgstr ""
+
+#: apps\novagram\ui\app.slint:1049
+msgid "New message"
+msgstr ""
+
+#: apps\novagram\ui\app.slint:1051
+msgid "Name or @username"
+msgstr ""
+
+#: apps\novagram\ui\app.slint:1060
+msgid "Look for @"
+msgstr ""
+
+#: apps\novagram\ui\app.slint:1060
+msgid " on Telegram"
+msgstr ""
+
+#: apps\novagram\ui\app.slint:1079
+msgid "No contact with this name. Look for the @name above."
+msgstr ""
+
+#: apps\novagram\ui\app.slint:1079
+msgid "No contacts in this account yet."
+msgstr ""
+
+#: apps\novagram\ui\app.slint:1175
+msgid "Pick a chat"
+msgstr ""
+
+#: apps\novagram\ui\app.slint:1209
+msgid "Bio"
+msgstr ""
+
+#: apps\novagram\ui\app.slint:1216
+msgid "Change profile photo"
+msgstr ""
+
+#: apps\novagram\ui\app.slint:1258
+msgid "Signed in on this device"
+msgstr ""
+
+#: apps\novagram\ui\app.slint:1262
+msgid "My profile and photo"
+msgstr ""
+
+#: apps\novagram\ui\app.slint:1267
+msgid "Refresh chats"
+msgstr ""
+
+#: apps\novagram\ui\app.slint:1272
+msgid "Sign out"
+msgstr "Đăng xuất"
+
+#: apps\novagram\ui\app.slint:1312
+msgid "Telegram call"
+msgstr ""
+
+#: apps\novagram\ui\app.slint:1312
+msgid "Ringing…"
+msgstr ""
+
+#: apps\novagram\ui\app.slint:1312
+msgid "Exchanging keys…"
+msgstr ""
+
+#: apps\novagram\ui\app.slint:1313
+msgid "Reconnecting…"
+msgstr ""
+
+#: apps\novagram\ui\app.slint:1317
+msgid "End-to-end encrypted"
+msgstr ""
+
+#: apps\novagram\ui\app.slint:1371
+msgid "Novagram call"
+msgstr ""
+
+#: apps\maps\ui\app.slint:312
+msgid "Restaurants"
+msgstr "Nhà hàng"
+
+#: apps\maps\ui\app.slint:313
+msgid "Cafés"
+msgstr "Quán cà phê"
+
+#: apps\maps\ui\app.slint:314
+msgid "Supermarkets"
+msgstr "Siêu thị"
+
+#: apps\maps\ui\app.slint:315
+msgid "Fuel"
+msgstr "Trạm xăng"
+
+#: apps\maps\ui\app.slint:316
+msgid "Pharmacies"
+msgstr "Nhà thuốc"
+
+#: apps\maps\ui\app.slint:317
+msgid "Parking"
+msgstr "Bãi đỗ xe"
+
+#: apps\maps\ui\app.slint:318
+msgid "Hotels"
+msgstr "Khách sạn"
+
+#: apps\maps\ui\app.slint:364
+msgid "Search here"
+msgstr "Tìm ở đây"
+
+#: apps\maps\ui\app.slint:401
+msgid "© OpenStreetMap · OpenFreeMap"
+msgstr ""
+
+#: apps\maps\ui\app.slint:405
+msgid "The map needs the network the first time. The places you see stay on the phone for later."
+msgstr ""
+
+#: apps\maps\ui\app.slint:416 apps\maps\ui\app.slint:433
+msgid "Finding the way…"
+msgstr ""
+
+#: apps\maps\ui\app.slint:416
+msgid "Directions"
+msgstr "Chỉ đường"
+
+#: apps\maps\ui\app.slint:439
+msgid "arrival "
+msgstr ""
+
+#: apps\maps\ui\app.slint:445
+msgid "Hide steps"
+msgstr ""
+
+#: apps\maps\ui\app.slint:445
+msgid "Steps"
+msgstr ""
+
+#: apps\maps\ui\app.slint:468
+msgid "Then: "
+msgstr ""
+
+#: apps\maps\ui\app.slint:502
+msgid "Places, addresses, streets"
+msgstr ""
+
+#: apps\maps\ui\app.slint:519
+msgid "Nothing found. Try with the town too"
+msgstr ""
+
+#: apps\maps\ui\app.slint:543
+msgid "Maps shows where you are and guides you from there. The position stays on the phone."
+msgstr ""
+
+#: apps\maps\ui\app.slint:545
+msgid "Not now"
+msgstr "Không phải lúc này"
+
+#: apps\code\ui\app.slint:280
+msgid "Open a file from the folder, or make a new one"
+msgstr "Mở tệp từ thư mục hoặc tạo tệp mới"
+
+#: apps\code\ui\app.slint:283 apps\code\ui\app.slint:448 apps\code\ui\app.slint:583
+msgid "New file"
+msgstr "Tệp mới"
+
+#: apps\code\ui\app.slint:284
+msgid "Terminal"
+msgstr "Dòng lệnh (Terminal)"
+
+#: apps\code\ui\app.slint:428
+msgid "error"
+msgstr ""
+
+#: apps\code\ui\app.slint:428
+msgid "errors"
+msgstr ""
+
+#: apps\code\ui\app.slint:428
+msgid "warning"
+msgstr ""
+
+#: apps\code\ui\app.slint:428
+msgid "warnings"
+msgstr ""
+
+#: apps\code\ui\app.slint:450
+msgid "Open folder"
+msgstr "Mở thư mục"
+
+#: apps\code\ui\app.slint:464
+msgid "Problems"
+msgstr "Lỗi mã nguồn"
+
+#: apps\code\ui\app.slint:467
+msgid "Check again"
+msgstr ""
+
+#: apps\code\ui\app.slint:468
+msgid "Fix with the assistant"
+msgstr ""
+
+#: apps\code\ui\app.slint:470
+msgid "No problems found"
+msgstr "Không có lỗi nào"
+
+#: apps\code\ui\app.slint:477
+msgid "Line "
+msgstr ""
+
+#: apps\code\ui\app.slint:484 apps\code\ui\app.slint:567
+msgid "Assistant"
+msgstr "Trợ lý AI"
+
+#: apps\code\ui\app.slint:488
+msgid "The assistant uses your own key of an AI service (Anthropic, or one that speaks the OpenAI API). It stays on this phone and goes only to that service, only when you ask."
+msgstr ""
+
+#: apps\code\ui\app.slint:489
+msgid "Add my key"
+msgstr ""
+
+#: apps\code\ui\app.slint:497
+msgid "Fix the problems"
+msgstr ""
+
+#: apps\code\ui\app.slint:498
+msgid "Explain"
+msgstr ""
+
+#: apps\code\ui\app.slint:499
+msgid "Improve"
+msgstr ""
+
+#: apps\code\ui\app.slint:500
+msgid "Write tests"
+msgstr ""
+
+#: apps\code\ui\app.slint:503
+msgid "Ask about this file"
+msgstr ""
+
+#: apps\code\ui\app.slint:510
+msgid "Thinking…"
+msgstr "Đang suy nghĩ…"
+
+#: apps\code\ui\app.slint:530
+msgid "Replace the selection"
+msgstr ""
+
+#: apps\code\ui\app.slint:530
+msgid "Put it at the cursor"
+msgstr ""
+
+#: apps\code\ui\app.slint:531
+msgid "New file with it"
+msgstr ""
+
+#: apps\code\ui\app.slint:536
+msgid "Find and replace"
+msgstr "Tìm và thay thế"
+
+#: apps\code\ui\app.slint:538
+msgid "Find"
+msgstr "Tìm"
+
+#: apps\code\ui\app.slint:542
+msgid "Replace with"
+msgstr "Thay bằng"
+
+#: apps\code\ui\app.slint:544
+msgid "Replace"
+msgstr "Thay thế"
+
+#: apps\code\ui\app.slint:549 shell\src\controller.rs:158
+msgid "Code"
+msgstr "Mã nguồn & Terminal"
+
+#: apps\code\ui\app.slint:557 apps\code\ui\app.slint:583
+msgid "Save as"
+msgstr "Lưu thành"
+
+#: apps\code\ui\app.slint:568
+msgid "Service: write anthropic, or the address of a service with the OpenAI API (https://…/v1)."
+msgstr ""
+
+#: apps\code\ui\app.slint:570
+msgid "Model (empty: the service's default)"
+msgstr ""
+
+#: apps\code\ui\app.slint:571
+msgid "Your API key"
+msgstr ""
+
+#: apps\code\ui\app.slint:598
+msgid "This file has changes that are not saved."
+msgstr ""
+
+#: apps\code\ui\app.slint:600
+msgid "Discard"
+msgstr "Bỏ qua"
+
+#: shell/src/calendar.rs
+msgid "January"
+msgstr "Tháng 1"
+
+#: shell/src/calendar.rs
+msgid "February"
+msgstr "Tháng 2"
+
+#: shell/src/calendar.rs
+msgid "March"
+msgstr "Tháng 3"
+
+#: shell/src/calendar.rs
+msgid "April"
+msgstr "Tháng 4"
+
+#: shell/src/calendar.rs
+msgid "May"
+msgstr "Tháng 5"
+
+#: shell/src/calendar.rs
+msgid "June"
+msgstr "Tháng 6"
+
+#: shell/src/calendar.rs
+msgid "July"
+msgstr "Tháng 7"
+
+#: shell/src/calendar.rs
+msgid "August"
+msgstr "Tháng 8"
+
+#: shell/src/calendar.rs
+msgid "September"
+msgstr "Tháng 9"
+
+#: shell/src/calendar.rs
+msgid "October"
+msgstr "Tháng 10"
+
+#: shell/src/calendar.rs
+msgid "November"
+msgstr "Tháng 11"
+
+#: shell/src/calendar.rs
+msgid "December"
+msgstr "Tháng 12"
+
+#: shell/src/calendar.rs
+msgid "Monday"
+msgstr "Thứ Hai"
+
+#: shell/src/calendar.rs
+msgid "Tuesday"
+msgstr "Thứ Ba"
+
+#: shell/src/calendar.rs
+msgid "Wednesday"
+msgstr "Thứ Tư"
+
+#: shell/src/calendar.rs
+msgid "Thursday"
+msgstr "Thứ Năm"
+
+#: shell/src/calendar.rs
+msgid "Friday"
+msgstr "Thứ Sáu"
+
+#: shell/src/calendar.rs
+msgid "Saturday"
+msgstr "Thứ Bảy"
+
+#: shell/src/calendar.rs
+msgid "Sunday"
+msgstr "Chủ Nhật"
+
+#: shell/src/calendar.rs apps\maps\src\ui.rs:748 shell\src\ctl_clock.rs:201
+msgid "In"
+msgstr ""
+
+#: shell/src/calendar.rs
+msgid "nothing"
+msgstr ""
+
+#: shell/src/calendar.rs shell\src\ctl_clock.rs:153
+msgid "Once"
+msgstr "Một lần"
+
+#: shell/src/calendar.rs shell\src\ctl_clock.rs:154
+msgid "Every day"
+msgstr "Hằng ngày"
+
+#: shell/src/calendar.rs shell\src\ctl_clock.rs:155
+msgid "Weekdays"
+msgstr "Ngày trong tuần"
+
+#: shell/src/calendar.rs shell\src\ctl_clock.rs:156
+msgid "Weekends"
+msgstr "Cuối tuần"
+
+#: shell/src/calendar.rs
+msgid "Mostly clear"
+msgstr "Quang mây"
+
+#: shell/src/calendar.rs
+msgid "Partly cloudy"
+msgstr "Ít mây"
+
+#: shell/src/calendar.rs
+msgid "Cloudy"
+msgstr "Nhiều mây"
+
+#: shell/src/calendar.rs
+msgid "Fog"
+msgstr "Sương mù"
+
+#: shell/src/calendar.rs
+msgid "Drizzle"
+msgstr "Mưa phùn"
+
+#: shell/src/calendar.rs
+msgid "Rain"
+msgstr "Mưa"
+
+#: shell/src/calendar.rs
+msgid "Heavy rain"
+msgstr "Mưa lớn"
+
+#: shell/src/calendar.rs
+msgid "Snow"
+msgstr ""
+
+#: shell/src/calendar.rs
+msgid "Showers"
+msgstr "Mưa rào"
+
+#: shell/src/calendar.rs
+msgid "Heavy showers"
+msgstr ""
+
+#: shell/src/calendar.rs
+msgid "Snow showers"
+msgstr ""
+
+#: shell/src/calendar.rs
+msgid "Thunderstorm"
+msgstr "Dông bão"
+
+#: apps\code\src\ui.rs:257
+msgid "This file is too big to edit here"
+msgstr ""
+
+#: apps\code\src\ui.rs:262
+msgid "This is not a text file"
+msgstr ""
+
+#: apps\code\src\ui.rs:297
+msgid "Could not save"
+msgstr ""
+
+#: apps\code\src\ui.rs:608
+msgid "The terminal could not start"
+msgstr "Không thể khởi động Terminal"
+
+#: apps\code\src\ui.rs:657
+msgid "Add your API key first"
+msgstr ""
+
+#: apps\code\src\ui.rs:660
+msgid "Code is not allowed to use the network (Settings, Apps)"
+msgstr ""
+
+#: apps\code\src\ui.rs:668
+msgid "Open a file first"
+msgstr ""
+
+#: apps\code\src\ui.rs:711
+msgid "The assistant did not answer."
+msgstr ""
+
+#: apps\code\src\ui.rs:864
+msgid "A file with this name is already there"
+msgstr ""
+
+#: apps\code\src\ui.rs:887
+msgid "Could not rename it"
+msgstr ""
+
+#: apps\code\src\ui.rs:904 apps\code\src\ui.rs:910
+msgid "Saved"
+msgstr "Đã lưu"
+
+#: apps\code\src\ui.rs:929
+msgid "A copy is in Downloads"
+msgstr ""
+
+#: apps\code\src\ui.rs:943
+msgid "Checking…"
+msgstr "Đang kiểm tra…"
+
+#: apps\maps\src\ui.rs:582
+msgid "Waiting for your position: turn on the location and step outside"
+msgstr ""
+
+#: apps\maps\src\ui.rs:628
+msgid "No way found between these two points"
+msgstr ""
+
+#: apps\maps\src\ui.rs:628
+msgid "Directions are not available now. Check the connection"
+msgstr ""
+
+#: apps\maps\src\ui.rs:689
+msgid "Finding a new way…"
+msgstr ""
+
+#: apps\maps\src\ui.rs:692
+msgid "Recalculating"
+msgstr ""
+
+#: apps\maps\src\ui.rs:718 apps\maps\src\ui.rs:723 apps\maps\src\ui.rs:727
+msgid "You have arrived"
+msgstr ""
+
+#: apps\maps\src\ui.rs:873
+msgid "Network is turned off for Maps in Settings > Apps"
+msgstr ""
+
+#: apps\maps\src\ui.rs:941
+msgid "Finding your position. Outdoors it takes less"
+msgstr ""
+
+#: apps\maps\src\ui.rs:989 apps\maps\src\ui.rs:1073
+msgid "Search is not available now. Check the connection"
+msgstr ""
+
+#: apps\maps\src\ui.rs:1069
+msgid "Nothing of this kind nearby"
+msgstr ""
+
+#: apps\maps\src\ui.rs:1123
+msgid "Dropped pin"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:328
+msgid "Yesterday"
+msgstr "Hôm qua"
+
+#: apps\novagram\src\tg.rs:340
+msgid "Photo"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:341
+msgid "Sticker"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:345
+msgid "Voice message"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:353
+msgid "GIF"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:355
+msgid "Video"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:357
+msgid "File"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:361
+msgid "Poll"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:363
+msgid "Place"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:364
+msgid "Dice"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:366
+msgid "Attachment"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:372 apps\novagram\src\tg.rs:1192
+msgid "Someone"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:374
+msgid "%1 created the group “%2”"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:375
+msgid "Channel created"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:376
+msgid "%1 changed the name to “%2”"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:377
+msgid "%1 changed the picture"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:378
+msgid "%1 removed the picture"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:379
+msgid "%1 added someone"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:380
+msgid "%1 left"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:381
+msgid "%1 joined"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:382
+msgid "%1 pinned a message"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:383
+msgid "Video call"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:383
+msgid "Voice call"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:384
+msgid "%1 joined Telegram"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:385 shell\src\ctl_appopts.rs:314
+msgid "History cleared"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:386
+msgid "Service message"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:645
+msgid "Forwarded from %1"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:646
+msgid "Forwarded"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:728
+msgid "Saved Messages"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:728 apps\novagram\src\tg.rs:1591
+msgid "Deleted account"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:746
+msgid "That phone number is not valid. Write it with the country code, like +39 333 1234567"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:748
+msgid "Telegram has blocked this number"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:750 apps\novagram\src\tg.rs:1709
+msgid "The code is not right"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:752
+msgid "The code expired. Go back and ask for a new one"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:754 apps\novagram\src\tg.rs:1711 apps\novagram\src\tg.rs:1725
+msgid "The password is not right"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:757
+msgid "Too many tries. Telegram asks to wait %1 minutes"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:757
+msgid "Too many tries. Wait %1 seconds"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:759
+msgid "Telegram refused this app's key (api_id and api_hash)"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:761
+msgid "This device was signed out of the account. Sign in again"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:763
+msgid "You cannot write in this chat"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:765
+msgid "This message cannot be deleted"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:767
+msgid "No connection to Telegram. Check Wi-Fi or data"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:1071
+msgid "You are already in a call"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:1075 apps\novagram\src\tg.rs:1083
+msgid "Could not start the call"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:1079 apps\novagram\src\tg.rs:1133 apps\novagram\src\tg.rs:1170
+msgid "Calls need the call engine: it comes with the next update"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:1116
+msgid "This person does not take calls"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:1118
+msgid "Their Telegram app is too old for calls"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:1208 apps\novagram\src\tg.rs:1243
+msgid "The call could not be secured"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:1258
+msgid "Busy"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:1259 apps\novagram\src\tg.rs:2090
+msgid "No answer"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:1260 apps\novagram\src\tg.rs:1304 apps\novagram\src\tg.rs:1812
+msgid "Call ended"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:1264
+msgid "Missed Telegram call"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:1295
+msgid "The connection was lost"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:1304
+msgid "The call engine stopped"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:1390
+msgid "%1 subscribers"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:1390 apps\novagram\src\tg.rs:1400
+msgid "%1 members"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:1436
+msgid "Changing the profile photo"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:1441 apps\novagram\src\tg.rs:1760
+msgid "Could not read %1: %2"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:1452
+msgid "Profile photo changed"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:1485
+msgid "This button needs the account password: use the official app"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:1511 apps\novagram\src\ui.rs:1141 shell\src\ctl_browser.rs:377
+msgid "Copied"
+msgstr "Đã sao chép"
+
+#: apps\novagram\src\tg.rs:1513 apps\novagram\src\tg.rs:1525
+msgid "This button works only in the official app for now"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:1547
+msgid "Saving %1"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:1554
+msgid "Nothing to save in this message"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:1557
+msgid "Could not save it: %1"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:1574 apps\novagram\src\tg.rs:1950
+msgid "Could not load the voice message"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:1627
+msgid "Write at least 4 letters of the @name"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:1630
+msgid "Looking for @%1"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:1631
+msgid "Nobody is called @%1 on Telegram"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:1647
+msgid "@%1 cannot be opened"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:1682
+msgid "Write your phone number with the country code, like +39 333 1234567"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:1710
+msgid "This number has no Telegram account yet. Make one with the official app first"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:1756
+msgid "Sending %1 of %2"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:1756 apps\novagram\src\tg.rs:1774
+msgid "Sending"
+msgstr "Đang gửi"
+
+#: apps\novagram\src\tg.rs:1780
+msgid "Could not read the recording: %1"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:1798
+msgid "Forwarded to %1"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:1846
+msgid "Loading the music"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:1846
+msgid "Loading the video"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:1852
+msgid "Could not load it"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:1874
+msgid "Notifications off for this chat"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:1874
+msgid "Notifications on for this chat"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:1888
+msgid "Blocked"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:1888
+msgid "Unblocked"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:1902
+msgid "Chat cleared"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:1931 shell\src\ctl_mail.rs:646
+msgid "Sent"
+msgstr "Đã gửi"
+
+#: apps\novagram\src\tg.rs:1998
+msgid "Group"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:2000
+msgid "Bot"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:2001
+msgid "your own notes and files"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:2019
+msgid "Both come from my.telegram.org: a number and a long code"
+msgstr ""
+
+#: apps\novagram\src\tg.rs:2114
+msgid "Could not start: %1"
+msgstr ""
+
+#: apps\novagram\src\ui.rs:203
+msgid "You"
+msgstr ""
+
+#: apps\novagram\src\ui.rs:207
+msgid "An earlier message"
+msgstr ""
+
+#: apps\novagram\src\ui.rs:376
+msgid "Playing is not available here"
+msgstr ""
+
+#: apps\novagram\src\ui.rs:395
+msgid "This video cannot be played"
+msgstr ""
+
+#: apps\novagram\src\ui.rs:417
+msgid "This file cannot be played"
+msgstr ""
+
+#: apps\novagram\src\ui.rs:505
+msgid "%1 files"
+msgstr ""
+
+#: apps\novagram\src\ui.rs:744
+msgid "Saved in Downloads: %1"
+msgstr ""
+
+#: apps\novagram\src\ui.rs:813
+msgid "Could not play it"
+msgstr ""
+
+#: apps\novagram\src\ui.rs:978
+msgid "Network is turned off for Novagram in Settings > Apps"
+msgstr ""
+
+#: apps\novagram\src\ui.rs:1200
+msgid "Looking for the message"
+msgstr ""
+
+#: apps\novagram\src\ui.rs:1203
+msgid "That message is no longer here"
+msgstr ""
+
+#: apps\novagram\src\ui.rs:1244
+msgid "Choosing a photo is not available here"
+msgstr ""
+
+#: apps\novagram\src\ui.rs:1260
+msgid "Pick a JPG or PNG picture"
+msgstr ""
+
+#: apps\novagram\src\ui.rs:1385
+msgid "Voice messages play in Novagram on Cheip OS"
+msgstr ""
+
+#: apps\novagram\src\ui.rs:1451
+msgid "The microphone recorded nothing"
+msgstr ""
+
+#: apps\novagram\src\ui.rs:1461
+msgid "Hold the microphone to record, let go to send"
+msgstr ""
+
+#: shell\src\controller.rs:2281 shell\src\controller.rs:344
+msgid "Sleep timer"
+msgstr ""
+
+#: shell\src\controller.rs:852
+msgid "Couldn't take a screenshot"
+msgstr ""
+
+#: shell\src\controller.rs:880
+msgid "Couldn't save the screenshot"
+msgstr ""
+
+#: shell\src\controller.rs:922 shell\src\controller.rs:1075 shell\src\controller.rs:4687
+msgid "Touch unlocked"
+msgstr ""
+
+#: shell\src\controller.rs:2017
+msgid "Charging: Battery Saver off"
+msgstr ""
+
+#: shell\src\controller.rs:3054
+msgid "Apps updated. The screen comes back in a moment"
+msgstr ""
+
+#: shell\src\controller.rs:3212
+msgid "The screen comes back in a moment with the new size"
+msgstr ""
+
+#: shell\src\controller.rs:3541
+msgid "Add more keyboard languages in Settings → System → Keyboard"
+msgstr ""
+
+#: shell\src\controller.rs:3562
+msgid "Keep at least one keyboard language enabled"
+msgstr ""
+
+#: shell\src\controller.rs:3787
+msgid "Touch locked · Press Vol+ & Vol− to unlock"
+msgstr ""
+
+#: shell\src\controller.rs:3831
+msgid "System ad blocker ON (0 MB RAM)"
+msgstr ""
+
+#: shell\src\controller.rs:4044
+msgid "Could not change it"
+msgstr ""
+
+#: shell\src\controller.rs:4052
+msgid "Android is not part of this system image"
+msgstr ""
+
+#: shell\src\controller.rs:4057
+msgid "Android is busy, wait a moment"
+msgstr ""
+
+#: shell\src\controller.rs:4062
+msgid "Downloading Android, about 600 MB. Follow it in the notifications"
+msgstr ""
+
+#: shell\src\controller.rs:4072
+msgid "Starting Android"
+msgstr ""
+
+#: shell\src\controller.rs:4362
+msgid "Three at most: take one off first"
+msgstr ""
+
+#: shell\src\controller.rs:4414
+msgid "Add the app from the Store first"
+msgstr ""
+
+#: shell\src\controller.rs:4713
+msgid "Saved to Notes"
+msgstr ""
+
+#: shell\src\controller.rs:4802
+msgid "Give the event a title"
+msgstr ""
+
+#: shell\src\controller.rs:4822
+msgid "Event deleted"
+msgstr ""
+
+#: shell\src\controller.rs:5546
+msgid "Sleep timer off"
+msgstr ""
+
+#: shell\src\controller.rs:5573
+msgid "Sleep timer finished"
+msgstr ""
+
+#: shell\src\controller.rs:5584
+msgid "Cleaning RAM & cooling down…"
+msgstr ""
+
+#: shell\src\controller.rs:5678
+msgid "E-Reader ON · Grayscale + Caffeine + Vol keys scroll"
+msgstr ""
+
+#: shell\src\controller.rs:5690
+msgid "E-Reader mode OFF"
+msgstr ""
+
+#: shell\src\controller.rs:5752
+msgid "StandBy clock · Add photos to ~/Pictures for Photo Frame"
+msgstr ""
+
+#: shell\src\controller.rs:324 shell\src\ctl_settings.rs:815
+msgid "Bluetooth"
+msgstr "Bluetooth"
+
+#: shell\src\controller.rs:326
+msgid "Dark theme"
+msgstr "Giao diện tối"
+
+#: shell\src\controller.rs:327
+msgid "Flashlight"
+msgstr "Đèn pin"
+
+#: shell\src\controller.rs:328 shell\src\ctl_settings.rs:804 shell\src\ctl_settings.rs:804
+msgid "Mobile data"
+msgstr "Dữ liệu di động"
+
+#: shell\src\controller.rs:331
+msgid "Auto-rotate"
+msgstr "Tự động xoay"
+
+#: shell\src\controller.rs:334 shell\src\ctl_settings.rs:805
+msgid "Airplane mode"
+msgstr "Chế độ máy bay"
+
+#: shell\src\controller.rs:338
+msgid "Screenshot"
+msgstr ""
+
+#: shell\src\controller.rs:340
+msgid "Caffeine"
+msgstr ""
+
+#: shell\src\controller.rs:341
+msgid "Reading"
+msgstr ""
+
+#: shell\src\controller.rs:342
+msgid "Touch lock"
+msgstr ""
+
+#: shell\src\controller.rs:346
+msgid "Mini tools"
+msgstr ""
+
+#: shell\src\controller.rs:347
+msgid "Ad blocker"
+msgstr ""
+
+#: shell\src\controller.rs:140
+msgid "Browser"
+msgstr "Trình duyệt"
+
+#: shell\src\controller.rs:146
+msgid "Calculator"
+msgstr "Máy tính"
+
+#: shell\src\controller.rs:157
+msgid "Maps"
+msgstr "Bản đồ"
+
+#: shell\src\controller.rs:159
+msgid "Remote"
+msgstr "Điều khiển TV"
+
+#: shell\src\controller.rs:160
+msgid "Gadgets"
+msgstr "Tiện ích (Gadgets)"
+
+#: shell\src\ctl_appopts.rs:113
+msgid "of map kept on the phone for when there is no network"
+msgstr ""
+
+#: shell\src\ctl_appopts.rs:194 shell\src\ctl_appopts.rs:205
+msgid "Applied the next time the browser opens"
+msgstr ""
+
+#: shell\src\ctl_appopts.rs:230
+msgid "Applied when the phone starts again"
+msgstr ""
+
+#: shell\src\ctl_appopts.rs:304
+msgid "Saved map deleted"
+msgstr ""
+
+#: shell\src\ctl_appopts.rs:318
+msgid "Best score reset"
+msgstr ""
+
+#: shell\src\ctl_appopts.rs:322
+msgid "Best height reset"
+msgstr ""
+
+#: shell\src\ctl_appopts.rs:326
+msgid "Looking for songs"
+msgstr ""
+
+#: shell\src\ctl_appopts.rs:331
+msgid "Checking for updates"
+msgstr ""
+
+#: shell\src\ctl_appopts.rs:374
+msgid "Updating with Cheip OS"
+msgstr ""
+
+#: shell\src\ctl_audio.rs:397
+msgid "No stations found. Check the connection"
+msgstr ""
+
+#: shell\src\ctl_audio.rs:462
+msgid "No podcasts found. Check the connection"
+msgstr ""
+
+#: shell\src\ctl_audio.rs:507
+msgid "This podcast has no episodes to play"
+msgstr ""
+
+#: shell\src\ctl_audio.rs:137
+msgid "Can't play this. The sound system is not ready"
+msgstr ""
+
+#: shell\src\ctl_browser.rs:348
+msgid "Removed from bookmarks"
+msgstr ""
+
+#: shell\src\ctl_browser.rs:351
+msgid "Added to bookmarks"
+msgstr ""
+
+#: shell\src\ctl_camera.rs:109
+msgid "The camera is turned off for this app in Settings > Apps"
+msgstr ""
+
+#: shell\src\ctl_camera.rs:167
+msgid "Video recording is not available"
+msgstr ""
+
+#: shell\src\ctl_camera.rs:233
+msgid "The photo could not be taken"
+msgstr ""
+
+#: shell\src\ctl_camera.rs:355
+msgid "Camera stopped"
+msgstr ""
+
+#: shell\src\ctl_code.rs:23
+msgid "Open a folder"
+msgstr ""
+
+#: shell\src\ctl_comm.rs:620
+msgid "Modem not available, message not sent"
+msgstr ""
+
+#: shell\src\ctl_comm.rs:642
+msgid "Sending failed"
+msgstr ""
+
+#: shell\src\ctl_comm.rs:742
+msgid "Message copied"
+msgstr ""
+
+#: shell\src\ctl_comm.rs:742
+msgid "Messages copied"
+msgstr ""
+
+#: shell\src\ctl_comm.rs:514
+msgid "Modem not ready for USSD"
+msgstr ""
+
+#: shell\src\ctl_comm.rs:762
+msgid "SIM unlocked"
+msgstr ""
+
+#: shell\src\ctl_detox.rs:233
+msgid "Up to 3 apps: remove one first"
+msgstr ""
+
+#: shell\src\ctl_detox.rs:252
+msgid "Detox on. To leave, hold the button at the bottom"
+msgstr ""
+
+#: shell\src\ctl_files.rs:663
+msgid "That name can't be used"
+msgstr ""
+
+#: shell\src\ctl_gadgets.rs:650
+msgid "USB HID needs kernel with CONFIG_USB_CONFIGFS_F_HID"
+msgstr ""
+
+#: shell\src\ctl_gadgets.rs:712
+msgid "Could not start Web File Drop server"
+msgstr ""
+
+#: shell\src\ctl_gadgets.rs:744
+msgid "Could not start Live Screen Mirror"
+msgstr ""
+
+#: shell\src\ctl_gadgets.rs:762
+msgid "60 FPS PC Display Receiver ready (UDP :5600)"
+msgstr ""
+
+#: shell\src\ctl_gadgets.rs:796
+msgid "60 FPS Display Receiver stopped"
+msgstr ""
+
+#: shell\src\ctl_gadgets.rs:811
+msgid "PC Hub ON · Open http://172.16.42.1:8081/pc on PC (copied)"
+msgstr ""
+
+#: shell\src\ctl_gadgets.rs:840
+msgid "USB tethering failed"
+msgstr ""
+
+#: shell\src\ctl_gadgets.rs:842
+msgid "USB Wi-Fi tethering active"
+msgstr ""
+
+#: shell\src\ctl_gadgets.rs:844
+msgid "USB Wi-Fi tethering off"
+msgstr ""
+
+#: shell\src\ctl_gadgets.rs:1012
+msgid "Wake-on-LAN packet sent!"
+msgstr ""
+
+#: shell\src\ctl_gadgets.rs:1113
+msgid "Wi-Fi Hotspot stopped"
+msgstr ""
+
+#: shell\src\ctl_gadgets.rs:1118
+msgid "Hotspot failed"
+msgstr ""
+
+#: shell\src\ctl_gadgets.rs:1465
+msgid "Lab output copied"
+msgstr ""
+
+#: shell\src\ctl_mail.rs:599
+msgid "Write at least one address in To"
+msgstr ""
+
+#: shell\src\ctl_mail.rs:603
+msgid "Write a subject or some text first"
+msgstr ""
+
+#: shell\src\ctl_mail.rs:679
+msgid "Could not save the file"
+msgstr ""
+
+#: shell\src\ctl_mail.rs:905
+msgid "Draft kept: tap Write to go on"
+msgstr ""
+
+#: shell\src\ctl_novagram.rs:90
+msgid "Send photos and files"
+msgstr ""
+
+#: shell\src\ctl_novagram.rs:167
+msgid "The microphone is off for Novagram in Settings > Apps"
+msgstr ""
+
+#: shell\src\ctl_novagram.rs:170
+msgid "Sound is not available"
+msgstr ""
+
+#: shell\src\ctl_novagram.rs:211
+msgid "The microphone could not start"
+msgstr ""
+
+#: shell\src\ctl_rec.rs:69
+msgid "Screen recording started"
+msgstr ""
+
+#: shell\src\ctl_rec.rs:125
+msgid "Screen recorder unavailable"
+msgstr ""
+
+#: shell\src\ctl_rec.rs:176
+msgid "Install ffmpeg to record screen"
+msgstr ""
+
+#: shell\src\ctl_rec.rs:273
+msgid "Recording saved to Movies"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:377
+msgid "Cheip OS is made with people who port it to their phones, build apps, translate and test. Thank you!"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:796
+msgid "Wi-Fi on"
+msgstr "Wi-Fi đang bật"
+
+#: shell\src\ctl_settings.rs:798
+msgid "Restart the Wi-Fi chip"
+msgstr "Khởi động lại chip Wi-Fi"
+
+#: shell\src\ctl_settings.rs:798
+msgid "It is not answering: no networks can be found"
+msgstr "Chip không phản hồi: không tìm được mạng"
+
+#: shell\src\ctl_settings.rs:804
+msgid "Use data over the mobile network"
+msgstr "Dùng mạng dữ liệu di động"
+
+#: shell\src\ctl_settings.rs:804
+msgid "Needs a modem driver"
+msgstr "Cần trình điều khiển modem"
+
+#: shell\src\ctl_settings.rs:805
+msgid "Turns off all radios"
+msgstr "Tắt mọi kết nối không dây"
+
+#: shell\src\ctl_settings.rs:806
+msgid "System ad blocker"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:807
+msgid "Hotspot"
+msgstr "Điểm phát sóng"
+
+#: shell\src\ctl_settings.rs:807
+msgid "Needs mobile data and tethering support"
+msgstr "Cần dữ liệu di động và hỗ trợ phát sóng"
+
+#: shell\src\ctl_settings.rs:808
+msgid "SIM"
+msgstr "Thẻ SIM"
+
+#: shell\src\ctl_settings.rs:809
+msgid "Carrier"
+msgstr "Nhà mạng"
+
+#: shell\src\ctl_settings.rs:809
+msgid "No SIM card found"
+msgstr "Không tìm thấy thẻ SIM"
+
+#: shell\src\ctl_settings.rs:810
+msgid "Signal"
+msgstr "Sóng di động"
+
+#: shell\src\ctl_settings.rs:810
+msgid "No signal"
+msgstr "Không có sóng"
+
+#: shell\src\ctl_settings.rs:815
+msgid "Headphones, speakers and cars"
+msgstr "Tai nghe, loa và thiết bị khác"
+
+#: shell\src\ctl_settings.rs:820
+msgid "Paired devices"
+msgstr "Thiết bị đã ghép nối"
+
+#: shell\src\ctl_settings.rs:822
+msgid "No paired devices"
+msgstr "Chưa có thiết bị đã ghép nối"
+
+#: shell\src\ctl_settings.rs:837
+msgid "Forget a device"
+msgstr "Quên thiết bị"
+
+#: shell\src\ctl_settings.rs:839
+msgid "Available devices"
+msgstr "Thiết bị khả dụng"
+
+#: shell\src\ctl_settings.rs:845
+msgid "Searching…"
+msgstr "Đang tìm kiếm…"
+
+#: shell\src\ctl_settings.rs:845
+msgid "Pair new device"
+msgstr "Ghép nối thiết bị mới"
+
+#: shell\src\ctl_settings.rs:845
+msgid "Put the device in pairing mode first"
+msgstr "Hãy bật chế độ ghép nối trên thiết bị trước"
+
+#: shell\src\ctl_settings.rs:847
+msgid "USB & PC Companion"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:848
+msgid "File transfer"
+msgstr "Truyền tệp tin (MTP)"
+
+#: shell\src\ctl_settings.rs:848
+msgid "Your folders on the computer, over the cable"
+msgstr "Xem thư mục máy trên máy tính qua cáp USB"
+
+#: shell\src\ctl_settings.rs:849
+msgid "USB HID PC mode"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:849
+msgid "Macro Deck, Numpad & Touchpad over USB (no Windows driver)"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:850
+msgid "USB Wi-Fi tethering"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:850
+msgid "Share tablet Wi-Fi to PC over USB cable"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:851
+msgid "Send & receive files via browser on port 8080"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:852
+msgid "Live Screen Mirror (Tab → PC)"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:852
+msgid "Stream & remote-control tablet in PC browser (/mirror & /pc)"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:856
+msgid "Recently opened"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:858
+msgid "Android app"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:858
+msgid "System app"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:861
+msgid "No apps opened yet"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:865
+msgid "Waydroid layer"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:880
+msgid "Silences calls and alerts"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:897
+msgid "Brightness"
+msgstr "Độ sáng"
+
+#: shell\src\ctl_settings.rs:899 shell\src\ctl_settings.rs:899
+msgid "Apps turn with the phone, the home stays upright"
+msgstr "Ứng dụng xoay theo máy, màn hình chính giữ thẳng"
+
+#: shell\src\ctl_settings.rs:911
+msgid "Small"
+msgstr "Nhỏ"
+
+#: shell\src\ctl_settings.rs:911
+msgid "Default"
+msgstr "Mặc định"
+
+#: shell\src\ctl_settings.rs:911
+msgid "Large"
+msgstr "Lớn"
+
+#: shell\src\ctl_settings.rs:913
+msgid "Makes everything on the screen smaller or larger"
+msgstr "Thu nhỏ hoặc phóng to toàn bộ giao diện"
+
+#: shell\src\ctl_settings.rs:914
+msgid "Screen timeout"
+msgstr "Thời gian sáng màn hình"
+
+#: shell\src\ctl_settings.rs:914
+msgid "Turn the screen off after a while"
+msgstr "Tự tắt màn hình sau một khoảng không dùng"
+
+#: shell\src\ctl_settings.rs:915
+msgid "Frame rate"
+msgstr "Tốc độ khung hình"
+
+#: shell\src\ctl_settings.rs:915
+msgid "Dynamic, 30 or 60 fps (more on faster screens)"
+msgstr "Linh hoạt, 30 hoặc 60 fps"
+
+#: shell\src\ctl_settings.rs:921
+msgid "Use Night Light"
+msgstr "Dùng Ánh sáng đêm"
+
+#: shell\src\ctl_settings.rs:921
+msgid "Tints the screen amber, easier on the eyes at night"
+msgstr "Lọc ánh sáng xanh màu ấm vào ban đêm"
+
+#: shell\src\ctl_settings.rs:922
+msgid "Intensity"
+msgstr "Cường độ"
+
+#: shell\src\ctl_settings.rs:923
+msgid "Schedule"
+msgstr "Lịch trình"
+
+#: shell\src\ctl_settings.rs:924
+msgid "Turn on by itself"
+msgstr "Tự động bật"
+
+#: shell\src\ctl_settings.rs:927
+msgid "Sunset and sunrise where the Weather app shows you"
+msgstr "Theo hoàng hôn và bình minh tại vị trí Thời tiết"
+
+#: shell\src\ctl_settings.rs:935
 msgid "Display & text"
 msgstr "Hiển thị & văn bản"
 
+#: shell\src\ctl_settings.rs:936
 msgid "Font size"
 msgstr "Cỡ chữ"
 
+#: shell\src\ctl_settings.rs:937
 msgid "Bold text"
 msgstr "Chữ in đậm"
 
+#: shell\src\ctl_settings.rs:937
 msgid "Makes labels and body text easier to read"
 msgstr "Làm chữ đậm và rõ nét hơn toàn hệ thống"
 
+#: shell\src\ctl_settings.rs:938
 msgid "Extra dim"
 msgstr "Làm tối cực sâu (Extra Dim)"
 
+#: shell\src\ctl_settings.rs:938
 msgid "Dims screen below minimum brightness for dark rooms"
 msgstr "Giảm sáng thấp hơn mức tối thiểu cho phòng tối"
 
+#: shell\src\ctl_settings.rs:939
 msgid "High-contrast AMOLED black"
 msgstr "Tương phản cao đen AMOLED"
 
+#: shell\src\ctl_settings.rs:939
 msgid "Pure black surfaces with crisp high-contrast accents"
 msgstr "Nền đen tuyệt đối giúp chữ nổi bật và dịu mắt"
 
+#: shell\src\ctl_settings.rs:940
 msgid "Color correction (Monochrome)"
 msgstr "Chỉnh màu (Đen trắng)"
 
+#: shell\src\ctl_settings.rs:940
 msgid "Grayscale filter for eye comfort & reading"
 msgstr "Bộ lọc xám bảo vệ mắt và hỗ trợ đọc sách"
 
+#: shell\src\ctl_settings.rs:941
 msgid "Display size & magnification"
 msgstr "Kích thước hiển thị & thu phóng"
 
+#: shell\src\ctl_settings.rs:941
+msgid "Adjust DPI scaling, brightness & Night Light"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:942
 msgid "Motion & interaction"
 msgstr "Chuyển động & tương tác"
 
+#: shell\src\ctl_settings.rs:943
+msgid "Instant 0 ms transitions across the whole system"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:944
 msgid "Reduce blur & transparency"
 msgstr "Giảm hiệu ứng mờ & đổ bóng"
 
-msgid "Touch & haptic feedback"
-msgstr "Rung phản hồi khi chạm"
+#: shell\src\ctl_settings.rs:944
+msgid "Flat solid surfaces for sharper contrast & 60 FPS"
+msgstr ""
 
-msgid "Keyboard key vibration"
-msgstr "Rung khi gõ bàn phím"
-
-msgid "Volume keys skip music tracks"
-msgstr "Phím âm lượng để chuyển bài hát"
-
-msgid "Three-finger screenshot"
-msgstr "Vuốt 3 ngón chụp màn hình"
-
+#: shell\src\ctl_settings.rs:945
 msgid "Keep screen awake"
 msgstr "Giữ màn hình luôn sáng"
 
-msgid "Vibration, audio & shortcuts"
-msgstr "Rung, âm thanh & phím tắt"
+#: shell\src\ctl_settings.rs:945
+msgid "Prevent automatic screen timeout while reading"
+msgstr ""
 
+#: shell\src\ctl_settings.rs:949
+msgid "Device unlock"
+msgstr "Mở khóa thiết bị"
+
+#: shell\src\ctl_settings.rs:950 shell\src\ctl_settings.rs:955
+msgid "Lock screen"
+msgstr "Màn hình khóa"
+
+#: shell\src\ctl_settings.rs:951
+msgid "Saved passwords"
+msgstr "Mật khẩu đã lưu"
+
+#: shell\src\ctl_settings.rs:951
+msgid "Kept encrypted, but with no PIN or pattern anyone holding the unlocked storage can open them. Set a screen lock to protect them"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:951
+msgid "Encrypted, opened only by your PIN or pattern after a restart"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:952
+msgid "Privacy"
+msgstr "Quyền riêng tư"
+
+#: shell\src\ctl_settings.rs:953 shell\src\ctl_settings.rs:953
+msgid "No account, no ads, no tracking: nothing about you leaves the phone"
+msgstr "Không tài khoản, không quảng cáo, không theo dõi"
+
+#: shell\src\ctl_settings.rs:956
+msgid "Screen lock"
+msgstr "Khóa màn hình"
+
+#: shell\src\ctl_settings.rs:957
+msgid "Swipe"
+msgstr "Vuốt"
+
+#: shell\src\ctl_settings.rs:958
+msgid "PIN"
+msgstr "Mã PIN"
+
+#: shell\src\ctl_settings.rs:959
+msgid "Pattern"
+msgstr "Hình vẽ"
+
+#: shell\src\ctl_settings.rs:961
+msgid "Left shortcut"
+msgstr "Lối tắt bên trái"
+
+#: shell\src\ctl_settings.rs:962
+msgid "Right shortcut"
+msgstr "Lối tắt bên phải"
+
+#: shell\src\ctl_settings.rs:964
+msgid "On the lock screen"
+msgstr "Trên màn hình khóa"
+
+#: shell\src\ctl_settings.rs:970
+msgid "Use location"
+msgstr "Bật dịch vụ vị trí"
+
+#: shell\src\ctl_settings.rs:970
+msgid "GPS of the modem"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:970
+msgid "Works once the modem starts"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:971
+msgid "Location mode"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:972
+msgid "High accuracy (GPS + Wi-Fi)"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:973
+msgid "Device only (GPS)"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:974
+msgid "Device only skips Wi-Fi lookups: slower indoors, nothing sent to a location service"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:975
+msgid "App location"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:983
+msgid "No app asks for location"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:987
+msgid "May use your location"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:987
+msgid "Location is off"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:989
+msgid "Location for Android apps is managed inside Android"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:996
+msgid "Languages"
+msgstr "Ngôn ngữ"
+
+#: shell\src\ctl_settings.rs:997 shell\src\ctl_settings.rs:997 shell\src\ctl_settings.rs:1072
+msgid "Press power twice"
+msgstr "Nhấn đúp nút nguồn"
+
+#: shell\src\ctl_settings.rs:998
+msgid "Vibration, key popup"
+msgstr "Ngôn ngữ gõ, rung phím, phóng to chữ"
+
+#: shell\src\ctl_settings.rs:999
+msgid "Date & time"
+msgstr "Ngày và giờ"
+
+#: shell\src\ctl_settings.rs:1004
+msgid "More apps stay open: memory they are not using is compressed in RAM. Fast, nothing written to storage"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1005
+msgid "RAM"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1007
+msgid "RAM swap now"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1007
+msgid " (compressed in RAM)"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1007
+msgid "Not running: move the slider to start it"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1013
+msgid "Performance"
+msgstr "Hiệu năng"
+
+#: shell\src\ctl_settings.rs:1015 shell\src\ctl_settings.rs:1015
+msgid "slower graphics, until you turn it off"
+msgstr "giảm xung đồ họa cho đến khi tắt"
+
+#: shell\src\ctl_settings.rs:1021
+msgid " (overclock)"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1025 shell\src\ctl_settings.rs:1027
+msgid "Overclock"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1025 shell\src\ctl_settings.rs:1025
+msgid "Turned off: the phone restarted while testing it"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1025
+msgid "Faster top speeds for this processor. Warmer, more battery; turns itself off after a crash"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1027
+msgid "Not available on this processor"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1032 shell\src\ctl_settings.rs:1154
+msgid "Processor"
+msgstr "Bộ xử lý"
+
+#: shell\src\ctl_settings.rs:1033
+msgid "Cores"
+msgstr "Nhân CPU"
+
+#: shell\src\ctl_settings.rs:1034
+msgid "Graphics"
+msgstr "Đồ họa (GPU)"
+
+#: shell\src\ctl_settings.rs:1042
+msgid "Graphics overclock"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1042 shell\src\ctl_settings.rs:1042 shell\src\ctl_settings.rs:1045
+msgid "Not safe on this phone yet: it could stop it from starting"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1042 shell\src\ctl_settings.rs:1042 shell\src\ctl_settings.rs:1047
+msgid "Not available on this phone yet"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1045 shell\src\ctl_settings.rs:1047 shell\src\ctl_settings.rs:1049
+msgid "Deep sleep"
+msgstr "Ngủ sâu (Deep sleep)"
+
+#: shell\src\ctl_settings.rs:1054
+msgid "Sleep with the screen off"
+msgstr "Tiết kiệm tối đa khi tắt màn hình"
+
+#: shell\src\ctl_settings.rs:1054
+msgid "Much longer battery. Messages and notifications arrive when the phone wakes up"
+msgstr "Pin chờ lâu hơn nhiều. Tin nhắn và thông báo sẽ nhận khi bật màn hình"
+
+#: shell\src\ctl_settings.rs:1057
+msgid "More"
+msgstr "Thêm"
+
+#: shell\src\ctl_settings.rs:1058
+msgid "Developer options"
+msgstr "Tùy chọn nhà phát triển"
+
+#: shell\src\ctl_settings.rs:1058
+msgid "FPS, animations, CPU governor, tools, reboot modes"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1059 shell\src\ctl_settings.rs:1089
+msgid "Reset options"
+msgstr "Tùy chọn đặt lại"
+
+#: shell\src\ctl_settings.rs:1063 shell\src\system.rs:1761
+msgid "Restart into Windows Phone"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1063
+msgid "Tap again to restart now"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1063
+msgid "Windows starts first after this"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1068
+msgid "System navigation"
+msgstr "Điều hướng hệ thống"
+
+#: shell\src\ctl_settings.rs:1069
+msgid "3-button navigation"
+msgstr "Điều hướng 3 nút"
+
+#: shell\src\ctl_settings.rs:1070
+msgid "Gesture navigation"
+msgstr "Điều hướng cử chỉ"
+
+#: shell\src\ctl_settings.rs:1071
+msgid "Quick actions"
+msgstr "Thao tác nhanh"
+
+#: shell\src\ctl_settings.rs:1073
+msgid "3-finger swipe screenshot"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1073
+msgid "Swipe down with 3 fingers anywhere to take a screenshot"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1074
+msgid "Hold Volume to skip track"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1074
+msgid "Hold Vol+ / Vol− while screen is off to skip music"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1080
+msgid "Set time automatically"
+msgstr "Đặt giờ tự động"
+
+#: shell\src\ctl_settings.rs:1080
+msgid "From the internet, when there is a connection"
+msgstr "Đồng bộ qua mạng khi có kết nối"
+
+#: shell\src\ctl_settings.rs:1083
+msgid "Set date and time"
+msgstr "Đặt ngày và giờ"
+
+#: shell\src\ctl_settings.rs:1086
+msgid "Use 24-hour format"
+msgstr "Dùng định dạng 24 giờ"
+
+#: shell\src\ctl_settings.rs:1090
+msgid "Reset Wi-Fi, mobile & Bluetooth"
+msgstr "Đặt lại Wi-Fi, di động và Bluetooth"
+
+#: shell\src\ctl_settings.rs:1090
+msgid "Forget saved networks and paired devices"
+msgstr "Quên tất cả mạng Wi-Fi và thiết bị Bluetooth đã lưu"
+
+#: shell\src\ctl_settings.rs:1091
+msgid "Reset app preferences"
+msgstr "Đặt lại tùy chọn ứng dụng"
+
+#: shell\src\ctl_settings.rs:1091
+msgid "Settings go back to their defaults, some after a restart. The screen lock stays"
+msgstr "Khôi phục cài đặt về mặc định (giữ nguyên khóa màn hình)"
+
+#: shell\src\ctl_settings.rs:1101
 msgid "Memory & Bug Reports"
 msgstr "Bộ nhớ & Báo cáo lỗi"
 
+#: shell\src\ctl_settings.rs:1102
 msgid "Memory (RAM & ZRAM Swap)"
 msgstr "Bộ nhớ (RAM & ZRAM Swap)"
 
+#: shell\src\ctl_settings.rs:1103
 msgid "Running services · Free RAM now"
 msgstr "Dịch vụ đang chạy · Dọn RAM ngay"
 
+#: shell\src\ctl_settings.rs:1103
+msgid "Flush Linux page cache & reclaim background memory"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1104
 msgid "ZRAM compressed swap size"
 msgstr "Dung lượng RAM ảo nén ZRAM"
 
-msgid "ZRAM swap size"
-msgstr "Dung lượng ZRAM Swap"
+#: shell\src\ctl_settings.rs:1105
+msgid "Take bug report"
+msgstr "Tạo báo cáo lỗi (Bug report)"
 
+#: shell\src\ctl_settings.rs:1105
+msgid "Save full logs, kernel dmesg, modem & GPU stats to ~/Downloads"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1106
+msgid "System tracing & live logs"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1106
+msgid "Inspect live kernel, battery, Wi-Fi, USB and GPU logs"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1107
 msgid "OEM unlocking (Bootloader)"
 msgstr "Mở khóa OEM (Bootloader)"
 
+#: shell\src\ctl_settings.rs:1107
+msgid "Unlocked · lk2nd Binary 6 active"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1108
 msgid "Debugging"
 msgstr "Gỡ lỗi (Debugging)"
 
+#: shell\src\ctl_settings.rs:1109
+msgid "USB debugging (SSH / NCM)"
+msgstr "Gỡ lỗi USB (SSH / NCM)"
+
+#: shell\src\ctl_settings.rs:1109
+msgid "ssh cheip@172.16.42.1 (port 22 · pass 147147)"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1110
 msgid "Wireless debugging (Wi-Fi SSH)"
 msgstr "Gỡ lỗi không dây (Wi-Fi SSH)"
 
+#: shell\src\ctl_settings.rs:1110
+msgid "Connect to Wi-Fi to see LAN SSH IP"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1111
+msgid "USB repair / root shell access"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1111
+msgid "Enable USB rescue access on next boot"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1112
 msgid "Networking"
 msgstr "Mạng (Networking)"
 
-msgid "Private DNS AdBlocker"
-msgstr "DNS riêng chặn quảng cáo (AdBlock)"
+#: shell\src\ctl_settings.rs:1113
+msgid "Default USB configuration"
+msgstr "Cấu hình USB mặc định"
 
+#: shell\src\ctl_settings.rs:1114
 msgid "Reset Wi-Fi stack (WCNSS)"
 msgstr "Khởi động lại bộ thu Wi-Fi (WCNSS)"
 
+#: shell\src\ctl_settings.rs:1114
+msgid "Reload Wi-Fi interface & rescan networks cleanly"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1115
 msgid "Hardware Overclock & GPU Rendering"
 msgstr "Ép xung phần cứng & Đồ họa GPU"
 
+#: shell\src\ctl_settings.rs:1116
 msgid "CPU / GPU Overclock & Frequency Lock"
 msgstr "Ép xung & Khóa xung nhịp CPU / GPU"
 
-msgid "CPU / GPU Overclock & Boost"
-msgstr "Ép xung & Tăng tốc CPU / GPU"
+#: shell\src\ctl_settings.rs:1117
+msgid "CPU frequency governor"
+msgstr "Bộ điều tốc CPU (Governor)"
 
+#: shell\src\ctl_settings.rs:1118
 msgid "Thermal & power profile"
 msgstr "Cấu hình nhiệt độ & năng lượng"
 
+#: shell\src\ctl_settings.rs:1119
 msgid "Live SoC telemetry"
 msgstr "Thông số CPU / GPU / Nhiệt độ trực tiếp"
 
-msgid "Disable HW blur / shadows (Adreno boost)"
-msgstr "Tắt bóng mờ phần cứng (Tăng tốc GPU Adreno)"
-
+#: shell\src\ctl_settings.rs:1120
 msgid "Force peak refresh rate (60 Hz) & DPI"
 msgstr "Ép tần số quét tối đa 60 Hz & chỉnh DPI"
 
+#: shell\src\ctl_settings.rs:1120
+msgid "Lock 60 FPS, adjust Display size & Edge Panel"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1121
 msgid "Drawing"
 msgstr "Hiển thị & Vẽ (Drawing)"
 
+#: shell\src\ctl_settings.rs:1122
 msgid "Show layout bounds"
 msgstr "Hiển thị đường biên bố cục (Layout bounds)"
 
-msgid "Font scale"
-msgstr "Tỉ lệ cỡ chữ"
+#: shell\src\ctl_settings.rs:1122
+msgid "Draw screen safe-area, status bar & center alignment guides"
+msgstr ""
 
+#: shell\src\ctl_settings.rs:1123
+msgid "Window & transition animation scale"
+msgstr "Tỷ lệ hoạt ảnh cửa sổ & chuyển cảnh"
+
+#: shell\src\ctl_settings.rs:1124
 msgid "Smallest width"
 msgstr "Chiều rộng tối thiểu (Smallest width)"
 
+#: shell\src\ctl_settings.rs:1125
 msgid "Simulate color space"
 msgstr "Mô phỏng không gian màu"
 
+#: shell\src\ctl_settings.rs:1126
 msgid "Override force-dark"
 msgstr "Ép buộc chế độ tối (Force Dark)"
 
+#: shell\src\ctl_settings.rs:1126
+msgid "Force dark Material theme across the shell"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1127
 msgid "Monitoring"
 msgstr "Giám sát hiệu năng (Monitoring)"
 
+#: shell\src\ctl_settings.rs:1128
+msgid "Show refresh rate (FPS overlay)"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1128
+msgid "Live Skia/GPU frame rate and frame time readout"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1129
 msgid "Apps & Background Limits"
 msgstr "Ứng dụng & Giới hạn chạy nền"
 
+#: shell\src\ctl_settings.rs:1130
 msgid "Background process limit"
 msgstr "Giới hạn tiến trình chạy nền"
 
-msgid "Turn off Developer options"
-msgstr "Tắt Tùy chọn nhà phát triển"
+#: shell\src\ctl_settings.rs:1131
+msgid "Don't keep background apps in Standby"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1131
+msgid "Close idle background apps 1 minute after screen off"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1132
+msgid "Auto-freeze Android container when idle"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1132
+msgid "Saves RAM & battery when Android apps aren't on screen"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1133
+msgid "Tools & Boot Modes"
+msgstr "Công cụ & Chế độ khởi động"
+
+#: shell\src\ctl_settings.rs:1134
+msgid "Open interactive bash/sh console directly"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1135
+msgid "Hardware & Modem Lab (Gadgets)"
+msgstr "Phòng Lab Phần cứng & Modem (Gadgets)"
+
+#: shell\src\ctl_settings.rs:1135
+msgid "Modem AT console, port scanner, hotspot, USB HID, PC Display"
+msgstr "Lệnh AT modem, quét cổng, phát Wi-Fi, USB HID, Màn hình phụ PC"
+
+#: shell\src\ctl_settings.rs:1136
+msgid "Reboot to Bootloader (lk2nd Fastboot)"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1136
+msgid "Restarts straight into lk2nd fastboot mode"
+msgstr "Vào thẳng chế độ fastboot lk2nd"
+
+#: shell\src\ctl_settings.rs:1137
+msgid "Reboot to Recovery (TWRP)"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1137
+msgid "Restarts straight into recovery mode"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1138
+msgid "Updates & Toggle"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1139
+msgid "Test updates channel"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1139
+msgid "Receive newest builds first"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1151
+msgid "This device"
+msgstr "Thiết bị này"
+
+#: shell\src\ctl_settings.rs:1152 shell\src\ctl_settings.rs:1782
+msgid "Device name"
+msgstr "Tên thiết bị"
+
+#: shell\src\ctl_settings.rs:1153
+msgid "Model"
+msgstr "Kiểu máy"
+
+#: shell\src\ctl_settings.rs:1154
+msgid "Not reported"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1157
+msgid "Screen"
+msgstr "Màn hình"
+
+#: shell\src\ctl_settings.rs:1158
+msgid "Software"
+msgstr "Phần mềm"
+
+#: shell\src\ctl_settings.rs:1159
+msgid "Cheip OS version"
+msgstr "Phiên bản Cheip OS"
+
+#: shell\src\ctl_settings.rs:1161
+msgid "Kernel"
+msgstr "Nhân Linux (Kernel)"
+
+#: shell\src\ctl_settings.rs:1162
+msgid "Build number"
+msgstr "Số bản dựng"
+
+#: shell\src\ctl_settings.rs:1483
+msgid "Start Android (open any Android app) to see and change what this app may use"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1486
+msgid "Reading from Android…"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1499
+msgid "Android did not answer. Open the app once and come back"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1851
+msgid "Wi-Fi did not come back: restart the phone"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:779
+msgid "Screen lock: swipe"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1550
+msgid "Android did not change it"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1566
+msgid "Letters and numbers only"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1795
+msgid "Developer options enabled"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1808
+msgid "Developer options disabled"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1817
+msgid "Capturing bug report to ~/Downloads…"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1825
+msgid "Bug report saved to ~/Downloads (demo)"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1832
+msgid "Rebooting to Fastboot (lk2nd)…"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1837
+msgid "Reboot to Fastboot (demo)"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1841
+msgid "Rebooting to Recovery…"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1846
+msgid "Reboot to Recovery (demo)"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1931
+msgid "Saved Wi-Fi networks and paired devices forgotten"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1945
+msgid "App preferences reset, some apply after a restart"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1959
+msgid "All data erased"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:1150 shell\src\system.rs:1759 shell\src\system.rs:1765
+msgid "About phone"
+msgstr "Giới thiệu thiết bị"
+
+#: shell\src\ctl_settings.rs:1515
+msgid "Cheip phone"
+msgstr ""
+
+#: shell\src\ctl_settings.rs:948
+msgid "Security & privacy"
+msgstr "Bảo mật và quyền riêng tư"
+
+#: shell\src\ctl_share.rs:101
+msgid "This app did not take it. The text is copied: paste it there"
+msgstr ""
+
+#: shell\src\ctl_store.rs:874
+msgid "Downloading…"
+msgstr "Đang tải xuống…"
+
+#: shell\src\ctl_style.rs:112 shell\src\ctl_style.rs:140
+msgid "Home wallpaper updated"
+msgstr ""
+
+#: shell\src\ctl_style.rs:117 shell\src\ctl_style.rs:150
+msgid "Lock screen wallpaper updated"
+msgstr ""
+
+#: shell\src\ctl_style.rs:134 shell\src\ctl_style.rs:144
+msgid "Photo not found, tap Refresh"
+msgstr ""
+
+#: shell\src\ctl_style.rs:155
+msgid "Home wallpaper reset to built-in"
+msgstr ""
+
+#: shell\src\ctl_style.rs:158
+msgid "Lock screen now matches Home wallpaper"
+msgstr ""
+
+#: shell\src\ctl_weather.rs:211
+msgid "No connection to the weather service. Showing the last forecast"
+msgstr ""
+
+#: shell\src\ctl_weather.rs:233
+msgid "Location is turned off for Weather in Settings > Apps"
+msgstr ""
+
+#: shell\src\ctl_weather.rs:410
+msgid "No GPS signal yet. Try outside or near a window, then tap again"
+msgstr ""
+
+#: shell\src\lib.rs:137
+msgid "Sesto Calende"
+msgstr ""
+
+#: shell\src\lib.rs:138
+msgid "Mostly sunny"
+msgstr "Nắng nhẹ"
+
+#: shell\src\system.rs:1422
+msgid "%1 of %2 cores, up to %3"
+msgstr ""
+
+#: shell\src\system.rs:1760
+msgid "restart the phone"
+msgstr ""
+
+#: shell\src\system.rs:1762
+msgid "headphones and a phone number"
+msgstr ""
+
+#: shell\src\system.rs:1763
+msgid "This phone has a 32-bit processor"
+msgstr ""
+

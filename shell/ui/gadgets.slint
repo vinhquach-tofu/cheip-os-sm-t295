@@ -55,8 +55,8 @@ export component GadgetsApp inherits Rectangle {
     property <length> rail-w: root.land ? 84px : 0px;
     property <length> bar-h: root.land ? 0px : 80px;
 
-    // Poll live tablet temp / telemetry / PC stats ONLY while this app is open (throttled 4s for locked 60 FPS)
-    Timer { interval: 4s; running: true; triggered => { GadgetsG.refresh-stats(); } }
+    // Poll live tablet temp / telemetry / PC stats ONLY while this app is open and the screen is on (throttled 4s for locked 60 FPS)
+    Timer { interval: 4s; running: Shell.app-open && !Shell.screen-off; triggered => { GadgetsG.refresh-stats(); } }
     init => { GadgetsG.refresh-stats(); }
 
     StatusBar { y: 0; width: parent.width; }

@@ -321,6 +321,8 @@ export global Shell {
     // StandBy desk clock & digital photo frame mode
     in-out property <bool> standby-active: false;
     in property <bool> standby-has-photo: false;
+    // StandBy Photo Frame selected but ~/Pictures has no usable photo yet
+    in property <bool> standby-photo-empty: false;
     in property <image> standby-photo;
     callback standby-exit();
     callback standby-launch(bool);

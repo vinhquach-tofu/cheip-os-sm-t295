@@ -708,16 +708,6 @@ fn hw() -> Hw {
     *HW.get_or_init(|| Hw { light: sys::has_light_sensor(), accel: sys::has_accelerometer(), gps: sys::has_gps() })
 }
 
-fn night_label(st: &State) -> String {
-    let on = pb(st, "nightlight", false);
-    let sched = opt(st, "nightsched");
-    match (on, sched.as_str()) {
-        (true, _) => "On".into(),
-        (false, "Off") => "Off".into(),
-        (false, s) => format!("Off, on {}", s.to_lowercase()),
-    }
-}
-
 // ---------- Lock screen ----------
 
 pub fn lock_type(st: &State) -> i32 {
@@ -897,11 +887,14 @@ fn build(ui: &AppWindow, st: &State, page: &str) -> (String, Vec<SRow>) {
             sl("sl:brightness", "Brightness", ui.global::<Sys>().get_brightness()),
             sw("x:autobright", "Adaptive brightness", if hw().light { "Follows the light around you" } else { "Bright by day, dim at night" }, pb(st, "autobright", false)),
             if hw().accel || !st.live { sw("x:autorotate", "Auto-rotate screen", crate::system::dev_str("Apps turn with the phone, the home stays upright"), pb(st, "autorotate", false)) } else { off("Auto-rotate screen", "Needs a sensor driver") },
+            sw("p:smart_rotate", "Smart floating rotate button", "Shows a 3s rotate corner button when Auto-rotate is off", pb(st, "smart_rotate", true)),
             sw("p:dt_sleep", "Double-tap to turn off screen", "Tap twice on the status bar, empty home, or lock screen", pb(st, "dt_sleep", true)),
             sw("p:dt_wake", "Double-tap to wake lock screen", "Tap twice on the off screen to wake onto Lock screen", pb(st, "dt_wake", true)),
-            sw("p:smart_aod", "Smart Always-On Display (AOD)", "Dim clock & alerts on tap/lock (15s on battery, stays on while charging)", pb(st, "smart_aod", true)),
-            nav("nav:nightlight", "Night Light", &night_label(st), i.get_nightlight_f()),
-            val("", "System navigation", "3-button or gesture navigation"),
+            sw("p:edge_panel", "Edge Quick Panel", "Subtle side handle for instant app switching & tools", ui.global::<Sys>().get_edge_panel()),
+            sw("p:perf_hud", "Live Performance HUD", "Show floating FPS, CPU temperature, RAM & battery overlay", ui.global::<Sys>().get_perf_hud()),
+            nav("nav:aod", "Always-On Display & StandBy", "Clock styles, accent colors, media controls & pocket mode", i.get_clock_f()),
+            sw("p:nightlight", "Night Light", "Tints the screen amber, easier on the eyes", pb(st, "nightlight", false)),
+            nav("nav:nightlight", "Night Light settings", "Intensity and schedule", i.get_nightlight_f()),
             nav("nav:gestures", "Gestures", "What pressing power twice opens", i.get_gesture_f()),
             {
                 let d = ui.global::<Sys>().get_display_size().clamp(0, 2);
@@ -939,17 +932,6 @@ fn build(ui: &AppWindow, st: &State, page: &str) -> (String, Vec<SRow>) {
                 h("Motion & interaction"),
                 sw("p:noanim", "Remove animations", "Instant 0 ms transitions across the whole system", pb(st, "noanim", false)),
                 sw("p:flat", "Reduce blur & transparency", "Flat solid surfaces for sharper contrast & 60 FPS", ui.global::<Theme>().get_flat()),
-                sw("p:nav_buttons", "3-button navigation", "Keep Back / Home / Recents buttons visible instead of gestures", sysg.get_nav_buttons()),
-                sw("x:autorotate", "Auto-rotate screen", "Follow tablet orientation automatically", sysg.get_auto_rotate()),
-                sw("p:smart_rotate", "Smart rotate button", "Show floating rotate button when turned while locked", sysg.get_smart_rotate()),
-                sw("p:dt_sleep", "Double-tap to turn off screen", "Tap status bar or empty Home twice to sleep", sysg.get_double_tap_sleep()),
-                sw("p:dt_wake", "Double-tap to wake screen", "Tap off screen twice to wake Lock screen", sysg.get_double_tap_wake()),
-                sw("p:pocket_mode", "Smart pocket mode", "Block accidental taps & pause AOD using proximity sensor", sysg.get_pocket_mode()),
-                h("Vibration, audio & shortcuts"),
-                sw("p:touchvib", "Touch & haptic feedback", "Vibrate lightly on navigation and buttons", sysg.get_touch_vib()),
-                sw("p:kbd_vibrate", "Keyboard key vibration", "Haptic tick while typing", sysg.get_kbd_vibrate()),
-                sw("p:vol_skip", "Volume keys skip music tracks", "Long-press Volume Up/Down to skip tracks while screen is off", sysg.get_vol_skip()),
-                sw("p:three_finger_shot", "Three-finger screenshot", "Swipe down with 3 fingers anywhere to capture screen", sysg.get_three_finger_shot()),
                 sw("t:caffeine", "Keep screen awake", "Prevent automatic screen timeout while reading", sysg.get_caffeine()),
             ])
         }
@@ -971,11 +953,32 @@ fn build(ui: &AppWindow, st: &State, page: &str) -> (String, Vec<SRow>) {
             h("Notifications"),
             val("opt:lockscreen", "On the lock screen", &opt(st, "lockscreen")),
         ]),
-        "location" => ("Location".into(), vec![
-            // the same switch as the Location tile in quick settings
-            sw("t:gps", "Use location", if hw().gps { "GPS of the modem" } else { "Works once the modem starts" }, t("gps")),
-            note("Weather finds places by name, without location"),
-        ]),
+        "location" => {
+            let mode = st.store.data.prefs.get("loc_mode").cloned().unwrap_or_else(|| "high".into());
+            let mut v = vec![
+                // the same switch as the Location tile in quick settings
+                sw("t:gps", "Use location", if hw().gps { "GPS of the modem" } else { "Works once the modem starts" }, t("gps")),
+                h("Location mode"),
+                radio("loc:high", "High accuracy (GPS + Wi-Fi)", mode != "device"),
+                radio("loc:device", "Device only (GPS)", mode == "device"),
+                note("Device only skips Wi-Fi lookups: slower indoors, nothing sent to a location service"),
+                h("App location"),
+            ];
+            let apps: Vec<(String, String)> = catalog()
+                .into_iter()
+                .filter(|(id, _, android, _)| !*android && crate::perms::of(id).iter().any(|p| p.0 == "loc"))
+                .map(|(id, name, _, _)| (id, name))
+                .collect();
+            if apps.is_empty() {
+                v.push(note("No app asks for location"));
+            }
+            for (id, name) in &apps {
+                let on = crate::perms::allowed(id, "loc");
+                v.push(sw(&format!("ploc:{id}"), name, if on { "May use your location" } else { "Location is off" }, on));
+            }
+            v.push(note("Location for Android apps is managed inside Android"));
+            ("Location".into(), v)
+        }
         "system" => {
             let sysg = ui.global::<Sys>();
             let (zu, zt, fu, ft) = if st.live { sys::swap_parts() } else { (65, 512, 0, 0) };
@@ -1057,13 +1060,8 @@ fn build(ui: &AppWindow, st: &State, page: &str) -> (String, Vec<SRow>) {
             radio("navbtn:0", "Gesture navigation", !ui.global::<Sys>().get_nav_buttons()),
             h("Quick actions"),
             val("opt:powerapp", "Press power twice", &format!("Opens: {}", opt(st, "powerapp"))),
-            sw("p:dt_sleep", "Double-tap to turn off screen", "Tap twice on the status bar, empty home, or lock screen", pb(st, "dt_sleep", true)),
-            sw("p:dt_wake", "Double-tap to wake lock screen", "Tap twice on the off screen to wake onto Lock screen", pb(st, "dt_wake", true)),
-            sw("p:smart_aod", "Smart Always-On Display (AOD)", "Dim clock & alerts on tap/lock (15s on battery, stays on while charging)", pb(st, "smart_aod", true)),
             sw("p:three_finger_shot", "3-finger swipe screenshot", "Swipe down with 3 fingers anywhere to take a screenshot", pb(st, "three_finger_shot", true)),
             sw("p:vol_skip", "Hold Volume to skip track", "Hold Vol+ / Vol− while screen is off to skip music", pb(st, "vol_skip", true)),
-            sw("p:pocket_mode", "Smart pocket mode", "Block accidental double-tap wake when covered", pb(st, "pocket_mode", true)),
-            sw("p:smart_rotate", "Smart floating rotate button", "Show a 3s corner rotate button when Auto-rotate is off", pb(st, "smart_rotate", true)),
         ]),
         "datetime" => {
             let auto = pb(st, "autotime", true);
@@ -1085,7 +1083,6 @@ fn build(ui: &AppWindow, st: &State, page: &str) -> (String, Vec<SRow>) {
         ]),
         "developer" => {
             let sysg = ui.global::<Sys>();
-            let flat_on = ui.global::<Theme>().get_flat();
             let wifi_ip = crate::ctl_gadgets::local_wifi_ip();
             let sz = ui.window().size();
             let sw_dp = sz.width.min(sz.height);
@@ -1101,32 +1098,24 @@ fn build(ui: &AppWindow, st: &State, page: &str) -> (String, Vec<SRow>) {
                 h("Debugging"),
                 val("", "USB debugging (SSH / NCM)", "ssh cheip@172.16.42.1 (port 22 · pass 147147)"),
                 val("", "Wireless debugging (Wi-Fi SSH)", &if wifi_ip.is_empty() { "Connect to Wi-Fi to see LAN SSH IP".into() } else { format!("ssh cheip@{wifi_ip} (port 22)") }),
-                sw("t:caffeine", "Stay awake", "Screen will never sleep while active/charging", sysg.get_caffeine()),
                 sw("x:remote", "USB repair / root shell access", "Enable USB rescue access on next boot", std::path::Path::new("/var/lib/cheip/remote-on").exists()),
                 h("Networking"),
                 val("opt:dev_usb", "Default USB configuration", &opt(st, "dev_usb")),
-                sw("p:adblock", "Private DNS AdBlocker", "Block ad & tracker domains system-wide via /etc/hosts", sysg.get_adblock_on()),
                 act("act:wifirestart", "Reset Wi-Fi stack (WCNSS)", "Reload Wi-Fi interface & rescan networks cleanly", i.get_wifi_f()),
                 h("Hardware Overclock & GPU Rendering"),
                 val("opt:dev_oc", "CPU / GPU Overclock & Frequency Lock", &opt(st, "dev_oc")),
                 val("opt:dev_gov", "CPU frequency governor", &opt(st, "dev_gov")),
                 val("opt:dev_prof", "Thermal & power profile", &opt(st, "dev_prof")),
                 val("", "Live SoC telemetry", &format!("{} · {}{}", sysg.get_cpu_clock(), sysg.get_gpu_clock(), temp_s)),
-                sw("p:flat", "Disable HW blur / shadows (Adreno boost)", "Avoids multi-pass FBO blurs for locked 60 FPS on Adreno 504", flat_on),
                 nav("nav:display", "Force peak refresh rate (60 Hz) & DPI", "Lock 60 FPS, adjust Display size & Edge Panel", i.get_brightness()),
                 h("Drawing"),
                 sw("p:layout_bounds", "Show layout bounds", "Draw screen safe-area, status bar & center alignment guides", sysg.get_layout_bounds()),
                 val("opt:dev_anim", "Window & transition animation scale", &opt(st, "dev_anim")),
-                sw("p:noanim", "Remove all animations (0x)", "Instant 0 ms transitions & skip GPU capture stalls", pb(st, "noanim", false)),
-                val("opt:font_size", "Font scale", &opt(st, "font_size")),
                 val("", "Smallest width", &format!("{sw_dp} px (adjust in Display size)")),
                 val("opt:dev_color", "Simulate color space", &opt(st, "dev_color")),
                 sw("style:dark", "Override force-dark", "Force dark Material theme across the shell", ui.global::<Theme>().get_dark()),
                 h("Monitoring"),
                 sw("p:fps", "Show refresh rate (FPS overlay)", "Live Skia/GPU frame rate and frame time readout", pb(st, "fps", false)),
-                sw("p:perf_hud", "Live Performance HUD (FPS · °C · RAM)", "Compact floating telemetry pill across all apps", sysg.get_perf_hud()),
-                sw("p:edge_panel", "Edge Quick Panel", "Side shortcut drawer for instant apps & dev tools", sysg.get_edge_panel()),
-                nav("nav:aod", "Always-On Display (AOD Studio)", "Clock styles, accent colors, media controls & StandBy", i.get_clock_f()),
                 h("Apps & Background Limits"),
                 val("opt:dev_bg", "Background process limit", &opt(st, "dev_bg")),
                 sw("p:standby_clean", "Don't keep background apps in Standby", "Close idle background apps 1 minute after screen off", sysg.get_standby_clean()),
@@ -1343,6 +1332,30 @@ fn show(ui: &AppWindow, st: &State) {
     }
 }
 
+/// Clears the transient Settings UI state: open sheets, search, and with
+/// `stack` the page stack too so nothing stale stays behind
+fn wipe(ui: &AppWindow, stack: bool) {
+    let g = ui.global::<Settings>();
+    g.set_choice_open(false);
+    g.set_name_open(false);
+    g.set_lock_setup_open(false);
+    g.set_lock_verify(false);
+    g.set_query("".into());
+    g.set_hits(crate::controller::model(Vec::<SRow>::new()));
+    if stack {
+        STACK.with(|k| k.borrow_mut().clear());
+        ERASE_ARMED.with(|e| e.set(false));
+        g.set_page("".into());
+    }
+}
+
+/// Puts Settings back to closed and clean: called when the app closes or is
+/// reopened so it never lands on a stale page or sheet
+pub fn closed(ui: &AppWindow) {
+    wipe(ui, true);
+    ui.global::<Sys>().set_standby_sheet(false);
+}
+
 /// Redraws the open page from a handler that already holds the state
 pub fn reshow(ui: &AppWindow, st: &State) {
     show(ui, st);
@@ -1358,9 +1371,7 @@ pub fn refresh(ui: &AppWindow) {
 
 /// Apre una pagina dall'esterno (per esempio Info app)
 pub fn push_page(ui: &AppWindow, st: &State, page: &str) {
-    let g = ui.global::<Settings>();
-    g.set_choice_open(false);
-    g.set_name_open(false);
+    wipe(ui, false);
     STACK.with(|s| s.borrow_mut().push(page.to_string()));
     show(ui, st);
 }
@@ -1422,6 +1433,7 @@ fn search(ui: &AppWindow, st: &State, q: &str) -> Vec<SRow> {
 /// callback: invoking open_page there borrowed the state twice and the shell
 /// crashed on opening Settings in 0.4.88). Only for "" and custom pages
 pub fn go(ui: &AppWindow, page: &str) {
+    closed(ui);
     STACK.with(|k| *k.borrow_mut() = if page.is_empty() { vec![] } else { vec![page.to_string()] });
     ui.global::<Settings>().set_page(page.into());
 }
@@ -1665,8 +1677,10 @@ pub fn wire(ui: &AppWindow, st: &Shared) {
         storage_scan(&ui, &s);
     }));
     s.on_open_page(with!(ui, st, |ui, s, page| {
-        STACK.with(|k| *k.borrow_mut() = if page.is_empty() { vec![] } else { vec![page.to_string()] });
-        ERASE_ARMED.with(|e| e.set(false));
+        wipe(&ui, true);
+        if !page.is_empty() {
+            STACK.with(|k| k.borrow_mut().push(page.to_string()));
+        }
         show(&ui, &s);
         if page.as_str() == "display" {
             apply_frame_rate(&ui, &s);
@@ -1711,6 +1725,13 @@ pub fn wire(ui: &AppWindow, st: &Shared) {
         let key = key.to_string();
         if let Some(p) = key.strip_prefix("nav:") {
             push_page(&ui, &s, p);
+        } else if let Some(m) = key.strip_prefix("loc:") {
+            // Settings > Location: high accuracy (GPS + Wi-Fi) or GPS only
+            if m == "high" || m == "device" {
+                s.store.data.prefs.insert("loc_mode".into(), m.to_string());
+                s.store.save();
+                show(&ui, &s);
+            }
         } else if let Some(i) = key.strip_prefix("fps:") {
             // Settings > Display > Frame rate (index into the choices shown)
             if let Some(f) = i.parse::<usize>().ok().and_then(|i| fps_options().get(i).copied()) {
@@ -1933,6 +1954,12 @@ pub fn wire(ui: &AppWindow, st: &Shared) {
     s.on_row_toggled(|key, on| {
         let Some(ui) = crate::controller::ui_handle() else { return };
         let key = key.to_string();
+        if let Some(id) = key.strip_prefix("ploc:") {
+            // Settings > Location: per-app location switch, same as App info
+            crate::perms::set(id, "loc", on);
+            refresh(&ui);
+            return;
+        }
         if let Some(id) = key.strip_prefix("t:") {
             ui.global::<Sys>().invoke_toggle(id.into());
             // When Bluetooth is switched on inside Settings > Connected devices,
@@ -2081,6 +2108,7 @@ pub fn wire(ui: &AppWindow, st: &Shared) {
             ui.global::<Style>().invoke_set_palette(0);
             ui.global::<Style>().invoke_set_scheme(if on { 5 } else { 0 });
         } else if let Some(k) = key.strip_prefix("p:") {
+            let mut aod_off = false;
             if let Some(st) = shared() {
                 let mut s = st.borrow_mut();
                 s.store.data.prefs.insert(k.to_string(), if on { "1" } else { "0" }.into());
@@ -2101,7 +2129,13 @@ pub fn wire(ui: &AppWindow, st: &Shared) {
                 }
                 if k == "smart_aod" {
                     ui.global::<Sys>().set_smart_aod(on);
+                    if !on {
+                        aod_off = true;
+                    }
                     toast(&ui, if on { "Smart AOD ON" } else { "Smart AOD OFF" });
+                }
+                if k == "fps" {
+                    ui.global::<Sys>().set_show_fps(on);
                 }
                 if k == "aod_media" {
                     ui.global::<Sys>().set_aod_media(on);
@@ -2207,6 +2241,9 @@ pub fn wire(ui: &AppWindow, st: &Shared) {
                     drop(s);
                     crate::controller::update_night(&ui);
                 }
+            }
+            if aod_off {
+                crate::controller::smart_aod_off(&ui);
             }
         }
         refresh(&ui);

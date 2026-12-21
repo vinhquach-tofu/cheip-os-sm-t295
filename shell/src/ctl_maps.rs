@@ -46,8 +46,15 @@ fn speak(text: &str) {
 /// Mozilla's location service), good to a few tens of metres in towns.
 /// Indoors and without a SIM this is often the only answer
 fn location() -> Option<(f64, f64)> {
+    if !crate::perms::allowed("maps", "loc") {
+        return None;
+    }
     if let Some(p) = crate::modem::location().filter(|(a, b)| *a != 0.0 || *b != 0.0) {
         return Some(p);
+    }
+    // Device-only location mode (Settings > Location): skip Wi-Fi lookups
+    if crate::controller::loc_device_only() {
+        return None;
     }
     static LAST: std::sync::Mutex<Option<(std::time::Instant, (f64, f64))>> = std::sync::Mutex::new(None);
     if let Some((t, p)) = *LAST.lock().unwrap_or_else(|e| e.into_inner()) {

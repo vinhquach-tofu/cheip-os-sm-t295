@@ -1,5 +1,5 @@
 import { Theme } from "theme.slint";
-import { Clock, Sys, AlarmRow, CityRow, LapRow } from "data.slint";
+import { Clock, Sys, Shell, AlarmRow, CityRow, LapRow } from "data.slint";
 import { Icon, Icons, Shapes, StatusBar, RoundButton, PillButton, Switch, Fab, NavBar, Chip, Field, AppGear } from "components.slint";
 
 // Arco di avanzamento, parte da ore 12 in senso orario. Viewbox 0..100.
@@ -222,7 +222,7 @@ component ClockTab inherits Rectangle {
         property <angle> hrs: mod(Sys.hours.to-float(), 12) * 30deg + Sys.minutes.to-float() * 0.5deg;
         // seconds hand: one step per second (animation-tick redrew the whole screen every frame)
         property <int> sec: 0;
-        Timer { interval: 1s; running: true; triggered => { face.sec = mod(face.sec + 1, 60); } }
+        Timer { interval: 1s; running: Shell.app-open && !Shell.screen-off; triggered => { face.sec = mod(face.sec + 1, 60); } }
         property <angle> secs: face.sec * 6deg;
         property <length> c: root.d / 2;
         // lancette disegnate come linee arrotondate

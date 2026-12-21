@@ -221,6 +221,19 @@ pub fn reapply(ui: &AppWindow) {
     }
 }
 
+/// Location switched off for Weather in Settings > Apps: say so instead of
+/// asking for GPS or starting a fix
+fn loc_denied(ui: &AppWindow) -> bool {
+    if crate::perms::allowed("weather", "loc") {
+        return false;
+    }
+    let w = ui.global::<Weather>();
+    w.set_gps_ask(false);
+    w.set_locating(false);
+    w.set_error(crate::i18n::tr("Location is turned off for Weather in Settings > Apps").into());
+    true
+}
+
 pub fn wire(ui: &AppWindow, _st: &Shared) {
     // the last forecast, at once
     if let Some(Ok(v)) = cache_file().and_then(|f| std::fs::read_to_string(f).ok()).map(|t| serde_json::from_str::<Value>(&t)) {
@@ -286,6 +299,9 @@ pub fn wire(ui: &AppWindow, _st: &Shared) {
     });
     w.on_here(|| {
         let Some(ui) = controller::ui_handle() else { return };
+        if loc_denied(&ui) {
+            return;
+        }
         let gps_on = controller::shared().and_then(|st| st.try_borrow().ok().map(|s| s.toggle_on("gps"))).unwrap_or(false);
         if gps_on {
             locate(&ui);
@@ -296,6 +312,9 @@ pub fn wire(ui: &AppWindow, _st: &Shared) {
     w.on_gps_allow(|| {
         let Some(ui) = controller::ui_handle() else { return };
         ui.global::<Weather>().set_gps_ask(false);
+        if loc_denied(&ui) {
+            return;
+        }
         let gps_on = controller::shared().and_then(|st| st.try_borrow().ok().map(|s| s.toggle_on("gps"))).unwrap_or(false);
         if !gps_on {
             // the same switch as the quick settings tile
@@ -358,6 +377,9 @@ pub fn preview(ui: &AppWindow) {
 /// The phone's own place from the GPS (up to two minutes for a first fix),
 /// then its name from OpenStreetMap; kept as "My location" among the places
 fn locate(ui: &AppWindow) {
+    if loc_denied(ui) {
+        return;
+    }
     let w = ui.global::<Weather>();
     if w.get_locating() {
         return;
