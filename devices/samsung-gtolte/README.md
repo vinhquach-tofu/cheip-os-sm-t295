@@ -30,6 +30,14 @@ The `qcom-smgr-accel` and `qcom-smgr-prox` devices expose buffered IIO channels.
 
 Settings → Device Info reads the active device tree and kernel interfaces. A configured camera is not proof of a working stream. PMI632 `health` describes the battery's operating state, not wear. Compare `charge_full` with `charge_full_design` under `/sys/class/power_supply/pmi632-battery/`; the initial design copy cannot establish wear. This driver does not expose `cycle_count`.
 
+## Camera and recording
+
+The camera uses SoftISP automatic white balance and exposure, with separate profiles for HI846, GC8034 and GC2375H. The old fixed 4500 K matrix was shared across sensors without matching calibration data. The new profiles omit it. The GC8034 profile uses automatic black level pending physical measurements. Full-size still capture is separate from the preview and recording limits.
+
+The SM-T295 outputs 480×360, 640×480 (default) or 800×600 video at up to 15 fps, targeting 0.8, 1.2 or 1.8 Mbps. The sensor may still deliver larger native frames. The DW9714 focus sweep runs during preview; movie capture reuses the last completed focus position.
+
+On the tested `7.2.8-gtolte` build, GStreamer found `qcom-venus-encoder` on `/dev/video7` but buffer allocation failed (`VIDIOC_REQBUFS`, `EINVAL`). OpenH264 passed synthetic tests at all three output sizes. Hardware encoding remains opt-in. Screen recording uses a separate software path, up to 640 pixels on the long edge, at 10 fps for KMS or 8 fps for snapshot fallback. Stop one recording before starting the other. Live colour, autofocus and sustained frame rates still need scene testing.
+
 ## Step-by-Step Installation
 
 > **Warning**: Unlocking the bootloader and flashing `cache` / `userdata` wipes all data. Back up `efs`, `modemst1`, and `modemst2` (IMEI/NV data) before starting.

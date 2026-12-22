@@ -97,8 +97,10 @@ jobs:
           install -m 755 devices/samsung-gtolte/pkg/gtolte-mirror pkgscripts/usr/libexec/cheip/gtolte-mirror
           install -m 644 devices/samsung-gtolte/pkg/Install-Windows-60fps.bat pkgscripts/usr/share/cheip/pc-companion/Install-Windows-60fps.bat
           install -m 755 devices/samsung-gtolte/pkg/Install-Linux-60fps.sh pkgscripts/usr/share/cheip/pc-companion/Install-Linux-60fps.sh
-          install -m 644 devices/samsung-gtolte/pkg/softisp-hi846.yaml pkgscripts/usr/share/libcamera/ipa/softisp/hi846.yaml
-          install -m 644 devices/samsung-gtolte/pkg/softisp-gc2375h.yaml pkgscripts/usr/share/libcamera/ipa/softisp/gc2375h.yaml
+          for sensor in hi846 gc2375h gc8034; do
+            install -Dm644 "devices/samsung-gtolte/pkg/softisp-$sensor.yaml" "pkgscripts/usr/share/cheip/softisp/$sensor.yaml"
+            install -m644 "devices/samsung-gtolte/pkg/softisp-$sensor.yaml" "pkgscripts/usr/share/libcamera/ipa/softisp/$sensor.yaml"
+          done
           install -m 755 system/cheip-shell.initd pkgscripts/etc/init.d/cheip-shell
           tar --owner=0 --group=0 -czf gtolte-system-scripts.tar.gz -C pkgscripts .
           sha256sum gtolte-system-scripts.tar.gz > gtolte-system-scripts.tar.gz.sha256

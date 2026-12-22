@@ -13,6 +13,7 @@ use crate::{AppWindow, Cam, Shell};
 use slint::{ComponentHandle, Image, Rgba8Pixel, SharedPixelBuffer};
 
 /// A photo is being taken: the preview stays off until the frame is in
+static GENERATION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 static CAPTURING: AtomicBool = AtomicBool::new(false);
 /// A frame is on its way to the interface: newer ones wait their turn
 static PENDING: AtomicBool = AtomicBool::new(false);
@@ -28,6 +29,7 @@ struct St {
     /// The rear lens to go back to from the front camera
     rear: usize,
     preview: Option<Preview>,
+    starting: bool,
     /// Screen rotation the preview was started for
     ui_rot: u32,
     retry_at: Option<Instant>,
@@ -45,15 +47,17 @@ fn image(w: u32, h: u32, data: &[u8]) -> Image {
     Image::from_rgba8(SharedPixelBuffer::<Rgba8Pixel>::clone_from_slice(data, w, h))
 }
 
-fn on_frame(w: u32, h: u32, data: Vec<u8>) {
-    if PENDING.swap(true, Ordering::AcqRel) {
+fn on_frame(generation: u64, w: u32, h: u32, data: Vec<u8>) {
+    if generation != GENERATION.load(Ordering::Acquire) || PENDING.swap(true, Ordering::AcqRel) {
         return;
     }
+    let pixels = SharedPixelBuffer::<Rgba8Pixel>::clone_from_slice(&data, w, h);
     let _ = slint::invoke_from_event_loop(move || {
         PENDING.store(false, Ordering::Release);
+        if generation != GENERATION.load(Ordering::Acquire) { return; }
         if let Some(ui) = ui_handle() {
             let c = ui.global::<Cam>();
-            c.set_frame(image(w, h, &data));
+            c.set_frame(Image::from_rgba8(pixels));
             c.set_live(true);
         }
     });
@@ -87,8 +91,14 @@ fn push_labels(ui: &AppWindow, s: &St) {
 }
 
 fn stop_preview(s: &mut St) {
+    GENERATION.fetch_add(1, Ordering::AcqRel);
+    s.starting = false;
     if let Some(p) = s.preview.take() {
-        p.finish();
+        CAPTURING.store(true, Ordering::Release);
+        std::thread::spawn(move || {
+            p.finish();
+            CAPTURING.store(false, Ordering::Release);
+        });
     }
 }
 
@@ -102,112 +112,146 @@ fn stop_all(ui: &AppWindow, s: &mut St) {
     ui.global::<Cam>().set_live(false);
 }
 
-fn start_preview(ui: &AppWindow, s: &mut St) {
+// Start, switch and retry on a worker. CAPTURING stays set until the old
+// source is fully released and the new pipeline is installed or discarded.
+fn launch(ui: &AppWindow, s: &mut St, video: bool) {
     let Some(cam) = s.cams.get(s.idx).cloned() else { return };
-    // Settings > Apps > Camera: the camera itself can be turned off
+    let c = ui.global::<Cam>();
     if !crate::perms::allowed("camera", "cam") {
-        ui.global::<Cam>().set_message(crate::i18n::tr("The camera is turned off for this app in Settings > Apps").into());
+        c.set_message(crate::i18n::tr("The camera is turned off for this app in Settings > Apps").into());
         s.retry_at = Some(Instant::now() + Duration::from_secs(3));
         return;
     }
+    if CAPTURING.swap(true, Ordering::AcqRel) { return; }
+    let generation = GENERATION.fetch_add(1, Ordering::AcqRel) + 1;
+    s.starting = true;
     s.ui_rot = crate::ctl_rotate::current();
     let rot = total_rot(&cam, s.ui_rot);
-    let res = ui.global::<Cam>().get_vid_res();
-    match Preview::start(&cam, rot, cam.front, res, None, on_frame) {
-        Ok(p) => {
-            s.preview = Some(p);
-            s.retry_at = None;
-            let c = ui.global::<Cam>();
-            c.set_message("".into());
-            if c.get_flash() == 2 && !cam.front {
-                camera::set_torch(true);
-            }
-        }
-        Err(e) => {
-            eprintln!("camera: {e}");
-            ui.global::<Cam>().set_message(format!("Camera not ready: {e}").into());
-            s.retry_at = Some(Instant::now() + Duration::from_secs(3));
-        }
-    }
-}
-
-fn start_recording(ui: &AppWindow, s: &mut St) {
-    let Some(cam) = s.cams.get(s.idx).cloned() else { return };
-    stop_preview(s);
-    let path = camera::new_path("Videos", "VID", "mp4");
-    s.ui_rot = crate::ctl_rotate::current();
-    let rot = total_rot(&cam, s.ui_rot);
-    let c = ui.global::<Cam>();
     let res = c.get_vid_res();
     let qual = c.get_vid_qual();
-    let hw_enc = c.get_hw_enc() && HW_ENC_OK.load(Ordering::Relaxed);
-    let audio = c.get_rec_mic() && REC_AUDIO.load(Ordering::Relaxed) && crate::perms::allowed("camera", "mic");
-    let rec = Rec { path: &path, rot, audio, res, qual, hw_enc };
-    match Preview::start(&cam, rot, cam.front, res, Some(rec), on_frame) {
-        Ok(p) => {
-            eprintln!("camera: recording {} (audio {audio}, hw {hw_enc}, res {res}, qual {qual})", path.display());
-            s.preview = Some(p);
-            s.rec_path = Some(path);
-            s.rec_audio = audio;
-            s.rec_hw = hw_enc;
-            c.set_recording(true);
-            c.set_rec_time("0:00".into());
-        }
-        Err(e) => {
-            eprintln!("camera: recording did not start: {e}");
-            let _ = std::fs::remove_file(&path);
-            if hw_enc {
-                HW_ENC_OK.store(false, Ordering::Relaxed);
-                start_recording(ui, s);
-            } else if audio {
-                // most likely the microphone: try again without it
-                REC_AUDIO.store(false, Ordering::Relaxed);
-                start_recording(ui, s);
-            } else {
-                ui.global::<Cam>().set_message(crate::i18n::tr("Video recording is not available").into());
+    let mut hw = video && c.get_hw_enc() && HW_ENC_OK.load(Ordering::Relaxed);
+    let mut audio = video && c.get_rec_mic() && REC_AUDIO.load(Ordering::Relaxed) && crate::perms::allowed("camera", "mic");
+    let old = s.preview.take();
+    let failed_path = s.rec_path.take();
+    c.set_recording(false);
+    c.set_message("".into());
+    std::thread::spawn(move || {
+        drop(old);
+        if let Some(path) = failed_path { let _ = std::fs::remove_file(path); }
+        let path = video.then(|| camera::new_path("Videos", "VID", "mp4"));
+        let result = loop {
+            if GENERATION.load(Ordering::Acquire) != generation {
+                CAPTURING.store(false, Ordering::Release);
+                return;
             }
-        }
-    }
+            let rec = path.as_deref().map(|path| Rec { path, rot, audio, res, qual, hw_enc: hw });
+            match Preview::start(&cam, rot, cam.front, res, rec, move |w,h,data| on_frame(generation,w,h,data)) {
+                Ok(p) => break Ok(p),
+                Err(e) => {
+                    eprintln!("camera: start failed: {e}");
+                    if let Some(path) = &path { let _ = std::fs::remove_file(path); }
+                    if hw { hw = false; HW_ENC_OK.store(false, Ordering::Relaxed); }
+                    else if audio { audio = false; REC_AUDIO.store(false, Ordering::Relaxed); }
+                    else { break Err(e); }
+                }
+            }
+        };
+        let _ = slint::invoke_from_event_loop(move || {
+            let Some(ui) = ui_handle() else { return };
+            let sh = ui.global::<Shell>();
+            let c = ui.global::<Cam>();
+            ST.with(|st| {
+                let mut s = st.borrow_mut();
+                s.starting = false;
+                if GENERATION.load(Ordering::Acquire) != generation || !sh.get_app_open() || sh.get_app_id() != "camera" || sh.get_screen_off() {
+                    std::thread::spawn(move || {
+                        drop(result);
+                        if let Some(path) = path { let _ = std::fs::remove_file(path); }
+                        CAPTURING.store(false, Ordering::Release);
+                    });
+                    return;
+                }
+                match result {
+                    Ok(p) => {
+                        s.preview = Some(p);
+                        s.retry_at = None;
+                        s.rec_path = path;
+                        s.rec_audio = audio;
+                        s.rec_hw = hw;
+                        c.set_recording(video);
+                        if video {
+                            c.set_rec_time("0:00".into());
+                            if c.get_rec_mic() && !audio { crate::controller::toast(&ui, "Recording without audio"); }
+                        }
+                        if c.get_flash() == 2 && !cam.front { camera::set_torch(true); }
+                    }
+                    Err(_) => {
+                        c.set_live(false);
+                        if video { crate::controller::toast(&ui, "Video recording is not available"); }
+                        else {
+                            c.set_message(crate::i18n::tr("Camera not ready").into());
+                            s.retry_at = Some(Instant::now() + Duration::from_secs(3));
+                        }
+                    }
+                }
+                CAPTURING.store(false, Ordering::Release);
+            });
+        });
+    });
+}
+
+pub fn video_busy() -> bool {
+    ST.with(|st| {
+        let s = st.borrow();
+        s.starting || s.preview.as_ref().is_some_and(|p| p.recording)
+    }) || CAPTURING.load(Ordering::Acquire)
 }
 
 fn stop_recording(ui: &AppWindow, s: &mut St) {
     let Some(p) = s.preview.take() else { return };
     let c = ui.global::<Cam>();
     c.set_recording(false);
-    // the last preview frame stands for the video in the thumbnail
-    c.set_last(c.get_frame());
-    c.set_has_last(true);
+    GENERATION.fetch_add(1, Ordering::AcqRel);
+    let thumb = c.get_frame();
+    c.set_live(false);
     let path = s.rec_path.take();
-    // closing the file takes a moment: off the interface thread, and the
-    // preview waits until the camera is free again
     CAPTURING.store(true, Ordering::Release);
     std::thread::spawn(move || {
-        p.finish();
-        if let Some(path) = path {
-            eprintln!("camera: saved {}", path.display());
-        }
+        let saved = p.finish() && path.as_ref().is_some_and(|p| p.metadata().is_ok_and(|m| m.len() > 0));
         CAPTURING.store(false, Ordering::Release);
+        let _ = slint::invoke_from_event_loop(move || {
+            if let Some(ui) = ui_handle() {
+                if saved {
+                    let c = ui.global::<Cam>();
+                    c.set_has_last(true);
+                } else { crate::controller::toast(&ui, "Video could not be finalized"); }
+            }
+        });
     });
+    c.set_last(thumb);
 }
 
 fn take_photo(ui: &AppWindow, s: &mut St) {
     let Some(cam) = s.cams.get(s.idx).cloned() else { return };
     let c = ui.global::<Cam>();
-    if c.get_busy() {
+    if !crate::perms::allowed("camera", "cam") { return; }
+    if c.get_busy() || s.preview.as_ref().is_some_and(|p| p.recording) || CAPTURING.load(Ordering::Acquire) {
         return;
     }
     c.set_busy(true);
     CAPTURING.store(true, Ordering::Release);
-    stop_preview(s);
+    GENERATION.fetch_add(1, Ordering::AcqRel);
+    let old = s.preview.take();
     let rot = total_rot(&cam, crate::ctl_rotate::current());
     let wide = c.get_aspect() == 1;
     let flash = c.get_flash() == 1 && !cam.front;
     let torch = c.get_flash() == 2 && !cam.front;
     std::thread::spawn(move || {
+        drop(old);
         if flash {
             camera::set_torch(true);
         }
-        let got = Still::grab(&cam, 14);
+        let got = Still::grab(&cam, 20);
         if flash {
             camera::set_torch(false);
         }
@@ -233,7 +277,7 @@ fn take_photo(ui: &AppWindow, s: &mut St) {
                     c.set_message(crate::i18n::tr("The photo could not be taken").into());
                 }
             }
-            if torch {
+            if torch && ui.global::<Shell>().get_app_open() && ui.global::<Shell>().get_app_id() == "camera" && !ui.global::<Shell>().get_screen_off() && !c.get_front() && c.get_flash() == 2 {
                 camera::set_torch(true);
             }
         });
@@ -250,7 +294,10 @@ fn pref_i_def(key: &str, def: i32) -> i32 {
 
 /// Restart live preview (called when Camera resolution changes in Camera Settings)
 pub fn restart_preview() {
-    ST.with(|st| stop_preview(&mut st.borrow_mut()));
+    ST.with(|st| {
+        let mut s = st.borrow_mut();
+        if !s.preview.as_ref().is_some_and(|p| p.recording) { stop_preview(&mut s); }
+    });
 }
 
 fn set_pref_i(key: &str, v: i32) {
@@ -280,7 +327,7 @@ fn start_countdown(ui: &AppWindow, secs: i32) {
         let Some(ui) = ui_handle() else { return };
         let c = ui.global::<Cam>();
         let sh = ui.global::<Shell>();
-        if !(sh.get_app_open() && sh.get_app_id() == "camera") {
+        if sh.get_screen_off() || !(sh.get_app_open() && sh.get_app_id() == "camera") {
             stop_countdown(&ui);
             return;
         }
@@ -305,12 +352,17 @@ fn tick() {
     ST.with(|st| {
         let mut s = st.borrow_mut();
         if !want {
-            if s.preview.is_some() || c.get_live() {
+            if c.get_counting() > 0 { stop_countdown(&ui); }
+            if s.starting || s.preview.is_some() || c.get_live() {
                 stop_all(&ui, &mut s);
             }
             if c.get_review() && !sh.get_app_open() {
                 c.set_review(false);
             }
+            return;
+        }
+        if s.preview.is_some() && !crate::perms::allowed("camera", "cam") {
+            stop_all(&ui, &mut s);
             return;
         }
         if c.get_level() {
@@ -332,21 +384,10 @@ fn tick() {
                 if early_hw {
                     // Hardware Venus pipeline rejected caps/buffer: retry smoothly with openh264enc
                     HW_ENC_OK.store(false, Ordering::Relaxed);
-                    let path = s.rec_path.take();
-                    s.preview.take();
-                    if let Some(path) = path {
-                        let _ = std::fs::remove_file(path);
-                    }
-                    start_recording(&ui, &mut s);
+                    launch(&ui, &mut s, true);
                 } else if early_audio {
-                    // the microphone failed: the same video again without sound
                     REC_AUDIO.store(false, Ordering::Relaxed);
-                    let path = s.rec_path.take();
-                    s.preview.take();
-                    if let Some(path) = path {
-                        let _ = std::fs::remove_file(path);
-                    }
-                    start_recording(&ui, &mut s);
+                    launch(&ui, &mut s, true);
                 } else {
                     if recording {
                         stop_recording(&ui, &mut s);
@@ -369,14 +410,14 @@ fn tick() {
         if CAPTURING.load(Ordering::Acquire) || s.retry_at.is_some_and(|t| Instant::now() < t) {
             return;
         }
-        start_preview(&ui, &mut s);
+        launch(&ui, &mut s, false);
     });
 }
 
 fn switch_to(ui: &AppWindow, idx: usize) {
     ST.with(|st| {
         let mut s = st.borrow_mut();
-        if idx == s.idx || idx >= s.cams.len() || s.preview.as_ref().is_some_and(|p| p.recording) {
+        if CAPTURING.load(Ordering::Acquire) || idx == s.idx || idx >= s.cams.len() || s.preview.as_ref().is_some_and(|p| p.recording) {
             return;
         }
         stop_preview(&mut s);
@@ -429,7 +470,11 @@ pub fn wire(ui: &AppWindow, live: bool) {
                 if s.preview.as_ref().is_some_and(|p| p.recording) {
                     stop_recording(&ui, &mut s);
                 } else if !CAPTURING.load(Ordering::Acquire) {
-                    start_recording(&ui, &mut s);
+                    if crate::ctl_rec::busy() {
+                        crate::controller::toast(&ui, "Stop screen recording before recording video");
+                    } else {
+                        launch(&ui, &mut s, true);
+                    }
                 }
             } else {
                 let c = ui.global::<Cam>();
@@ -447,19 +492,20 @@ pub fn wire(ui: &AppWindow, live: bool) {
     c.set_aspect(pref_i("cam_aspect").clamp(0, 1));
     c.set_vid_res(pref_i_def("cam_res", 1).clamp(0, 2));
     c.set_vid_qual(pref_i_def("cam_vqual", 1).clamp(0, 2));
-    c.set_hw_enc(pref_i_def("cam_hwenc", 1) != 0);
+    let limited = crate::update::is_gtolte_device();
+    c.set_compact_video(limited);
+    c.set_hw_enc(pref_i_def("cam_hwenc", if limited { 0 } else { 1 }) != 0);
     c.set_rec_mic(pref_i_def("cam_mic", 1) != 0);
     c.set_grid(pref_i("cam_grid") == 1);
     c.set_level(pref_i("cam_level") == 1);
     c.on_vid_res_next(|| {
         let Some(ui) = ui_handle() else { return };
         let c = ui.global::<Cam>();
+        if video_busy() { return; }
         let next = (c.get_vid_res() + 1) % 3;
         c.set_vid_res(next);
         set_pref_i("cam_res", next);
-        ST.with(|st| stop_preview(&mut st.borrow_mut()));
-        let lbl = match next { 0 => "Video: 480p (Smooth)", 2 => "Video: 960p (Sharp)", _ => "Video: 720p (Balanced)" };
-        crate::controller::toast(&ui, lbl);
+        restart_preview();
     });
     c.on_timer_next(|| {
         let Some(ui) = ui_handle() else { return };
@@ -531,7 +577,7 @@ pub fn wire(ui: &AppWindow, live: bool) {
     c.on_set_mode(|m| {
         let Some(ui) = ui_handle() else { return };
         let c = ui.global::<Cam>();
-        if !c.get_recording() && !c.get_busy() {
+        if !c.get_recording() && !c.get_busy() && !video_busy() && c.get_counting() == 0 {
             c.set_mode(m);
         }
     });

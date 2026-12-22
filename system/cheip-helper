@@ -1851,7 +1851,7 @@ EOF
 		echo "freed=$freed avail=$after temp=$tmax"
 		;;
 	rec)
-		# Lightweight hardware-accelerated screen recorder (Qualcomm Venus /dev/video7 or libx264 fallback)
+		# Screen capture uses the display only. Do not probe camera/codec nodes.
 		PIDF=/run/cheip-rec.pid
 		case "${2:-}" in
 			start)
@@ -1867,15 +1867,13 @@ EOF
 				command -v ffmpeg >/dev/null 2>&1 || { echo "ffmpeg missing" >&2; exit 1; }
 				ODIR=$(dirname "$OUT")
 				mkdir -p "$ODIR"
-				ENC="libx264 -preset ultrafast -threads 2 -crf 26"
-				if grep -qi "venus-encoder" /sys/class/video4linux/video*/name 2>/dev/null && ffmpeg -hide_banner -encoders 2>/dev/null | grep -q h264_v4l2m2m; then
-					ENC="h264_v4l2m2m -b:v 2500k"
-				fi
 				printf '%s\n' "$OUT" > /run/cheip-rec.out
 				DRM_CARD=$(readlink -f /dev/dri/by-path/*display*-card 2>/dev/null | head -n 1 || true)
 				[ -c "$DRM_CARD" ] || DRM_CARD=$(ls /dev/dri/card[0-9]* 2>/dev/null | head -n 1 || echo /dev/dri/card0)
-				# shellcheck disable=SC2086
-				setsid sh -c 'exec ffmpeg -y -loglevel error -device "$2" -f kmsgrab -framerate 24 -i - -vf "hwdownload,format=bgr0,format=nv12" -c:v '"$ENC"' -movflags +faststart "$1"' _ "$OUT" "$DRM_CARD" >/var/log/cheip-rec.log 2>&1 &
+				setsid ffmpeg -nostdin -n -loglevel error -device "$DRM_CARD" -f kmsgrab -framerate 10 -i - \
+					-filter_threads 1 -vf 'hwdownload,format=bgr0,scale=640:640:force_original_aspect_ratio=decrease:force_divisible_by=2:flags=fast_bilinear,format=yuv420p' \
+					-c:v libx264 -preset ultrafast -threads 1 -b:v 900k -maxrate 1200k -bufsize 1800k \
+					"$OUT" </dev/null >/var/log/cheip-rec.log 2>&1 &
 				echo $! > "$PIDF"
 				;;
 			stop)

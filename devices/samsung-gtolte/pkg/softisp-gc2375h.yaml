@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: CC0-1.0
-# Calibrated libcamera SoftISP tuning for Samsung SM-T295 (gtolte) front GC2375H (2MP)
+# GC2375H: retain the existing pedestal; leave colour gains to SoftISP AWB.
 %YAML 1.1
 ---
 version: 1
@@ -7,12 +7,6 @@ algorithms:
   - BlackLevel:
       blackLevel: 4096
   - Awb:
-  - Ccm:
-      ccms:
-        - ct: 4500
-          ccm: [ 1.38, -0.25, -0.13,
-                -0.18,  1.22, -0.14,
-                -0.06, -0.26,  1.34 ]
   - Adjust:
   - Agc:
 ...

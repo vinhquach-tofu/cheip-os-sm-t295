@@ -578,6 +578,7 @@ export global Cam {
     callback aspect-next();
     // Video quality & encoder controls (0=480p Smooth, 1=720p Balanced, 2=960p Sharp)
     in property <int> vid-res: 1;
+    in property <bool> compact-video: false;
     in property <int> vid-qual: 1;
     in property <bool> hw-enc: true;
     in property <bool> rec-mic: true;

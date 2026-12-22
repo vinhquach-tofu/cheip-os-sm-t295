@@ -1159,6 +1159,7 @@ pub fn on_key(k: crate::keys::Key) {
             }
             let g = ui.global::<Shell>();
             if s.screen_off {
+                crate::ctl_rec::stop(&ui);
                 g.set_controls_open(false);
                 g.set_screen(ScreenId::Lock);
             }
@@ -3339,6 +3340,7 @@ fn screen_timeout_tick(ui: &AppWindow) {
     // Caffeine, Screen Recording, StandBy, or Screen Torch keeps screen awake
     if sysg.get_caffeine()
         || sysg.get_recording()
+        || ui.global::<Cam>().get_recording()
         || ui.global::<Shell>().get_standby_active()
         || ui.global::<Shell>().get_screen_torch()
     {

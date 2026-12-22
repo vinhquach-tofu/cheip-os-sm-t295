@@ -52,6 +52,7 @@ fn num(key: &str, def: i32) -> i32 {
 
 /// What each app lets you change
 fn options(ui: &AppWindow, id: &str) -> Vec<OptRow> {
+    use crate::i18n::tr;
     match id {
         "phone" => vec![
             switch("vibrate_ring", "Vibrate when ringing", "Also vibrate for calls", ui.global::<crate::Sys>().get_vibrate_on_ring()),
@@ -87,9 +88,11 @@ fn options(ui: &AppWindow, id: &str) -> Vec<OptRow> {
             action("mail_signout", "Sign out", "Removes the account and its password from this device"),
         ],
         "camera" => vec![
-            choice("cam_res", "Video resolution", "Lower resolution records cooler and smoother", &["480p (Smooth)", "720p (Balanced)", "960p (Sharp)"], num("cam_res", 1)),
-            choice("cam_vqual", "Video bitrate", "Higher bitrate looks sharper but uses more storage", &["Low (1.5 Mbps)", "Medium (3 Mbps)", "High (5 Mbps)"], num("cam_vqual", 1)),
-            switch("cam_hwenc", "Hardware H.264 encoder (Venus)", "Offloads video encoding to Qualcomm Venus DSP (zero CPU lag)", ui.global::<crate::Cam>().get_hw_enc()),
+            choice("cam_res", &tr("Video resolution"), &tr("Lower resolution reduces processor load"),
+                if ui.global::<crate::Cam>().get_compact_video() { &["480 × 360", "640 × 480", "800 × 600"] } else { &["480p", "720p", "960p"] }, num("cam_res", 1).clamp(0, 2)),
+            choice("cam_vqual", &tr("Video bitrate"), &tr("Higher bitrate uses more storage"),
+                if ui.global::<crate::Cam>().get_compact_video() { &["0.8 Mbps", "1.2 Mbps", "1.8 Mbps"] } else { &["1.5 Mbps", "3 Mbps", "5 Mbps"] }, num("cam_vqual", 1).clamp(0, 2)),
+            switch("cam_hwenc", &tr("Try hardware H.264 encoding"), &tr("Falls back to software if the encoder cannot start"), ui.global::<crate::Cam>().get_hw_enc()),
             switch("cam_mic", "Record microphone audio", "Include sound in recorded videos", ui.global::<crate::Cam>().get_rec_mic()),
             switch("cam_level", "Level", "A line over the picture that turns with the phone and lights up when it is straight", ui.global::<crate::Cam>().get_level()),
             switch("cam_grid", "Grid", "Lines at the thirds of the picture", ui.global::<crate::Cam>().get_grid()),

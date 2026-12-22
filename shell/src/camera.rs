@@ -3,7 +3,7 @@
 //! turned on the board), the picture is turned upright here before it goes
 //! to the interface, to the photo or to the video file.
 //!
-//! Preview: 1280x960 frames, turned, to an appsink in RGBA.
+//! Preview: bounded frames, turned, to an appsink in RGBA.
 //! Photo: the preview stops, the camera runs once more at the sensor's full
 //! size for a few frames (the exposure settles), the last one is saved as
 //! JPEG in ~/Pictures.
@@ -296,7 +296,6 @@ mod real {
 
         fn set_focus(&self, pos: i32) -> bool {
             let pos = pos.clamp(0, 1023);
-            LAST_FOCUS.store(pos, Ordering::Relaxed);
             const VIDIOC_S_CTRL: u32 = (3 << 30) | ((std::mem::size_of::<V4l2Control>() as u32) << 16) | (0x56 << 8) | 28;
             let mut ctrl = V4l2Control { id: V4L2_CID_FOCUS_ABSOLUTE, value: pos };
             // SAFETY: matches kernel struct v4l2_control layout for VIDIOC_S_CTRL
@@ -346,9 +345,13 @@ mod real {
 
     impl AfSweep {
         fn new(lens: Arc<LensHandle>) -> Self {
+            let steps = vec![120, 220, 320, 420, 520, 620, 720, 820];
+            // Position once, before the first settling interval. Restarting
+            // this interval whenever idx == 0 prevented the first score.
+            lens.set_focus(steps[0]);
             Self {
                 lens,
-                steps: vec![120, 220, 320, 420, 520, 620, 720, 820],
+                steps,
                 idx: 0,
                 settle: 4,
                 best_pos: 350,
@@ -363,10 +366,6 @@ mod real {
             }
             if self.settle > 0 {
                 self.settle -= 1;
-                if self.settle == 0 && self.idx == 0 && !self.fine {
-                    self.lens.set_focus(self.steps[0]);
-                    self.settle = 2;
-                }
                 return;
             }
             let score = focus_sharpness(w, h, rgba);
@@ -387,11 +386,24 @@ mod real {
                 self.lens.set_focus(self.steps[0]);
                 self.settle = 2;
             } else {
-                self.lens.set_focus(self.best_pos);
-                eprintln!("camera: af locked pos {} (score {:.2})", self.best_pos, self.best_score);
+                // Never reuse a transient scan position for a still or movie.
+                if self.best_score <= 0.0 { self.best_pos = LAST_FOCUS.load(Ordering::Relaxed); }
+                if self.lens.set_focus(self.best_pos) {
+                    LAST_FOCUS.store(self.best_pos, Ordering::Relaxed);
+                    eprintln!("camera: af locked pos {} (score {:.2})", self.best_pos, self.best_score);
+                }
                 self.done = true;
             }
         }
+    }
+
+    #[test]
+    fn autofocus_finishes_both_passes_on_a_flat_scene() {
+        let lens = Arc::new(LensHandle(std::fs::File::open("/dev/null").unwrap()));
+        let mut sweep = AfSweep::new(lens);
+        for _ in 0..45 { sweep.on_frame(24, 24, &[96; 24 * 24 * 4]); }
+        assert!(sweep.fine && sweep.done);
+        assert_eq!(sweep.best_pos, LAST_FOCUS.load(Ordering::Relaxed));
     }
 
     fn make(name: &str) -> Result<gst::Element, String> {
@@ -492,7 +504,26 @@ mod real {
             let pconv = make("videoconvert")?;
             let caps = make("capsfilter")?;
             let eff_res = rec.as_ref().map(|r| r.res).unwrap_or(res);
-            caps.set_property("caps", preview_caps(eff_res));
+            let gto = crate::update::is_gtolte_device();
+            // The SoftISP supplies sensor-native sizes such as 1600x1200.
+            // videoconvert alone cannot resize; cap BEFORE the flip and tee.
+            let input = if gto {
+                let rate = make("videorate")?;
+                rate.set_property("drop-only", true);
+                rate.set_property("max-rate", if rec.is_some() { 15i32 } else { 20i32 });
+                let scale = make("videoscale")?;
+                scale.set_property_from_str("method", "bilinear");
+                let (w,h) = match eff_res { 0 => (480,360), 2 => (800,600), _ => (640,480) };
+                caps.set_property("caps", gst::Caps::builder("video/x-raw").field("format", "RGBA")
+                    .field("width", w).field("height", h).field("pixel-aspect-ratio", gst::Fraction::new(1, 1)).build());
+                pipe.add_many([&src, &rate, &scale]).map_err(|e| e.to_string())?;
+                gst::Element::link_many([&src, &rate, &scale]).map_err(|e| e.to_string())?;
+                scale
+            } else {
+                caps.set_property("caps", preview_caps(eff_res));
+                pipe.add(&src).map_err(|e| e.to_string())?;
+                src
+            };
             let flip = make("videoflip")?;
             flip.set_property_from_str("method", flip_method(rot, mirror));
             let lens = if !cam.front {
@@ -503,7 +534,7 @@ mod real {
             } else {
                 None
             };
-            let af = lens.as_ref().map(|l| Mutex::new(AfSweep::new(Arc::clone(l))));
+            let af = lens.as_ref().filter(|_| rec.is_none()).map(|l| Mutex::new(AfSweep::new(Arc::clone(l))));
             let sink = appsink(move |w, h, data| {
                 if let Some(af) = &af {
                     if let Ok(mut g) = af.try_lock() {
@@ -512,35 +543,41 @@ mod real {
                 }
                 on_frame(w, h, data);
             });
-            pipe.add_many([&src, &pconv, &caps, &flip, sink.upcast_ref()]).map_err(|e| e.to_string())?;
+            pipe.add_many([&pconv, &caps, &flip, sink.upcast_ref()]).map_err(|e| e.to_string())?;
             let recording = rec.is_some();
             if let Some(r) = rec {
                 let tee = make("tee")?;
                 let q1 = make("queue")?;
                 q1.set_property_from_str("leaky", "downstream");
-                q1.set_property("max-size-buffers", 2u32);
+                q1.set_property("max-size-buffers", 1u32);
                 let q2 = make("queue")?;
                 // Bounded leaky encode queue keeps live preview smooth even on CPU spikes
                 q2.set_property_from_str("leaky", "downstream");
-                q2.set_property("max-size-buffers", 4u32);
+                q2.set_property("max-size-buffers", 2u32);
                 q2.set_property("max-size-time", 0u64);
                 q2.set_property("max-size-bytes", 0u32);
                 let conv = make("videoconvert")?;
                 let fmt_caps = make("capsfilter")?;
-                let bitrate: u32 = match r.qual {
-                    0 => 1_500_000,
-                    2 => 5_000_000,
-                    _ => 3_000_000,
-                };
-                // Try Qualcomm Venus hardware H.264 encoder first (0% CPU encoding load!)
+                let tier = r.qual.clamp(0, 2) as usize;
+                let bitrate: u32 = if gto { [800_000, 1_200_000, 1_800_000][tier] }
+                    else { [1_500_000, 3_000_000, 5_000_000][tier] };
+                // Creation alone does not prove the driver can allocate buffers.
                 let hw_try = if r.hw_enc { make("v4l2h264enc").ok() } else { None };
                 let enc = if let Some(hw) = hw_try {
+                    if gto && hw.find_property("extra-controls").is_some() {
+                        hw.set_property("extra-controls", gst::Structure::builder("controls")
+                            .field("video_bitrate", bitrate as i32).field("video_peak_bitrate", 2_000_000i32).build());
+                    }
                     fmt_caps.set_property("caps", gst::Caps::builder("video/x-raw").field("format", "NV12").build());
                     eprintln!("camera: video encoder = v4l2h264enc (hardware Venus, {} kbps)", bitrate / 1000);
                     hw
                 } else {
                     fmt_caps.set_property("caps", gst::Caps::builder("video/x-raw").field("format", "I420").build());
                     let sw = make("openh264enc")?;
+                    if gto {
+                        sw.set_property_from_str("rate-control", "bitrate");
+                        sw.set_property("max-bitrate", (bitrate + 400_000).min(2_000_000));
+                    }
                     sw.set_property("bitrate", bitrate);
                     sw.set_property_from_str("complexity", "low");
                     if sw.find_property("multi-thread").is_some() {
@@ -560,14 +597,14 @@ mod real {
                 if share_flip {
                     // Rear camera: flip ONCE before tee instead of running two CPU videoflips!
                     pipe.add_many([&tee, &q1, &q2, &conv, &fmt_caps, &enc, &parse, &mux, &file]).map_err(|e| e.to_string())?;
-                    gst::Element::link_many([&src, &pconv, &caps, &flip, &tee]).map_err(|e| e.to_string())?;
+                    gst::Element::link_many([&input, &pconv, &caps, &flip, &tee]).map_err(|e| e.to_string())?;
                     gst::Element::link_many([&tee, &q1, sink.upcast_ref()]).map_err(|e| e.to_string())?;
                     gst::Element::link_many([&tee, &q2, &conv, &fmt_caps, &enc, &parse, &mux]).map_err(|e| e.to_string())?;
                 } else {
                     let vflip = make("videoflip")?;
                     vflip.set_property_from_str("method", flip_method(r.rot, false));
                     pipe.add_many([&tee, &q1, &q2, &vflip, &conv, &fmt_caps, &enc, &parse, &mux, &file]).map_err(|e| e.to_string())?;
-                    gst::Element::link_many([&src, &pconv, &caps, &tee]).map_err(|e| e.to_string())?;
+                    gst::Element::link_many([&input, &pconv, &caps, &tee]).map_err(|e| e.to_string())?;
                     gst::Element::link_many([&tee, &q1, &flip, sink.upcast_ref()]).map_err(|e| e.to_string())?;
                     gst::Element::link_many([&tee, &q2, &vflip, &conv, &fmt_caps, &enc, &parse, &mux]).map_err(|e| e.to_string())?;
                 }
@@ -584,9 +621,12 @@ mod real {
                     gst::Element::link_many([&asrc, &aconv, &ares, &acaps, &aq, &aenc, &mux]).map_err(|e| e.to_string())?;
                 }
             } else {
-                gst::Element::link_many([&src, &pconv, &caps, &flip, sink.upcast_ref()]).map_err(|e| e.to_string())?;
+                gst::Element::link_many([&input, &pconv, &caps, &flip, sink.upcast_ref()]).map_err(|e| e.to_string())?;
             }
-            pipe.set_state(gst::State::Playing).map_err(|e| format!("camera did not start: {e}"))?;
+            if let Err(e) = pipe.set_state(gst::State::Playing) {
+                let _ = pipe.set_state(gst::State::Null);
+                return Err(format!("camera did not start: {e}"));
+            }
             Ok(Preview { pipe, _lens: lens, recording, started: Instant::now() })
         }
 
@@ -606,14 +646,10 @@ mod real {
         }
 
         /// End the file cleanly (the muxer writes its index on EOS), then stop
-        pub fn finish(self) {
-            if self.recording {
-                self.pipe.send_event(gst::event::Eos::new());
-                if let Some(bus) = self.pipe.bus() {
-                    let _ = bus.timed_pop_filtered(gst::ClockTime::from_seconds(5), &[gst::MessageType::Eos, gst::MessageType::Error]);
-                }
-            }
-            let _ = self.pipe.set_state(gst::State::Null);
+        pub fn finish(self) -> bool {
+            !self.recording || (self.pipe.send_event(gst::event::Eos::new()) && self.pipe.bus()
+                .and_then(|bus| bus.timed_pop_filtered(gst::ClockTime::from_seconds(5), &[gst::MessageType::Eos, gst::MessageType::Error]))
+                .is_some_and(|msg| matches!(msg.view(), gst::MessageView::Eos(_))))
         }
     }
 

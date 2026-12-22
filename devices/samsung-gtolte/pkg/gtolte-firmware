@@ -185,31 +185,13 @@ if [ ! -f /etc/udev/rules.d/99-gtolte-modem.rules ]; then
 	(sleep 3; mmcli -S >/dev/null 2>&1 || true) </dev/null >/dev/null 2>&1 &
 fi
 
-# Calibrated natural-color SoftISP tuning for hi846 rear & gc2375h front:
-# - Both sensors output a 10-bit black pedestal of 64 (= 4096 in 16-bit).
-# - Balanced natural CCM eliminates both raw gray washout and imx355 green cast
-#   while keeping CPU SoftISP viewfinder smooth (~25-30 fps at 960x720).
+# Both the device package and OTA supply the same versioned profiles.
 if [ -d /usr/share/libcamera/ipa/softisp ]; then
-	for _s in hi846 gc2375h; do
-		cat > "/usr/share/libcamera/ipa/softisp/${_s}.yaml" <<-'EOF'
-		# SPDX-License-Identifier: CC0-1.0
-		%YAML 1.1
-		---
-		version: 1
-		algorithms:
-		  - BlackLevel:
-		      blackLevel: 4096
-		  - Awb:
-		  - Ccm:
-		      ccms:
-		        - ct: 4500
-		          ccm: [ 1.38, -0.25, -0.13,
-		                -0.18,  1.22, -0.14,
-		                -0.06, -0.26,  1.34 ]
-		  - Adjust:
-		  - Agc:
-		...
-		EOF
+	for _s in hi846 gc2375h gc8034; do
+		src=/usr/share/cheip/softisp/$_s.yaml
+		dst=/usr/share/libcamera/ipa/softisp/$_s.yaml
+		[ -r "$src" ] || continue
+		cmp -s "$src" "$dst" || cp "$src" "$dst"
 	done
 fi
 

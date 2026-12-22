@@ -564,7 +564,8 @@ export component CameraApp inherits Rectangle {
     }
     if !Cam.recording && root.video: CamChip {
         x: root.land ? 10px : 10px + (root.f + 1) * root.step; y: root.land ? 32px + (root.f + 1) * root.step : 32px;
-        label: Cam.vid-res == 0 ? "480p" : Cam.vid-res == 2 ? "960p" : "720p";
+        label: Cam.compact-video ? (Cam.vid-res == 0 ? "360p" : Cam.vid-res == 2 ? "600p" : "480p")
+            : (Cam.vid-res == 0 ? "480p" : Cam.vid-res == 2 ? "960p" : "720p");
         lit: true;
         clicked => { Cam.vid-res-next(); }
     }

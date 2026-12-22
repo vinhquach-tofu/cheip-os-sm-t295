@@ -174,7 +174,7 @@ msgstr ""
 msgid " ticked items"
 msgstr ""
 
-#: shell\ui\apps.slint:606
+#: shell\ui\apps.slint:607
 msgid "Starting camera…"
 msgstr ""
 
@@ -314,11 +314,11 @@ msgstr ""
 msgid "Snooze"
 msgstr ""
 
-#: shell\ui\data.slint:996 shell\ui\files.slint:142 shell\ui\main.slint:1422
+#: shell\ui\data.slint:997 shell\ui\files.slint:142 shell\ui\main.slint:1422
 msgid "Files"
 msgstr "Archivos"
 
-#: shell\ui\data.slint:1127 shell\ui\settings.slint:279 shell\ui\webchrome.slint:277
+#: shell\ui\data.slint:1128 shell\ui\settings.slint:279 shell\ui\webchrome.slint:277
 msgid "Settings"
 msgstr "Ajustes"
 
@@ -878,15 +878,15 @@ msgstr ""
 msgid "Performance Profile"
 msgstr ""
 
-#: shell\ui\gadgets.slint:756 shell\src\controller.rs:2367
+#: shell\ui\gadgets.slint:756 shell\src\controller.rs:2368
 msgid "Cool"
 msgstr ""
 
-#: shell\ui\gadgets.slint:756 shell\src\controller.rs:2369 shell\src\controller.rs:362
+#: shell\ui\gadgets.slint:756 shell\src\controller.rs:2370 shell\src\controller.rs:362
 msgid "Balanced"
 msgstr ""
 
-#: shell\ui\gadgets.slint:756 shell\src\controller.rs:2368
+#: shell\ui\gadgets.slint:756 shell\src\controller.rs:2369
 msgid "60 FPS"
 msgstr ""
 
@@ -4214,7 +4214,7 @@ msgstr ""
 msgid "%1 joined Telegram"
 msgstr ""
 
-#: apps\novagram\src\tg.rs:385 shell\src\ctl_appopts.rs:314
+#: apps\novagram\src\tg.rs:385 shell\src\ctl_appopts.rs:317
 msgid "History cleared"
 msgstr ""
 
@@ -4542,7 +4542,7 @@ msgstr ""
 msgid "Hold the microphone to record, let go to send"
 msgstr ""
 
-#: shell\src\controller.rs:2373 shell\src\controller.rs:363
+#: shell\src\controller.rs:2374 shell\src\controller.rs:363
 msgid "Sleep timer"
 msgstr ""
 
@@ -4554,99 +4554,99 @@ msgstr ""
 msgid "Couldn't save the screenshot"
 msgstr ""
 
-#: shell\src\controller.rs:984 shell\src\controller.rs:1137 shell\src\controller.rs:4797
+#: shell\src\controller.rs:984 shell\src\controller.rs:1137 shell\src\controller.rs:4799
 msgid "Touch unlocked"
 msgstr ""
 
-#: shell\src\controller.rs:2109
+#: shell\src\controller.rs:2110
 msgid "Charging: Battery Saver off"
 msgstr ""
 
-#: shell\src\controller.rs:3146
+#: shell\src\controller.rs:3147
 msgid "Apps updated. The screen comes back in a moment"
 msgstr ""
 
-#: shell\src\controller.rs:3304
+#: shell\src\controller.rs:3305
 msgid "The screen comes back in a moment with the new size"
 msgstr ""
 
-#: shell\src\controller.rs:3643
+#: shell\src\controller.rs:3645
 msgid "Add more keyboard languages in Settings → System → Keyboard"
 msgstr ""
 
-#: shell\src\controller.rs:3664
+#: shell\src\controller.rs:3666
 msgid "Keep at least one keyboard language enabled"
 msgstr ""
 
-#: shell\src\controller.rs:3889
+#: shell\src\controller.rs:3891
 msgid "Touch locked · Press Vol+ & Vol− to unlock"
 msgstr ""
 
-#: shell\src\controller.rs:3933
+#: shell\src\controller.rs:3935
 msgid "System ad blocker ON (0 MB RAM)"
 msgstr ""
 
-#: shell\src\controller.rs:4146
+#: shell\src\controller.rs:4148
 msgid "Could not change it"
 msgstr ""
 
-#: shell\src\controller.rs:4154
+#: shell\src\controller.rs:4156
 msgid "Android is not part of this system image"
 msgstr ""
 
-#: shell\src\controller.rs:4159
+#: shell\src\controller.rs:4161
 msgid "Android is busy, wait a moment"
 msgstr ""
 
-#: shell\src\controller.rs:4164
+#: shell\src\controller.rs:4166
 msgid "Downloading Android, about 600 MB. Follow it in the notifications"
 msgstr ""
 
-#: shell\src\controller.rs:4174
+#: shell\src\controller.rs:4176
 msgid "Starting Android"
 msgstr ""
 
-#: shell\src\controller.rs:4464
+#: shell\src\controller.rs:4466
 msgid "Three at most: take one off first"
 msgstr ""
 
-#: shell\src\controller.rs:4516
+#: shell\src\controller.rs:4518
 msgid "Add the app from the Store first"
 msgstr ""
 
-#: shell\src\controller.rs:4823
+#: shell\src\controller.rs:4825
 msgid "Saved to Notes"
 msgstr ""
 
-#: shell\src\controller.rs:4912
+#: shell\src\controller.rs:4914
 msgid "Give the event a title"
 msgstr ""
 
-#: shell\src\controller.rs:4932
+#: shell\src\controller.rs:4934
 msgid "Event deleted"
 msgstr ""
 
-#: shell\src\controller.rs:5668
+#: shell\src\controller.rs:5670
 msgid "Sleep timer off"
 msgstr ""
 
-#: shell\src\controller.rs:5695
+#: shell\src\controller.rs:5697
 msgid "Sleep timer finished"
 msgstr ""
 
-#: shell\src\controller.rs:5706
+#: shell\src\controller.rs:5708
 msgid "Cleaning RAM & cooling down…"
 msgstr ""
 
-#: shell\src\controller.rs:5800
+#: shell\src\controller.rs:5802
 msgid "E-Reader ON · Grayscale + Caffeine + Vol keys scroll"
 msgstr ""
 
-#: shell\src\controller.rs:5812
+#: shell\src\controller.rs:5814
 msgid "E-Reader mode OFF"
 msgstr ""
 
-#: shell\src\controller.rs:5874
+#: shell\src\controller.rs:5876
 msgid "StandBy clock · Add photos to ~/Pictures for Photo Frame"
 msgstr ""
 
@@ -4718,39 +4718,63 @@ msgstr ""
 msgid "Gadgets"
 msgstr ""
 
-#: shell\src\ctl_appopts.rs:113
+#: shell\src\ctl_appopts.rs:91
+msgid "Video resolution"
+msgstr ""
+
+#: shell\src\ctl_appopts.rs:91
+msgid "Lower resolution reduces processor load"
+msgstr ""
+
+#: shell\src\ctl_appopts.rs:93
+msgid "Video bitrate"
+msgstr ""
+
+#: shell\src\ctl_appopts.rs:93
+msgid "Higher bitrate uses more storage"
+msgstr ""
+
+#: shell\src\ctl_appopts.rs:95
+msgid "Try hardware H.264 encoding"
+msgstr ""
+
+#: shell\src\ctl_appopts.rs:95
+msgid "Falls back to software if the encoder cannot start"
+msgstr ""
+
+#: shell\src\ctl_appopts.rs:116
 msgid "of map kept on the phone for when there is no network"
 msgstr ""
 
-#: shell\src\ctl_appopts.rs:194 shell\src\ctl_appopts.rs:205
+#: shell\src\ctl_appopts.rs:197 shell\src\ctl_appopts.rs:208
 msgid "Applied the next time the browser opens"
 msgstr ""
 
-#: shell\src\ctl_appopts.rs:230
+#: shell\src\ctl_appopts.rs:233
 msgid "Applied when the phone starts again"
 msgstr ""
 
-#: shell\src\ctl_appopts.rs:304
+#: shell\src\ctl_appopts.rs:307
 msgid "Saved map deleted"
 msgstr ""
 
-#: shell\src\ctl_appopts.rs:318
+#: shell\src\ctl_appopts.rs:321
 msgid "Best score reset"
 msgstr ""
 
-#: shell\src\ctl_appopts.rs:322
+#: shell\src\ctl_appopts.rs:325
 msgid "Best height reset"
 msgstr ""
 
-#: shell\src\ctl_appopts.rs:326
+#: shell\src\ctl_appopts.rs:329
 msgid "Looking for songs"
 msgstr ""
 
-#: shell\src\ctl_appopts.rs:331
+#: shell\src\ctl_appopts.rs:334
 msgid "Checking for updates"
 msgstr ""
 
-#: shell\src\ctl_appopts.rs:374
+#: shell\src\ctl_appopts.rs:377
 msgid "Updating with Cheip OS"
 msgstr ""
 
@@ -4778,20 +4802,36 @@ msgstr ""
 msgid "Added to bookmarks"
 msgstr ""
 
-#: shell\src\ctl_camera.rs:109
+#: shell\src\ctl_camera.rs:121
 msgid "The camera is turned off for this app in Settings > Apps"
 msgstr ""
 
-#: shell\src\ctl_camera.rs:167
-msgid "Video recording is not available"
+#: shell\src\ctl_camera.rs:192
+msgid "Camera not ready"
 msgstr ""
 
-#: shell\src\ctl_camera.rs:233
+#: shell\src\ctl_camera.rs:277
 msgid "The photo could not be taken"
 msgstr ""
 
-#: shell\src\ctl_camera.rs:355
+#: shell\src\ctl_camera.rs:396
 msgid "Camera stopped"
+msgstr ""
+
+#: shell\src\ctl_camera.rs:184
+msgid "Recording without audio"
+msgstr ""
+
+#: shell\src\ctl_camera.rs:190
+msgid "Video recording is not available"
+msgstr ""
+
+#: shell\src\ctl_camera.rs:227
+msgid "Video could not be finalized"
+msgstr ""
+
+#: shell\src\ctl_camera.rs:474
+msgid "Stop screen recording before recording video"
 msgstr ""
 
 #: shell\src\ctl_code.rs:23
@@ -4918,20 +4958,20 @@ msgstr ""
 msgid "The microphone could not start"
 msgstr ""
 
-#: shell\src\ctl_rec.rs:69
-msgid "Screen recording started"
+#: shell\src\ctl_rec.rs:42
+msgid "Finishing screen recording"
 msgstr ""
 
-#: shell\src\ctl_rec.rs:125
-msgid "Screen recorder unavailable"
+#: shell\src\ctl_rec.rs:45
+msgid "Wait for Camera to finish recording or saving"
 msgstr ""
 
-#: shell\src\ctl_rec.rs:176
-msgid "Install ffmpeg to record screen"
-msgstr ""
-
-#: shell\src\ctl_rec.rs:273
+#: shell\src\ctl_rec.rs:78
 msgid "Recording saved to Movies"
+msgstr ""
+
+#: shell\src\ctl_rec.rs:79
+msgid "Screen recording failed"
 msgstr ""
 
 #: shell\src\ctl_settings.rs:377
