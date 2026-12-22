@@ -18,6 +18,14 @@ Downloads: **[`gtolte-dev` GitHub Release](https://github.com/vinhquach-tofu/che
 - Bluetooth (`BT_BREDR`, `RFCOMM`, `HIDP`), Qualcomm Venus H.264 (`/dev/video7`), `pmi632-charger` 80%/85% charge protection, `qcom-smgr-prox` proximity sensor.
 - USB ConfigFS gadgets: USB NCM SSH (`172.16.42.1`), single-drive MTP File Transfer, USB HID Keyboard/Mouse/Macro Deck (`CONFIG_USB_CONFIGFS_F_HID=y`), USB Wi-Fi Tethering, and `CONFIG_USB_CONFIGFS_F_UVC=m` ready.
 
+## Wake, battery and biometrics
+
+The SM-T295 has no physical fingerprint reader. The SDM429 Samsung board tree used by this port has no fingerprint sensor node. Use PIN or pattern for screen authentication.
+
+The FocalTech touchscreen has no configured wake IRQ in this port. Double-tap works while the display is blank and touch input is still running. After Linux enters s2idle, use the power key. Compare the power-key counters in `/var/log/cheip-sleep.log` before and after a short press; an RTC wake alone should leave the display dark.
+
+Settings → Device Info reads the active device tree and kernel interfaces. A configured camera is not proof of a working stream. PMI632 `health` describes the battery's operating state, not wear. Compare `charge_full` with `charge_full_design` under `/sys/class/power_supply/pmi632-battery/`; the initial design copy cannot establish wear. This driver does not expose `cycle_count`.
+
 ## Step-by-Step Installation
 
 > **Warning**: Unlocking the bootloader and flashing `cache` / `userdata` wipes all data. Back up `efs`, `modemst1`, and `modemst2` (IMEI/NV data) before starting.

@@ -38,6 +38,23 @@ static VOLDOWN_HELD: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32
 /// The power press under way: its id, bit 31 once it is used (long press or
 /// screenshot) so its release is not a short press too
 static POWER_HELD: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+/// When a Power wake was last dispatched from any source (evdev press, orphan
+/// release or /run/cheip-wake-now): the same physical press is seen by both
+/// evdev and cheip-sleep's wake flag, and a duplicate would be read by the
+/// controller as a quick second press (camera shortcut) or toggle the screen
+/// straight back off.
+static LAST_WAKE_POWER_MS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+const WAKE_POWER_DEBOUNCE_MS: u64 = 800;
+
+/// True once per wake press across all wake sources; false for a duplicate
+/// from another source within `WAKE_POWER_DEBOUNCE_MS`.
+fn wake_power_allowed() -> bool {
+    use std::sync::atomic::Ordering::Relaxed;
+    let now = mono_ms();
+    LAST_WAKE_POWER_MS.fetch_update(Relaxed, Relaxed, |last| {
+        (last == 0 || now.saturating_sub(last) >= WAKE_POWER_DEBOUNCE_MS).then_some(now)
+    }).is_ok()
+}
 
 /// Seconds since the epoch of the last touch or key (screen timeout)
 pub static LAST_ACTIVITY: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
@@ -74,15 +91,21 @@ pub fn listen<F: Fn(Key) + Send + Sync + Clone + 'static>(on_key: F) {
             loop {
                 let off = SCREEN_IS_OFF.load(std::sync::atomic::Ordering::SeqCst);
                 if off && flag.exists() {
-                    if !fired {
-                        fired = true;
+                    // Latch first: one flag is one wake attempt, even if the
+                    // debounce below rejects it because evdev already woke us.
+                    let was = fired;
+                    fired = true;
+                    if !was && wake_power_allowed() {
                         touch_activity();
                         on_key(Key::Power);
                     }
                 } else if !flag.exists() {
                     fired = false;
                 }
-                std::thread::sleep(std::time::Duration::from_millis(if off { 120 } else { 800 }));
+                // Poll briskly while the screen is off so a missed evdev
+                // wake is picked up while the Power press is still fresh;
+                // idle slowly while awake.
+                std::thread::sleep(std::time::Duration::from_millis(if off { 60 } else { 500 }));
             }
         });
     }
@@ -107,6 +130,11 @@ pub fn listen<F: Fn(Key) + Send + Sync + Clone + 'static>(on_key: F) {
                     continue;
                 }
                 touch_activity();
+                // Kernel key-repeat of Power is never a user action: pressing
+                // Power longer must not produce a second short/quick press.
+                if ev.code == KEY_POWER && ev.value == 2 {
+                    continue;
+                }
                 if ev.code == KEY_POWER {
                     use std::sync::atomic::Ordering::SeqCst;
                     if ev.value == 1 {
@@ -116,7 +144,9 @@ pub fn listen<F: Fn(Key) + Send + Sync + Clone + 'static>(on_key: F) {
                         // (>600 ms on pm8941_pwrkey) can never misfire PowerLong or drop wake.
                         if SCREEN_IS_OFF.load(SeqCst) {
                             held.store(id | 0x8000_0000, SeqCst);
-                            on_key(Key::Power);
+                            if wake_power_allowed() {
+                                on_key(Key::Power);
+                            }
                             continue;
                         }
                         held.store(id, SeqCst);
@@ -128,8 +158,11 @@ pub fn listen<F: Fn(Key) + Send + Sync + Clone + 'static>(on_key: F) {
                         let on_key = on_key.clone();
                         std::thread::spawn(move || {
                             std::thread::sleep(std::time::Duration::from_millis(600));
-                            // Still the same press and not released: long press
-                            if !SCREEN_IS_OFF.load(SeqCst)
+                            // Still the same press, physically held, and the
+                            // screen is on (not a wake from s2idle whose
+                            // timer was frozen across suspend): long press.
+                            if POWER_DOWN.load(SeqCst)
+                                && !SCREEN_IS_OFF.load(SeqCst)
                                 && held.compare_exchange(id, id | 0x8000_0000, SeqCst, SeqCst).is_ok()
                             {
                                 on_key(Key::PowerLong);
@@ -141,8 +174,10 @@ pub fn listen<F: Fn(Key) + Send + Sync + Clone + 'static>(on_key: F) {
                         if !was_down && SCREEN_IS_OFF.load(SeqCst) {
                             // Orphan release after key-down occurred while kernel was waking from s2idle
                             held.store((v + 1) & 0x7fff_ffff, SeqCst);
-                            on_key(Key::Power);
-                        } else if v & 0x8000_0000 == 0 {
+                            if wake_power_allowed() {
+                                on_key(Key::Power);
+                            }
+                        } else if was_down && v & 0x8000_0000 == 0 {
                             // Released before 600 ms: short press. Bump so the timer sees a new id
                             held.store((v + 1) & 0x7fff_ffff, SeqCst);
                             on_key(Key::Power);

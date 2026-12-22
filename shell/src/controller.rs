@@ -1516,14 +1516,42 @@ static SLOW: std::sync::Mutex<Slow> = std::sync::Mutex::new((None, None));
 static WEATHER_ON: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 static WEATHER_CITY: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
 
+// Wall time includes suspend. Never defer a low-battery warning or a charge gain.
+fn gauge_level(old: i32, raw: i32, elapsed: Option<u64>) -> i32 {
+    match elapsed {
+        Some(dt) if dt < 300 && raw > 20 && raw < old => raw.max(old - (dt / 15) as i32),
+        _ => raw,
+    }
+}
+
+#[test]
+fn gauge_handles_resume_and_low_battery() {
+    assert_eq!(gauge_level(100, 85, Some(1)), 100);
+    assert_eq!(gauge_level(100, 85, Some(15)), 99);
+    assert_eq!(gauge_level(69, 100, Some(1)), 100);
+    assert_eq!(gauge_level(100, 80, Some(3600)), 80);
+    assert_eq!(gauge_level(40, 5, Some(1)), 5);
+    assert_eq!(gauge_level(55, 47, None), 47);
+}
+
 /// Voltage-based level jumps with the load (screen on/off, CPU): average it and
 /// never let it move against the charger state, so lock screen and home agree
 fn smooth_battery(raw: Option<(i32, bool)>) -> Option<(i32, bool)> {
-    // Hardware fuel gauges (e.g. pmi632 qcom_smbx on SM-T295) already integrate
-    // coulomb count and OCV cleanly in the kernel. Do not rate-limit them with
-    // CLOCK_MONOTONIC (which pauses in s2idle and froze charging % at 69% once Full).
     if sys::has_hw_fuel_gauge() {
-        return raw;
+        use std::time::SystemTime;
+        static LAST_HW: std::sync::Mutex<Option<(i32, SystemTime)>> = std::sync::Mutex::new(None);
+        let (pct, ch) = raw?;
+        let now = SystemTime::now();
+        let mut last = LAST_HW.lock().unwrap_or_else(|e| e.into_inner());
+        let shown = match *last {
+            Some((old, t)) => gauge_level(old, pct, now.duration_since(t).ok().map(|d| d.as_secs())),
+            None => pct,
+        };
+        // Keep the time anchor while waiting for a correction, even at 1 Hz.
+        if shown == pct || last.as_ref().is_none_or(|(v, _)| *v != shown) {
+            *last = Some((shown, now));
+        }
+        return Some((shown, ch));
     }
     // Voltage-only fallback (Lumia 735 without BMS driver): average load jumps.
     static LAST: std::sync::Mutex<Option<(f32, web_time::Instant)>> = std::sync::Mutex::new(None);
@@ -2042,20 +2070,22 @@ fn push_power(ui: &AppWindow, hw: &Hw) {
     };
     s.set_bat_time(time.into());
     s.set_bat_current(match p.ma {
+        _ if p.current_now.is_some() => p.current_now_summary(),
         Some(ma) if ma < -5.0 => format!("Charging at {:.0} mA", -ma),
         Some(ma) => format!("Using {:.0} mA", ma.max(0.0)),
         None => String::new(),
     }.into());
-    s.set_bat_health(match p.health {
-        Some(h) => format!("{h}%"),
-        None if p.capacity_mah > 0.0 => format!("Not measured by kernel (design {:.0} mAh)", p.capacity_mah),
-        None => "Not reported by this battery".to_string(),
-    }.into());
-    s.set_bat_cycles(match p.cycles {
-        Some(c) if p.cycles_counted => format!("{c:.1} since Cheip OS was installed"),
-        Some(c) => format!("{c:.0}"),
-        None => String::new(),
-    }.into());
+    s.set_bat_health(p.health_summary().into());
+    s.set_bat_cycles(p.cycles_summary().into());
+    s.set_bat_status(p.status_summary().into());
+    s.set_bat_voltage(p.voltage_now_summary().into());
+    s.set_bat_ocv(p.voltage_ocv_summary().into());
+    s.set_bat_temp(p.temp_summary().into());
+    s.set_bat_charge(p.charge_now_summary().into());
+    s.set_bat_full(p.charge_full_summary().into());
+    s.set_bat_design(p.design_summary().into());
+    s.set_bat_charge_type(p.charge_type_summary().into());
+    s.set_bat_technology(p.technology_summary().into());
     clock_texts(ui, &hw.clocks);
     let saver = s.get_eco_on();
     // the System page shows the clocks live; the Battery page its app list
@@ -3498,9 +3528,16 @@ pub fn wire(ui: &AppWindow, store: Store, now: NaiveDateTime, live: bool) -> Sha
         // as a press and release there, with the strip out of the way
         let w = ui.as_weak();
         ui.global::<Shell>().on_tap_through(move |x, y| {
+            let Some(ui) = w.upgrade() else { return };
+            let sh = ui.global::<Shell>();
+            if sh.get_gbar_pass() { return; }
+            let id = sh.get_app_id();
+            let screen = sh.get_screen();
             let w = w.clone();
-            slint::Timer::single_shot(std::time::Duration::from_millis(0), move || {
+            slint::Timer::single_shot(std::time::Duration::ZERO, move || {
                 let Some(ui) = w.upgrade() else { return };
+                let sh = ui.global::<Shell>();
+                if sh.get_screen_off() || sh.get_touch_locked() || sh.get_rotating() || sh.get_screen() != screen || sh.get_app_id() != id { return; }
                 use slint::platform::{PointerEventButton, WindowEvent};
                 let position = slint::LogicalPosition::new(x, y);
                 ui.global::<Shell>().set_gbar_pass(true);
@@ -4713,6 +4750,10 @@ pub fn wire(ui: &AppWindow, store: Store, now: NaiveDateTime, live: bool) -> Sha
             static DT: std::cell::Cell<DoubleTapState> = const { std::cell::Cell::new(DoubleTapState::new()) };
         }
         let now = crate::keys::mono_ms();
+        if crate::ctl_rotate::recently_rotated(550) || crate::ctl_rotate::in_motion() {
+            DT.with(|c| c.set(DoubleTapState::new()));
+            return;
+        }
         let fired = DT.with(|c| {
             let mut d = c.get();
             let ok = d.tap(now, x, y);
@@ -6004,18 +6045,18 @@ impl DoubleTapState {
     }
 
     fn tap(&mut self, now_ms: u64, x: f32, y: f32) -> bool {
-        if self.last_toggle_ms > 0 && now_ms.saturating_sub(self.last_toggle_ms) < 700 {
+        if self.last_toggle_ms > 0 && now_ms.saturating_sub(self.last_toggle_ms) < 750 {
             return false;
         }
         let gap = now_ms.saturating_sub(self.last_tap_ms);
         let dx = x - self.last_x;
         let dy = y - self.last_y;
-        let near = (dx * dx + dy * dy) <= (60.0 * 60.0);
-        if self.last_tap_ms > 0 && gap < 40 && near {
+        let near = (dx * dx + dy * dy) <= (40.0 * 40.0);
+        if self.last_tap_ms > 0 && gap < 60 && near {
             // Contact bounce of the same tap
             return false;
         }
-        if self.last_tap_ms > 0 && (40..=450).contains(&gap) && near {
+        if self.last_tap_ms > 0 && (60..=390).contains(&gap) && near {
             self.last_tap_ms = 0;
             self.last_toggle_ms = now_ms;
             true

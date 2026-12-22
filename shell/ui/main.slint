@@ -117,6 +117,7 @@ component NavKey inherits Rectangle {
     }
     // the buzz on touch down, before any animation; the action on release
     nta := TouchArea {
+        enabled: !Shell.rotating && !Shell.screen-off && !Shell.touch-locked;
         pointer-event(ev) => { if (ev.kind == PointerEventKind.down) { Shell.haptic(); } }
         clicked => { root.tap(); }
     }
@@ -168,7 +169,7 @@ export component AppWindow inherits Window {
     // the browser's page in full screen (a video): no bars, no status bar
     property <bool> web-full: Shell.app-open && Shell.wl-app && Shell.app-id == "browser" && WebG.full;
     property <length> side-w: root.land && root.height < 600px && Sys.nav-buttons && root.unlocked && !root.kb-open ? 48px : 0px;
-    property <length> nav-h: Sys.nav-buttons && root.side-w == 0px ? 40px : 0px;
+    property <length> nav-h: Sys.nav-buttons && root.side-w == 0px ? 48px : 0px;
     // Space at the bottom taken by the keyboard or the navigation buttons
     property <length> bottom-h: root.kb-open ? root.kb-h : (root.unlocked ? root.nav-h : 0px);
 
@@ -450,7 +451,7 @@ export component AppWindow inherits Window {
                     Shell.bright-pill = false;
                 } else if (Shell.controls-drag > 110px) {
                     Shell.controls-open = true;
-                } else if (ev.kind == PointerEventKind.up
+                } else if (ev.kind == PointerEventKind.up && self.mode == 0
                            && abs(self.mouse-y - self.pressed-y) < 16px
                            && abs(self.mouse-x - self.pressed-x) < 20px) {
                     Shell.screen-tap(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
@@ -548,16 +549,34 @@ export component AppWindow inherits Window {
     }
 
     // Gesture mode: swipe in from the left or right edge = back
-    if root.unlocked && !root.kb-open && !Sys.nav-buttons: TouchArea {
-        x: 0; width: 18px; y: 60px; height: root.height - 120px;
-        pointer-event(ev) => {
-            if (ev.kind == PointerEventKind.up && self.mouse-x - self.pressed-x > 70px) { rotwrap.go-back(); }
+    for side in 2: edgeback := TouchArea {
+        enabled: root.awake && root.unlocked && !root.kb-open && !Sys.nav-buttons && !Shell.gbar-pass && !Shell.touch-locked && !Shell.rotating;
+        x: side == 0 ? 0px : root.width - self.width; width: 28px; y: 60px; height: max(0px, root.height - 120px);
+        property <length> inward: (self.mouse-x - self.pressed-x) * (side == 0 ? 1 : -1);
+        property <length> drift: abs(self.mouse-y - self.pressed-y);
+        property <bool> cancelled;
+        property <length> travel;
+        moved => {
+            if (self.pressed) {
+                self.travel = max(self.travel, abs(self.inward), self.drift);
+                if (self.drift > 16px && self.drift > self.inward) { self.cancelled = true; }
+            }
         }
-    }
-    if root.unlocked && !root.kb-open && !Sys.nav-buttons: TouchArea {
-        x: root.width - 18px; width: 18px; y: 60px; height: root.height - 120px;
+        if edgeback.pressed && !edgeback.cancelled && edgeback.inward > 12px: Rectangle {
+            width: 36px; height: 36px; border-radius: 18px;
+            x: side == 0 ? min(16px, parent.inward / 4) : parent.width - self.width - min(16px, parent.inward / 4);
+            y: parent.mouse-y - 18px;
+            background: Theme.primary-container;
+            Icon { d: Icons.back; tint: Theme.on-primary-container; size: 22px; }
+        }
         pointer-event(ev) => {
-            if (ev.kind == PointerEventKind.up && self.pressed-x - self.mouse-x > 70px) { rotwrap.go-back(); }
+            if (ev.kind == PointerEventKind.down) { self.cancelled = false; self.travel = 0px; }
+            if (ev.kind == PointerEventKind.up && !self.cancelled) {
+                if (self.inward >= 54px && self.inward > self.drift * 1.4) { Shell.haptic(); rotwrap.go-back(); }
+                else if (self.travel < 12px && abs(self.inward) < 12px && self.drift < 12px) {
+                    Shell.tap-through(self.x + self.mouse-x, self.y + self.mouse-y);
+                }
+            }
         }
     }
 
@@ -584,12 +603,15 @@ export component AppWindow inherits Window {
             background: (Shell.app-open || Shell.controls-open) ? Theme.on-surface.with-alpha(0.6) : Style.wp-ink.with-alpha(0.75);
         }
         TouchArea {
-            enabled: !Shell.gbar-pass;
+            enabled: !Shell.gbar-pass && root.awake && !Shell.touch-locked && !Shell.rotating;
             property <length> far: 0px;
             moved => {
+                if (!self.pressed) { return; }
                 let was = parent.d;
                 self.far = max(self.far, max(abs(self.mouse-x - self.pressed-x), abs(self.mouse-y - self.pressed-y)));
-                parent.d = max(0px, self.pressed-y - self.mouse-y);
+                let up = max(0px, self.pressed-y - self.mouse-y);
+                parent.d = up > abs(self.mouse-x - self.pressed-x) * 1.2 ? up : 0px;
+                if (was == 0px && parent.d > 0px && Shell.app-open && !Theme.lite) { Shell.capture-app(); }
                 // a light tick where letting go opens the recent apps
                 if (was <= parent.recents-d && parent.d > parent.recents-d) { Shell.haptic(); }
                 let dt = (animation-tick() - parent.last-t) / 1ms;
@@ -603,23 +625,24 @@ export component AppWindow inherits Window {
                 if (ev.kind == PointerEventKind.down) {
                     self.far = 0px;
                     parent.vy = 0; parent.last-d = 0px; parent.last-t = animation-tick();
-                    if (Shell.app-open) { Shell.capture-app(); }
+                    parent.d = 0px;
                 }
                 if (ev.kind == PointerEventKind.up || ev.kind == PointerEventKind.cancel) {
                     let d = parent.d;
                     // moving back down when let go: the app stays (as on a Pixel);
                     // a quick flick up closes it even from a short swipe
-                    let back = parent.vy < -0.25;
-                    let fling = parent.vy > 0.7 && d > 14px;
-                    if (ev.kind == PointerEventKind.up && self.far < 10px) {
+                    let speed = animation-tick() - parent.last-t > 100ms ? 0 : parent.vy;
+                    let back = speed < -0.25;
+                    let fling = speed > 0.7 && d > 26px;
+                    if (ev.kind == PointerEventKind.up && self.far < 12px && abs(self.mouse-y - self.pressed-y) < 12px && abs(self.mouse-x - self.pressed-x) < 12px) {
                         // a tap, not a swipe: for the button or the app under the strip
                         Shell.tap-through(self.mouse-x, gbar.y + self.mouse-y);
                     } else if (ev.kind == PointerEventKind.cancel || back) {
                         // nothing: the window glides back to full screen
-                    } else if (d > parent.recents-d && parent.vy < 1.2) {
+                    } else if (d > parent.recents-d && speed < 1.2) {
                         Shell.controls-open = false;
                         rotwrap.into-switcher();
-                    } else if (d > (root.width > root.height ? 26px : 40px) || fling) {
+                    } else if (d > 40px || fling) {
                         Shell.controls-open = false;
                         // an app's info page over the home goes too
                         // home: every sheet and popup over the home or an app goes too

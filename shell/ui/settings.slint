@@ -330,6 +330,7 @@ export component SettingsApp inherits Rectangle {
                     MainRow { first: true; icon: Icons.android-f; hue: 1; label: @tr("Android apps"); detail: Sys.android-phase == "download" ? @tr("Downloading") : Sys.android-phase == "setup" ? @tr("Setting up") : Sys.android-phase == "starting" ? @tr("Starting") : Sys.android-running ? @tr("Running") : Sys.android-ready ? @tr("Suspended") : @tr("Not set up"); clicked => { Settings.open-page("android"); } }
                     MainRow { icon: Icons.phone-device; hue: 1; label: @tr("System"); detail: @tr("Languages, time, reset"); clicked => { Settings.open-page("system"); } }
                     MainRow { icon: Icons.update-f; hue: 1; label: @tr("System update"); detail: Sys.update-available ? @tr("Update available: ") + Sys.update-version : @tr("Cheip OS ") + Sys.version; clicked => { Settings.open-page("update"); } }
+                    MainRow { icon: Icons.chip-f; hue: 1; label: @tr("Device Info"); detail: @tr("Hardware and battery details"); clicked => { Settings.open-page("devinfo"); } }
                     MainRow { last: true; icon: Icons.info-f; hue: 1; label: @tr("About ") + Sys.dev; detail: Sys.model; clicked => { Settings.open-page("about"); } }
                 }
                 if Sys.demo && Settings.query == "": Header { text: @tr("   Try it (demo only)"); }
@@ -752,7 +753,7 @@ export component SettingsApp inherits Rectangle {
             Text { x: 26px; y: 92px; width: parent.width - 52px; text: Sys.bat-time; color: Theme.on-surface; font-family: Theme.body; font-size: 17px; font-weight: 500; overflow: elide; }
             Text {
                 x: 26px; y: 118px; width: parent.width - 52px;
-                text: (Sys.charging ? @tr("Charging") : Sys.eco-on ? @tr("Battery Saver on") : @tr("On battery")) + (Sys.bat-current != "" ? "  ·  " + Sys.bat-current : "");
+                text: (Sys.bat-status != "" ? Sys.bat-status : Sys.charging ? @tr("Charging") : Sys.eco-on ? @tr("Battery Saver on") : @tr("On battery")) + (Sys.bat-current != "" ? "  ·  " + Sys.bat-current : "");
                 color: Theme.on-surface-variant; font-family: Theme.body; font-size: 14px; overflow: elide;
             }
             Rectangle {
@@ -860,7 +861,17 @@ export component SettingsApp inherits Rectangle {
             TouchArea { clicked => { Sys.standby-sheet = true; } }
         }
         Header { text: @tr("   Battery health"); }
-        InfoItem { first: true; last: Sys.bat-cycles == ""; label: @tr("Health"); value: Sys.bat-health; }
+        MainRow { first: true; icon: Icons.chip-f; hue: 1; label: @tr("Device Info"); detail: @tr("Hardware and battery details"); clicked => { Settings.row-clicked("nav:devinfo"); } }
+        if Sys.bat-status != "": InfoItem { label: @tr("Status"); value: Sys.bat-status; }
+        if Sys.bat-voltage != "": InfoItem { label: @tr("Voltage"); value: Sys.bat-voltage; }
+        if Sys.bat-ocv != "": InfoItem { label: @tr("Open-circuit voltage"); value: Sys.bat-ocv; }
+        if Sys.bat-temp != "": InfoItem { label: @tr("Battery temperature"); value: Sys.bat-temp; }
+        if Sys.bat-charge != "": InfoItem { label: @tr("Charge level"); value: Sys.bat-charge; }
+        if Sys.bat-full != "": InfoItem { label: @tr("Reported full capacity"); value: Sys.bat-full; }
+        if Sys.bat-design != "": InfoItem { label: @tr("Design capacity"); value: Sys.bat-design; }
+        if Sys.bat-charge-type != "": InfoItem { label: @tr("Charging type"); value: Sys.bat-charge-type; }
+        if Sys.bat-technology != "": InfoItem { label: @tr("Battery technology"); value: Sys.bat-technology; }
+        InfoItem { last: Sys.bat-cycles == ""; label: @tr("Health"); value: Sys.bat-health; }
         if Sys.bat-cycles != "": InfoItem { last: true; label: @tr("Charge cycles"); value: Sys.bat-cycles; }
     }
 

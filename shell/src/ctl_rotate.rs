@@ -84,10 +84,30 @@ fn orientation(x: f32, y: f32, z: f32) -> Option<u32> {
     None
 }
 
-/// The same answer three times in a row counts
+static MOTION: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+pub fn in_motion() -> bool {
+    let t = MOTION.load(Ordering::Relaxed);
+    t != 0 && crate::keys::mono_ms().saturating_sub(t) < 450
+}
+
+// Compare vector change relative to gravity, independent of IIO raw scale.
+fn stable([x,y,z]: [f32;3], [a,b,c]: [f32;3]) -> bool {
+    let norm = x*x + y*y + z*z;
+    norm > 0.0 && (x-a).powi(2) + (y-b).powi(2) + (z-c).powi(2) < norm * 0.12
+}
+
+#[test]
+fn reject_shock_and_direction_reversal() {
+    assert!(stable([0., 100., 0.], [5., 99., 2.]));
+    assert!(!stable([0., 100., 0.], [0., -100., 0.]));
+    assert!(!stable([0., 100., 0.], [0., 220., 0.]));
+}
+
+/// Five consecutive readings agree.
 fn settle(o: Option<u32>, last: &mut Option<u32>, same: &mut u32) {
     if o.is_some() && o == *last {
-        *same += 1;
+        *same = (*same + 1).min(4);
     } else {
         *same = 0;
     }
@@ -111,6 +131,7 @@ fn follow_proxy() {
         std::thread::sleep(std::time::Duration::from_millis(200));
         if !SCREEN_ON.load(Ordering::Relaxed) {
             conn = None;
+            settle(None, &mut last, &mut same);
             continue;
         }
         if conn.is_none() {
@@ -132,6 +153,7 @@ fn follow_proxy() {
             Some(_) => None,
             None => {
                 conn = None;
+                settle(None, &mut last, &mut same);
                 continue;
             }
         };
@@ -178,12 +200,25 @@ fn start_sensor() {
         eprintln!("rotate: accelerometer at {}, mount {:?}", dir.display(), m);
         let (mut last, mut same) = (None, 0);
         let mut logged = 0;
+        let mut previous = None;
         while RUNNING.load(Ordering::SeqCst) {
             std::thread::sleep(std::time::Duration::from_millis(200));
             if !SCREEN_ON.load(Ordering::Relaxed) {
+                previous = None;
+                settle(None, &mut last, &mut same);
                 continue;
             }
-            let (Some(rx), Some(ry), Some(rz)) = (read(&dir, "x"), read(&dir, "y"), read(&dir, "z")) else { continue };
+            let (Some(rx), Some(ry), Some(rz)) = (read(&dir, "x"), read(&dir, "y"), read(&dir, "z")) else {
+                previous = None;
+                settle(None, &mut last, &mut same);
+                continue;
+            };
+            let sample = [rx, ry, rz];
+            if previous.replace(sample).is_some_and(|old| !stable(old, sample)) {
+                MOTION.store(crate::keys::mono_ms(), Ordering::Relaxed);
+                settle(None, &mut last, &mut same);
+                continue;
+            }
             // the chip sits turned on the board: the device tree's mount
             // matrix brings its axes to the phone's
             let x = m[0][0] * rx + m[0][1] * ry + m[0][2] * rz;

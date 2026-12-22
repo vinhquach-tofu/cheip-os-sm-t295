@@ -7,6 +7,7 @@ pub struct ThreeFingerSwipe {
     slots: Vec<(i32, f32, f32, f32, f32)>,
     fired_this_gesture: bool,
     last_fire_ms: u64,
+    started: u64,
 }
 
 impl ThreeFingerSwipe {
@@ -15,6 +16,7 @@ impl ThreeFingerSwipe {
             slots: Vec::new(),
             fired_this_gesture: false,
             last_fire_ms: 0,
+            started: 0,
         }
     }
 
@@ -29,7 +31,9 @@ impl ThreeFingerSwipe {
                     self.slots.push((slot, x, y, x, y));
                 }
                 // Reset baseline once the 3rd finger lands so initial stagger does not skew dy
+                if self.slots.len() > 3 { self.fired_this_gesture = true; }
                 if self.slots.len() == 3 {
+                    self.started = now_ms;
                     for e in &mut self.slots {
                         e.1 = e.3;
                         e.2 = e.4;
@@ -45,15 +49,17 @@ impl ThreeFingerSwipe {
                 if self.fired_this_gesture || self.slots.len() != 3 {
                     return false;
                 }
-                if self.last_fire_ms > 0 && now_ms.saturating_sub(self.last_fire_ms) < 1500 {
+                if !(50..=800).contains(&now_ms.saturating_sub(self.started)) ||
+                    (self.last_fire_ms > 0 && now_ms.saturating_sub(self.last_fire_ms) < 1800) {
                     return false;
                 }
                 let mut sum_dy = 0.0f32;
                 let mut sum_dx = 0.0f32;
                 let mut all_down = true;
-                for &(_, sx, sy, cx, cy) in &self.slots {
+                for (i, &(_, sx, sy, cx, cy)) in self.slots.iter().enumerate() {
+                    if self.slots[..i].iter().any(|e| (e.1 - sx).abs() < 18.0) { return false; }
                     let dy = cy - sy;
-                    if dy < 55.0 {
+                    if dy < 75.0 || (cx - sx).abs() > dy * 0.6 {
                         all_down = false;
                     }
                     sum_dy += dy;
@@ -61,7 +67,7 @@ impl ThreeFingerSwipe {
                 }
                 let avg_dy = sum_dy / 3.0;
                 let avg_dx = (sum_dx / 3.0).abs();
-                if all_down && avg_dy >= 90.0 && avg_dx < avg_dy * 0.75 {
+                if all_down && avg_dy >= 100.0 && avg_dx < avg_dy * 0.6 {
                     self.fired_this_gesture = true;
                     self.last_fire_ms = now_ms;
                     return true;

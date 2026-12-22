@@ -1992,7 +1992,7 @@ fn tap_track(kind: i32, slot: i32, x: f32, y: f32) -> Option<(f32, f32)> {
                     if s == slot {
                         t.set(None);
                         let (dx, dy) = (x - x0, y - y0);
-                        if alive && left == 0 && crate::keys::mono_ms().saturating_sub(t0) < 500 && dx * dx + dy * dy <= 14.0 * 14.0 {
+                        if kind == 2 && alive && left == 0 && crate::keys::mono_ms().saturating_sub(t0) < 350 && dx * dx + dy * dy <= 14.0 * 14.0 {
                             out = Some((x0, y0));
                         }
                     }
@@ -2028,9 +2028,10 @@ fn touch_hook(kind: i32, slot: i32, x: f32, y: f32) {
         && !crate::keys::TOUCH_LOCKED.load(Ordering::Relaxed)
     {
         let fired = THREE_FINGER.with(|t| t.borrow_mut().on_touch(kind, slot, x, y, crate::keys::mono_ms()));
-        if fired {
+        if fired && !crate::ctl_rotate::in_motion() && !crate::ctl_rotate::recently_rotated(550) {
             let _ = slint::invoke_from_event_loop(|| {
                 if let Some(ui) = crate::controller::ui_handle() {
+                    if ui.global::<Shell>().get_screen() == crate::ScreenId::Lock { return; }
                     crate::controller::take_screenshot(&ui);
                 }
             });

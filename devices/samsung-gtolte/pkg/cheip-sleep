@@ -5,7 +5,9 @@
 #   cheip-sleep SECONDS      sleep at most SECONDS (0: no limit), if nothing
 #                            below needs the tablet awake. Run as root.
 #
-# Wakes: power button (pm8953_pon), USB plug/unplug (pmi632), RTC alarm.
+# Wakes: power button (pm8941_pwrkey / pm8953_pon), USB plug/unplug (pmi632),
+# RTC alarm. The touchscreen has no wakeup IRQ on SM-T295, so s2idle cannot be
+# woken by touch: only the physical power/volume keys, charger and RTC alarm.
 # /var/lib/cheip/no-sleep       never sleep
 # /var/lib/cheip/sleep-plugged  sleep even with a cable in (testing)
 LOG=/var/log/cheip-sleep.log
@@ -18,14 +20,56 @@ note() {
 	echo "$(date '+%F %T') $*" >> "$LOG"
 }
 
+# iio-sensor-proxy is SIGSTOPped before s2idle so the accelerometer stops
+# waking the SoC. It must always be resumed, even if suspend fails or this
+# script is interrupted after the stop: a stopped proxy stalls every sensor
+# client and D-Bus call after resume. The EXIT trap covers every exit path.
+resume_sensors() {
+	pkill -CONT -x iio-sensor-proxy 2>/dev/null || true
+}
+trap 'exit 1' INT TERM HUP
+
 no() {
 	echo "$*"
 	[ "$(cat /run/cheip-sleep-why 2>/dev/null)" = "$*" ] || { echo "$*" > /run/cheip-sleep-why; note "awake: $*"; }
 	exit 3
 }
 
+# One line of /proc/interrupts for the power key: the DT names it
+# pm8941_pwrkey under the pm8953_pon parent; some DTS revisions expose only
+# the parent or the resin line. Fall back in that order.
+pwr_irq_line() {
+	awk '
+		BEGIN {
+			pat[1] = "pm8941_pwrkey"
+			pat[2] = "pwrkey"
+			pat[3] = "pm8953_pon"
+			pat[4] = "pm8941-resin"
+		}
+		{
+			for (p = 1; p <= 4; p++) {
+				if (index($0, pat[p]) > 0 && (!best || p < best)) { best = p; line = $0 }
+			}
+		}
+		END { if (best) print line }
+	' /proc/interrupts 2>/dev/null
+}
+
+# Sum only the per-CPU counter columns after the IRQ label, stopping at the
+# first non-numeric field (the hwirq number, trigger type and controller name
+# that follow must never be added to the count). The old range loop summed
+# the hwirq column too, so every wake looked like a power-key wake.
 pwr_irqs() {
-	awk '/pm8941_pwrkey/ { s=0; for(i=2;i<=NF;i++) if($i ~ /^[0-9]+$/) s+=$i; print s; exit }' /proc/interrupts 2>/dev/null || echo 0
+	line=$(pwr_irq_line)
+	[ -n "$line" ] || { echo 0; return; }
+	printf '%s\n' "$line" | awk '{
+		s = 0
+		for (i = 2; i <= NF; i++) {
+			if ($i !~ /^[0-9]+$/) break
+			s += $i
+		}
+		print s
+	}'
 }
 
 force_bl_off() {
@@ -89,6 +133,7 @@ fi
 # Prepare deepest possible s2idle power collapse (stock-Android standby level):
 # ensure Wi-Fi power save is on, pause accelerometer polling, and allow runtime PM on I2C/GPU/SoC buses.
 command -v iw >/dev/null 2>&1 && iw dev wlan0 set power_save on 2>/dev/null || true
+trap resume_sensors EXIT
 pkill -STOP -x iio-sensor-proxy 2>/dev/null || true
 for p in /sys/bus/i2c/devices/*/power/control /sys/devices/platform/soc@0/*gpu*/power/control /sys/devices/platform/soc@0/*video*/power/control /sys/devices/platform/soc@0/*cam*/power/control; do
 	[ -w "$p" ] && echo auto > "$p" 2>/dev/null || true
@@ -96,12 +141,24 @@ done
 
 rm -f /run/cheip-sleep-why /run/cheip-wake-now
 before=$(cat "$RTC/since_epoch" 2>/dev/null || echo 0)
+pwr_line_before=$(pwr_irq_line)
 pwr_before=$(pwr_irqs)
-note "sleeping (at most ${secs} s)"
+note "sleeping (at most ${secs} s), pwrkey irq: ${pwr_line_before:-none}"
 sync
+for f in /sys/class/backlight/*/bl_power; do
+	if [ "$(cat "$f" 2>/dev/null)" = 0 ]; then
+		echo 0 > "$RTC/wakealarm" 2>/dev/null || true
+		no "the screen turned on during sync"
+	fi
+done
 echo freeze > /sys/power/state
 status=$?
+# Resume the sensor proxy immediately: the shell and iio-sensor-proxy clients
+# must not see it stopped after waking.
+resume_sensors
+trap - EXIT
 pwr_after=$(pwr_irqs)
+pwr_line_after=$(pwr_irq_line)
 after=$(cat "$RTC/since_epoch" 2>/dev/null || echo "$before")
 slept=$((after - before))
 echo 0 > "$RTC/wakealarm" 2>/dev/null || true
@@ -109,23 +166,42 @@ echo 0 > "$RTC/wakealarm" 2>/dev/null || true
 # msm DRM panel resume turns backlight bl_power back to 0 even when cheip-shell
 # still has the screen locked/off, causing a blank glowing black screen and
 # blocking subsequent s2idle cycles. Suppress backlight immediately on any
-# non-power-key wakeup (RTC alarm, modem, charger, etc.).
+# non-power-key wakeup (RTC alarm, modem, charger, etc.) and once more after
+# the panel resume finishes. A genuine power-key wake is recognized only by
+# the summed CPU counter on the matched power-key IRQ line changing; hwirq
+# numbers and other IRQs (touch, modem, charger) do not count.
 if [ -e /run/cheip-screen-off ]; then
-	if [ "$pwr_after" = "$pwr_before" ]; then
+	if [ "$status" -ne 0 ]; then
 		force_bl_off
-		(sleep 0.18; [ -e /run/cheip-screen-off ] && force_bl_off) >/dev/null 2>&1 &
-		note "awake after ${slept} s (non-pwrkey wake, backlight suppressed), battery $(cat /sys/class/power_supply/pmi632-battery/capacity 2>/dev/null || echo ?)%"
+		note "suspend failed (status $status), backlight suppressed, pwrkey irq ${pwr_before:-?}->${pwr_after:-?} [${pwr_line_after:-none}]"
+	elif [ -z "$pwr_line_before" ] && [ -z "$pwr_line_after" ]; then
+		# No power-key IRQ line found: treat a wake that happened exactly at
+		# the RTC alarm as a non-key wake and suppress the panel, unless the
+		# user pressed power at the same time (indistinguishable here; keeping
+		# the backlight off is safe because the next press wakes the shell).
+		force_bl_off
+		(sleep 0.35; [ -e /run/cheip-screen-off ] && force_bl_off) >/dev/null 2>&1 &
+		note "awake after ${slept} s (no pwrkey irq line, backlight suppressed), battery $(cat /sys/class/power_supply/pmi632-battery/capacity 2>/dev/null || echo ?)%"
+	elif [ "$pwr_after" = "$pwr_before" ]; then
+		force_bl_off
+		(sleep 0.35; [ -e /run/cheip-screen-off ] && force_bl_off) >/dev/null 2>&1 &
+		note "awake after ${slept} s (non-pwrkey wake, backlight suppressed), pwrkey irq ${pwr_before}->${pwr_after}, battery $(cat /sys/class/power_supply/pmi632-battery/capacity 2>/dev/null || echo ?)%"
 	else
 		# Power button woke the SoC from s2idle: if cheip-shell missed the
 		# wakeup key event while frozen, signal it via /run/cheip-wake-now
 		# so the first Power press always turns the display on reliably.
+		# The shell debounces this against the evdev Power event (~800 ms),
+		# so a press that was delivered normally cannot toggle the screen
+		# twice; the flag is written only while the shell still says off.
 		(
-			sleep 0.30
+			sleep 0.20
 			if [ -e /run/cheip-screen-off ]; then
 				echo 1 > /run/cheip-wake-now
 				chmod 644 /run/cheip-wake-now 2>/dev/null || true
-				sleep 3
-				rm -f /run/cheip-wake-now
+				sleep 2
+				# Clear only the flag this cycle wrote; if the shell already
+				# cleared it, leave it alone.
+				[ "$(cat /run/cheip-wake-now 2>/dev/null)" = 1 ] && rm -f /run/cheip-wake-now
 			fi
 		) >/dev/null 2>&1 &
 		note "awake after ${slept} s (pwrkey wake ${pwr_before}->${pwr_after}), battery $(cat /sys/class/power_supply/pmi632-battery/capacity 2>/dev/null || echo ?)%"

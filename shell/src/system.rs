@@ -367,9 +367,10 @@ pub fn vbat_mv() -> Option<i32> {
 }
 
 
-/// Battery numbers for Settings > Battery. Charge and current come from the
-/// PMIC gauge when it answers; health and cycles from the battery driver when
-/// it has them, otherwise cycles are counted by Cheip OS itself
+/// Battery numbers for Settings > Battery. Charge, current, voltage and
+/// temperature come from the kernel fuel gauge when it answers; health and
+/// cycles from the battery driver when it has them, otherwise cycles are
+/// counted by Cheip OS itself
 #[derive(Clone, Default, Debug)]
 pub struct PowerInfo {
     /// charge left in mAh (gauge), None without a current sensor
@@ -377,10 +378,151 @@ pub struct PowerInfo {
     /// average current in mA over the last minutes, positive = draining
     pub ma: Option<f64>,
     pub capacity_mah: f64,
+    /// true when the battery has a kernel fuel gauge (`capacity` sysfs)
+    pub hw_gauge: bool,
+    /// measured wear against the design capacity, when the learned full
+    /// capacity is real (not the design copy) or the gauge reports cycles
     pub health: Option<i32>,
+    /// kernel health state text (JEITA): Good, Warm, Cool, Cold, Overheat
+    pub health_text: Option<String>,
     pub cycles: Option<f64>,
     /// true: counted by Cheip OS (the battery does not report them)
     pub cycles_counted: bool,
+    /// kernel `status` text: Charging, Discharging, Full, Not charging
+    pub status: Option<String>,
+    /// kernel `charge_type` text: Fast, Standard, Trickle, ...
+    pub charge_type: Option<String>,
+    pub technology: Option<String>,
+    pub present: Option<bool>,
+    /// instantaneous battery current in mA, Cheip sign: negative = charging
+    pub current_now: Option<f64>,
+    /// battery terminal voltage in mV
+    pub voltage_now: Option<i32>,
+    /// open-circuit (rested) voltage in mV when the gauge computes it
+    pub voltage_ocv: Option<i32>,
+    /// battery temperature in tenths of a degree Celsius (285 = 28.5 °C)
+    pub temp: Option<i32>,
+    /// charge now / learned full / design capacity in mAh
+    pub charge_now: Option<f64>,
+    pub charge_full: Option<f64>,
+    pub charge_full_design: Option<f64>,
+    pub cycle_count: Option<i32>,
+    /// seconds the kernel estimates to full / empty, when it reports them
+    pub time_to_full_now: Option<i64>,
+    pub time_to_empty_now: Option<i64>,
+}
+
+impl PowerInfo {
+    pub fn status_summary(&self) -> String {
+        match self.status.as_deref() {
+            Some("Charging") => crate::i18n::tr("Charging"),
+            Some("Discharging") => crate::i18n::tr("Discharging"),
+            Some("Full") => crate::i18n::tr("Full"),
+            Some("Not charging") => crate::i18n::tr("Not charging"),
+            Some(other) if !other.is_empty() => other.to_string(),
+            _ => crate::i18n::tr("Not reported"),
+        }
+    }
+
+    /// Health as Settings shows it: measured wear when the gauge learned a
+    /// full capacity different from the design one, plus the kernel's health
+    /// state (JEITA Good/Warm/Cool/Cold/Overheat). Never invents a percentage
+    /// from a driver that just copies the design capacity.
+    pub fn health_summary(&self) -> String {
+        let state = self.health_text.as_deref();
+        match (self.health, state) {
+            (Some(h), Some(s)) => crate::i18n::tr("%1% of design capacity · %2").replace("%1", &h.to_string()).replace("%2", s),
+            (Some(h), None) => crate::i18n::tr("%1% of design capacity").replace("%1", &h.to_string()),
+            (None, Some(s)) if self.hw_gauge && self.charge_full_design.is_some() => {
+                let design = self.charge_full_design.unwrap_or(self.capacity_mah);
+                crate::i18n::tr("%1 · capacity not learned yet (design %2 mAh)").replace("%1", s).replace("%2", &format!("{design:.0}"))
+            }
+            (None, Some(s)) => crate::i18n::tr("%1 · wear not reported by kernel").replace("%1", s),
+            (None, None) if self.hw_gauge => crate::i18n::tr("Not learned by the fuel gauge yet"),
+            (None, None) if !self.hw_gauge && self.mah.is_some() && self.capacity_mah > 0.0 => crate::i18n::tr("Not measured by kernel (design %1 mAh)").replace("%1", &format!("{:.0}", self.capacity_mah)),
+            (None, None) => crate::i18n::tr("Not reported by this battery"),
+        }
+    }
+
+    pub fn cycles_summary(&self) -> String {
+        if let Some(c) = self.cycle_count {
+            return crate::i18n::tr("%1 charge cycles").replace("%1", &c.to_string());
+        }
+        match self.cycles {
+            Some(c) if self.cycles_counted => crate::i18n::tr("%1 since Cheip OS was installed").replace("%1", &format!("{c:.1}")),
+            Some(c) => format!("{c:.0}"),
+            None => crate::i18n::tr("Not reported by fuel gauge"),
+        }
+    }
+
+    pub fn voltage_now_summary(&self) -> String {
+        match self.voltage_now {
+            Some(v) if v > 0 => format!("{:.3} V", v as f64 / 1000.0),
+            _ => String::new(),
+        }
+    }
+
+    pub fn voltage_ocv_summary(&self) -> String {
+        match self.voltage_ocv {
+            Some(v) if v > 0 => format!("{:.3} V", v as f64 / 1000.0),
+            _ => String::new(),
+        }
+    }
+
+    pub fn current_now_summary(&self) -> String {
+        match self.current_now {
+            Some(ma) if ma < -5.0 => crate::i18n::tr("Charging at %1 mA").replace("%1", &format!("{:.0}", -ma)),
+            Some(ma) if ma > 5.0 => crate::i18n::tr("Using %1 mA").replace("%1", &format!("{ma:.0}")),
+            Some(_) => crate::i18n::tr("No current flowing"),
+            None => String::new(),
+        }
+    }
+
+    pub fn temp_summary(&self) -> String {
+        match self.temp {
+            Some(t) if (-500..1500).contains(&t) => format!("{:.1} °C", t as f64 / 10.0),
+            _ => String::new(),
+        }
+    }
+
+    pub fn charge_now_summary(&self) -> String {
+        match (self.charge_now, self.charge_full.or(self.charge_full_design)) {
+            (Some(n), Some(f)) if f > 0.0 => crate::i18n::tr("%1 of %2 mAh").replace("%1", &format!("{n:.0}")).replace("%2", &format!("{f:.0}")),
+            (Some(n), _) => format!("{n:.0} mAh"),
+            _ => String::new(),
+        }
+    }
+
+    pub fn charge_full_summary(&self) -> String {
+        self.charge_full.map(|v| format!("{v:.0} mAh")).unwrap_or_default()
+    }
+
+    pub fn design_summary(&self) -> String {
+        self.charge_full_design.map(|v| format!("{v:.0} mAh")).unwrap_or_default()
+    }
+
+    pub fn charge_type_summary(&self) -> String {
+        match self.charge_type.as_deref() {
+            Some("Fast") => crate::i18n::tr("Fast charging"),
+            Some("Standard") => crate::i18n::tr("Standard"),
+            Some("Trickle") => crate::i18n::tr("Trickle"),
+            Some("Adaptive") => crate::i18n::tr("Adaptive"),
+            Some(s) => s.to_string(),
+            None => String::new(),
+        }
+    }
+
+    pub fn technology_summary(&self) -> String {
+        match self.technology.as_deref() {
+            Some("Li-ion") => crate::i18n::tr("Lithium-ion"),
+            Some("Li-poly") => crate::i18n::tr("Lithium-polymer"),
+            Some("LiFe") => crate::i18n::tr("Lithium iron phosphate"),
+            Some("NiMH") => crate::i18n::tr("Nickel-metal hydride"),
+            Some("NiCd") => crate::i18n::tr("Nickel-cadmium"),
+            Some(s) => s.to_string(),
+            None => String::new(),
+        }
+    }
 }
 
 static POWER_EMA: std::sync::Mutex<Option<(f64, web_time::Instant, f64)>> = std::sync::Mutex::new(None);
@@ -392,85 +534,714 @@ fn cycles_file() -> Option<PathBuf> {
 
 pub fn power_info() -> PowerInfo {
     let mut info = PowerInfo { capacity_mah: BATTERY_MAH, ..Default::default() };
-    let (mah, raw) = {
-        let g = GAUGE.lock().ok();
-        let g = g.as_ref().and_then(|g| g.as_ref());
-        (g.map(|g| g.mah), g.filter(|g| g.sign != 0.0).map(|g| g.last_ma))
-    };
-    info.mah = mah;
-    if let Some(ma) = raw {
-        let mut e = POWER_EMA.lock().unwrap_or_else(|e| e.into_inner());
-        let now = web_time::Instant::now();
-        let (avg, drained) = match *e {
-            Some((avg, t, drained)) => {
-                let dt = now.duration_since(t).as_secs_f64().min(60.0);
-                // about a 3 minute average: phone calls and app starts do
-                // not make the estimate jump
-                let a = (dt / 180.0).min(1.0);
-                (avg + (ma - avg) * a, drained + ma.max(0.0) * dt / 3600.0)
-            }
-            None => {
-                let d = cycles_file().and_then(|p| fs::read_to_string(p).ok()).and_then(|t| t.trim().parse().ok()).unwrap_or(0.0);
-                (ma, d)
-            }
-        };
-        // the drained total is saved every ~20 mAh
-        if let Some((_, _, old)) = *e {
-            if (drained / 20.0).floor() != (old / 20.0).floor() {
-                if let Some(p) = cycles_file() {
-                    let _ = fs::write(p, format!("{drained:.1}"));
-                }
-            }
-        }
-        *e = Some((avg, now, drained));
-        info.ma = Some(avg);
-        info.cycles = Some(drained / BATTERY_MAH);
-        info.cycles_counted = true;
-    }
+    // Prefer the battery node that actually has a fuel gauge (capacity sysfs).
+    let mut batt_dir: Option<PathBuf> = None;
     for d in class_dirs("power_supply") {
         if read_trim(d.join("type")).as_deref() != Some("Battery") {
             continue;
         }
-        let num = |f: &str| read_trim(d.join(f)).and_then(|v| v.parse::<f64>().ok());
-        let has_cycles = num("cycle_count").is_some_and(|c| c > 0.0);
-        if let (Some(full), Some(design)) = (num("charge_full").or(num("energy_full")), num("charge_full_design").or(num("energy_full_design"))) {
-            if design > 0.0 {
-                // Mainline drivers like qcom pmi632 hardcode charge_full == charge_full_design
-                // with no cycle_count; skip reporting a misleading "100%" when wear is not measured.
-                if (full - design).abs() > 1000.0 || has_cycles {
-                    info.health = Some(((full / design) * 100.0).round().clamp(1.0, 100.0) as i32);
+        let has_cap = read_trim(d.join("capacity")).and_then(|c| c.parse::<i32>().ok()).is_some();
+        if has_cap {
+            info.hw_gauge = true;
+            batt_dir = Some(d);
+            break;
+        }
+        if batt_dir.is_none() {
+            batt_dir = Some(d);
+        }
+    }
+    // Legacy Cheip estimator (Lumia without a BMS driver): integrate current
+    // and count cycles since install. Hardware fuel gauges keep their own SOC.
+    if !info.hw_gauge {
+        let (mah, raw) = {
+            let g = GAUGE.lock().ok();
+            let g = g.as_ref().and_then(|g| g.as_ref());
+            (g.map(|g| g.mah), g.filter(|g| g.sign != 0.0).map(|g| g.last_ma))
+        };
+        info.mah = mah;
+        if let Some(ma) = raw {
+            let mut e = POWER_EMA.lock().unwrap_or_else(|e| e.into_inner());
+            let now = web_time::Instant::now();
+            let (avg, drained) = match *e {
+                Some((avg, t, drained)) => {
+                    let dt = now.duration_since(t).as_secs_f64().min(60.0);
+                    // about a 3 minute average: phone calls and app starts do
+                    // not make the estimate jump
+                    let a = (dt / 180.0).min(1.0);
+                    (avg + (ma - avg) * a, drained + ma.max(0.0) * dt / 3600.0)
+                }
+                None => {
+                    let d = cycles_file().and_then(|p| fs::read_to_string(p).ok()).and_then(|t| t.trim().parse().ok()).unwrap_or(0.0);
+                    (ma, d)
+                }
+            };
+            // the drained total is saved every ~20 mAh
+            if let Some((_, _, old)) = *e {
+                if (drained / 20.0).floor() != (old / 20.0).floor() {
+                    if let Some(p) = cycles_file() {
+                        let _ = fs::write(p, format!("{drained:.1}"));
+                    }
+                }
+            }
+            *e = Some((avg, now, drained));
+            info.ma = Some(avg);
+            info.cycles = Some(drained / BATTERY_MAH);
+            info.cycles_counted = true;
+        }
+    }
+    let Some(d) = batt_dir else { return info };
+    let num = |f: &str| read_trim(d.join(f)).and_then(|v| v.parse::<f64>().ok());
+    let int = |f: &str| read_trim(d.join(f)).and_then(|v| v.parse::<i64>().ok());
+    let text = |f: &str| read_trim(d.join(f)).filter(|s| !s.is_empty());
+    info.status = text("status");
+    info.charge_type = text("charge_type").filter(|s| s.as_str() != "Unknown");
+    info.health_text = text("health").filter(|s| s.as_str() != "Unknown");
+    info.technology = text("technology").filter(|s| s.as_str() != "Unknown");
+    info.present = text("present").map(|s| s == "1");
+
+    // energy_* is in µWh and cannot be displayed as charge.
+    let mah = |v: f64| v / 1000.0;
+    let full = num("charge_full").filter(|v| *v > 0.0).map(mah);
+    let design = num("charge_full_design").filter(|v| *v > 0.0).map(mah);
+    info.charge_full = full;
+    info.charge_full_design = design;
+    info.charge_now = num("charge_now").filter(|v| *v >= 0.0).map(mah);
+    if let Some(f) = full.or(design).filter(|v| *v > 100.0) {
+        info.capacity_mah = f;
+    }
+    // Voltage is in µV (a few drivers give mV already).
+    let mv = |v: f64| if v > 100_000.0 { (v / 1000.0).round() as i32 } else { v.round() as i32 };
+    info.voltage_now = num("voltage_now").map(mv);
+    info.voltage_ocv = num("voltage_ocv").map(mv);
+    info.temp = num("temp").map(|v| v.round() as i32);
+    info.time_to_full_now = int("time_to_full_now").filter(|v| *v > 0);
+    info.time_to_empty_now = int("time_to_empty_now").filter(|v| *v > 0);
+    // Preserve the measured current even during charge inhibition.
+    info.current_now = num("current_now").map(|ua| -ua / 1000.0);
+    if info.mah.is_none() {
+        info.mah = info.charge_now;
+    }
+    if info.ma.is_none() {
+        info.ma = info.current_now;
+    }
+    let hw_cycles = int("cycle_count").filter(|c| (0..=i32::MAX as i64).contains(c));
+    // Wear is only real when the gauge learned a full capacity different from
+    // design (mainline drivers copying design into charge_full report no wear)
+    // A cycle count alone is not a measurement of wear.
+    if let (Some(f), Some(ds)) = (full, design) {
+        if ds > 0.0 && ((f - ds).abs() > 20.0) {
+            info.health = Some(((f / ds) * 100.0).round().clamp(1.0, 100.0) as i32);
+        }
+    }
+    if let Some(c) = hw_cycles {
+        info.cycle_count = Some(c as i32);
+        info.cycles = Some(c as f64);
+        info.cycles_counted = false;
+    }
+    info
+}
+
+// ---------- Device Info (DevCheck-style live hardware report) ----------
+
+/// Everything the Device Info page shows: section title and label/value rows.
+#[derive(Clone, Default, Debug)]
+pub struct DeviceInfo {
+    pub sections: Vec<(String, Vec<(String, String)>)>,
+}
+
+fn arch_name() -> String {
+    if cfg!(target_arch = "aarch64") {
+        "64-bit (aarch64)".to_string()
+    } else if cfg!(target_arch = "arm") {
+        "32-bit (armv7)".to_string()
+    } else {
+        std::env::consts::ARCH.to_string()
+    }
+}
+
+fn dt_root() -> &'static Path {
+    Path::new("/proc/device-tree")
+}
+
+fn dt_list(rel: &str) -> Vec<String> {
+    fs::read(dt_root().join(rel))
+        .map(|b| b.split(|c| *c == 0).map(|s| String::from_utf8_lossy(s).trim().to_string()).filter(|s| !s.is_empty()).collect())
+        .unwrap_or_default()
+}
+
+fn dt_string(rel: &str) -> Option<String> {
+    fs::read(dt_root().join(rel)).ok().and_then(|b| {
+        b.split(|c| *c == 0).map(|s| String::from_utf8_lossy(s).trim().to_string()).find(|s| !s.is_empty())
+    })
+}
+
+fn dt_node_string(node: &Path, prop: &str) -> Option<String> {
+    fs::read(node.join(prop)).ok().and_then(|b| {
+        b.split(|c| *c == 0).map(|s| String::from_utf8_lossy(s).trim().to_string()).find(|s| !s.is_empty())
+    })
+}
+
+fn dt_node_u32(node: &Path, prop: &str) -> Option<u32> {
+    let b = fs::read(node.join(prop)).ok()?;
+    Some(u32::from_be_bytes(b.get(..4)?.try_into().ok()?))
+}
+
+/// Device tree directories whose name starts with `prefix` (bounded walk).
+fn dt_find_dirs(prefix: &str) -> Vec<PathBuf> {
+    fn walk(dir: &Path, prefix: &str, depth: usize, out: &mut Vec<PathBuf>) {
+        if depth == 0 {
+            return;
+        }
+        let Ok(rd) = fs::read_dir(dir) else { return };
+        for e in rd.flatten() {
+            let p = e.path();
+            if !p.is_dir() {
+                continue;
+            }
+            let name = e.file_name().to_string_lossy().to_string();
+            if name.starts_with("__") {
+                continue;
+            }
+            if name.starts_with(prefix) {
+                out.push(p);
+            } else {
+                walk(&p, prefix, depth - 1, out);
+            }
+        }
+    }
+    let mut out = Vec::new();
+    walk(dt_root(), prefix, 8, &mut out);
+    out
+}
+
+/// True when this device has a fingerprint sensor (SM-T295 does not: no DT
+/// node, no fingerprint class/device). Used for an honest Device Info row.
+pub fn has_fingerprint() -> bool {
+    if !dt_find_dirs("fingerprint").is_empty() {
+        return true;
+    }
+    let compat = dt_list("compatible").join(" ").to_lowercase();
+    if compat.contains("fingerprint") || compat.contains(",fpc") {
+        return true;
+    }
+    if Path::new("/sys/class/fingerprint").exists() {
+        return true;
+    }
+    fs::read_dir("/dev")
+        .map(|d| d.flatten().any(|e| e.file_name().to_string_lossy().to_lowercase().contains("fingerprint")))
+        .unwrap_or(false)
+}
+
+fn soc_name(compat: &[String]) -> String {
+    let joined = compat.join(" ").to_lowercase();
+    if joined.contains("sdm429") {
+        crate::i18n::tr("Qualcomm Snapdragon 429 (SDM429)")
+    } else if joined.contains("sdm439") {
+        crate::i18n::tr("Qualcomm Snapdragon 439 (SDM439)")
+    } else if joined.contains("msm8940") {
+        crate::i18n::tr("Qualcomm Snapdragon 435 (MSM8940)")
+    } else if joined.contains("msm8937") {
+        crate::i18n::tr("Qualcomm Snapdragon 430/435 (MSM8937)")
+    } else if joined.contains("msm8953") {
+        crate::i18n::tr("Qualcomm Snapdragon 450/625 (MSM8953)")
+    } else if joined.contains("msm8926") || joined.contains("msm8226") {
+        crate::i18n::tr("Qualcomm Snapdragon 400 (MSM8x26)")
+    } else {
+        compat.iter().find(|c| c.starts_with("qcom,")).cloned().unwrap_or_else(|| crate::i18n::tr("Not reported"))
+    }
+}
+
+fn gpu_name(compat: &[String]) -> String {
+    let joined = compat.join(" ").to_lowercase();
+    if joined.contains("sdm429") {
+        crate::i18n::tr("Qualcomm Adreno 504")
+    } else if joined.contains("msm8937") || joined.contains("msm8940") {
+        crate::i18n::tr("Qualcomm Adreno 505")
+    } else if joined.contains("msm8953") {
+        crate::i18n::tr("Qualcomm Adreno 506")
+    } else if joined.contains("msm8926") || joined.contains("msm8226") {
+        crate::i18n::tr("Qualcomm Adreno 305")
+    } else if let Some(d) = gpu_dir().and_then(|d| read_trim(d.join("name"))) {
+        d
+    } else {
+        crate::i18n::tr("Not reported")
+    }
+}
+
+fn cpu_name(cores: usize) -> String {
+    let info = fs::read_to_string("/proc/cpuinfo").unwrap_or_default();
+    let (mut impl_id, mut part) = (None, None);
+    for line in info.lines() {
+        let Some((k, v)) = line.split_once(':') else { continue };
+        let k = k.trim();
+        let v = v.trim().strip_prefix("0x").unwrap_or(v.trim());
+        let n = u32::from_str_radix(v, 16).ok();
+        if k == "CPU implementer" && impl_id.is_none() {
+            impl_id = n;
+        }
+        if k == "CPU part" && part.is_none() {
+            part = n;
+        }
+    }
+    let core = match (impl_id, part) {
+        (Some(0x41), Some(0xd03)) => Some("ARM Cortex-A53"),
+        (Some(0x41), Some(0xd05)) => Some("ARM Cortex-A55"),
+        (Some(0x41), Some(0xd07)) => Some("ARM Cortex-A57"),
+        (Some(0x41), Some(0xd08)) => Some("ARM Cortex-A72"),
+        (Some(0x41), Some(0xd09)) => Some("ARM Cortex-A73"),
+        (Some(0x51), Some(0x800)) | (Some(0x51), Some(0x801)) => Some("Qualcomm Kryo"),
+        _ => None,
+    };
+    match core {
+        Some(c) if cores > 0 => format!("{cores} × {c}"),
+        Some(c) => c.to_string(),
+        None if cores > 0 => {
+            let hw = info.lines().find_map(|l| l.split_once(':').filter(|(k, _)| k.trim() == "Hardware").map(|(_, v)| v.trim().to_string())).filter(|s| !s.is_empty());
+            match hw {
+                Some(h) => format!("{cores} × {h}"),
+                None => crate::i18n::tr("%1 cores").replace("%1", &cores.to_string()),
+            }
+        }
+        None => crate::i18n::tr("Not reported"),
+    }
+}
+
+fn panel_model() -> Option<String> {
+    for n in dt_find_dirs("panel") {
+        if let Some(c) = dt_node_string(&n, "compatible") {
+            let l = c.to_lowercase();
+            let name = if l.contains("ili9881") {
+                "ILI9881C"
+            } else if l.contains("jd9367") {
+                "JD9367"
+            } else {
+                ""
+            };
+            return Some(if name.is_empty() { c } else { format!("{name} ({c})") });
+        }
+    }
+    None
+}
+
+fn touchscreen_model() -> Option<String> {
+    for n in dt_find_dirs("touchscreen") {
+        let Some(c) = dt_node_string(&n, "compatible") else { continue };
+        let model = c.rsplit(',').next().unwrap_or(&c).to_uppercase();
+        let l = c.to_lowercase();
+        if l.starts_with("focaltech") {
+            return Some(format!("FocalTech {model}"));
+        }
+        if l.starts_with("goodix") {
+            return Some(format!("Goodix {model}"));
+        }
+        return Some(c);
+    }
+    None
+}
+
+fn display_resolution() -> Option<String> {
+    if let Ok(rd) = fs::read_dir("/sys/class/drm") {
+        let mut cards: Vec<PathBuf> = rd
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| {
+                let n = p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+                n.starts_with("card") && n.contains('-')
+            })
+            .collect();
+        cards.sort();
+        for p in cards {
+            let modes = fs::read_to_string(p.join("modes")).unwrap_or_default();
+            if let Some(m) = modes.lines().map(|l| l.trim()).find(|l| !l.is_empty()) {
+                let dim = m.split_whitespace().next().unwrap_or(m);
+                if let Some((w, h)) = dim.split_once('x').or_else(|| dim.split_once('X')) {
+                    if !w.is_empty() && !h.is_empty() && w.chars().all(|c| c.is_ascii_digit()) && h.chars().all(|c| c.is_ascii_digit()) {
+                        return Some(format!("{w} × {h}"));
+                    }
                 }
             }
         }
-        // Populate real fuel-gauge mAh and current on devices with kernel battery drivers (e.g. pmi632)
-        if let Some(full_uah) = num("charge_full").or_else(|| num("charge_full_design")).filter(|v| *v > 100_000.0) {
-            info.capacity_mah = full_uah / 1000.0;
-        }
-        if info.mah.is_none() {
-            if let Some(now_uah) = num("charge_now").filter(|v| *v >= 0.0) {
-                info.mah = Some(now_uah / 1000.0);
+    }
+    if let Ok(v) = fs::read_to_string("/sys/class/graphics/fb0/virtual_size") {
+        if let Some((w, h)) = v.trim().split_once(',') {
+            if !w.is_empty() && !h.is_empty() && w.chars().all(|c| c.is_ascii_digit()) && h.chars().all(|c| c.is_ascii_digit()) {
+                return Some(format!("{w} × {h}"));
             }
-        }
-        if info.ma.is_none() {
-            if let Some(ua) = num("current_now") {
-                let st = read_trim(d.join("status"));
-                let mag = (ua / 1000.0).abs();
-                // Convention: negative = charging, positive = draining
-                let signed = match st.as_deref() {
-                    Some("Charging") => -mag,
-                    Some("Discharging") => mag,
-                    Some("Full") => 0.0,
-                    _ => -ua / 1000.0,
-                };
-                info.ma = Some(signed);
-            }
-        }
-        if let Some(c) = num("cycle_count").filter(|c| *c > 0.0) {
-            info.cycles = Some(c);
-            info.cycles_counted = false;
         }
     }
-    info
+    None
+}
+
+fn block_size_gb(name: &str) -> Option<f64> {
+    let sectors: f64 = read_trim(format!("/sys/block/{name}/size"))?.parse().ok()?;
+    (sectors > 0.0).then(|| sectors * 512.0 / 1_000_000_000.0)
+}
+
+fn sensor_mp(model: &str) -> Option<&'static str> {
+    match model.to_lowercase().as_str() {
+        "gc8034" => Some("8 MP"),
+        "gc2375h" => Some("2 MP"),
+        "hi846" => Some("8 MP"),
+        "imx363" => Some("12 MP"),
+        "s5k3m3" => Some("13 MP"),
+        _ => None,
+    }
+}
+
+/// Cameras the kernel knows (V4L2 subdevices) with the device tree as fallback
+/// when the sensor driver is not bound: a hardware inventory, not a driver test.
+fn camera_rows() -> Vec<(String, String)> {
+    let mut rows: Vec<(String, String)> = Vec::new();
+    let cams = crate::camera::list();
+    if !cams.is_empty() {
+        let (mut rear, mut front) = (0, 0);
+        for c in cams {
+            let label = if c.front {
+                front += 1;
+                if front == 1 {
+                    crate::i18n::tr("Front camera")
+                } else {
+                    crate::i18n::tr("Front camera %1").replace("%1", &front.to_string())
+                }
+            } else {
+                rear += 1;
+                if rear == 1 {
+                    crate::i18n::tr("Rear camera")
+                } else {
+                    crate::i18n::tr("Rear camera %1").replace("%1", &rear.to_string())
+                }
+            };
+            let model = c.model.to_uppercase();
+            let value = if c.max.0 > 0 && c.max.1 > 0 {
+                format!("{model} · {}×{}", c.max.0, c.max.1)
+            } else if let Some(m) = sensor_mp(&c.model) {
+                if model.is_empty() { m.to_string() } else { format!("{model} · {m}") }
+            } else if model.is_empty() {
+                crate::i18n::tr("Not reported")
+            } else {
+                model
+            };
+            rows.push((label, value));
+        }
+        return rows;
+    }
+    let mut nodes = dt_find_dirs("camera-sensor");
+    let mut found: Vec<(bool, String, String)> = Vec::new();
+    for n in nodes.drain(..) {
+        let Some(compat) = dt_node_string(&n, "compatible") else { continue };
+        let model = compat.rsplit(',').next().unwrap_or(&compat).to_string();
+        // orientation = 0 is the front sensor (see camera.rs)
+        let front = dt_node_u32(&n, "orientation").unwrap_or(1) == 0;
+        let upper = model.to_uppercase();
+        let value = match sensor_mp(&model) {
+            Some(m) => format!("{upper} · {m}"),
+            None => upper,
+        };
+        found.push((front, model, value));
+    }
+    found.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.cmp(&b.1)));
+    let (mut rear, mut front) = (0, 0);
+    for (is_front, _, value) in found {
+        let label = if is_front {
+            front += 1;
+            if front == 1 {
+                crate::i18n::tr("Front camera")
+            } else {
+                crate::i18n::tr("Front camera %1").replace("%1", &front.to_string())
+            }
+        } else {
+            rear += 1;
+            if rear == 1 {
+                crate::i18n::tr("Rear camera")
+            } else {
+                crate::i18n::tr("Rear camera %1").replace("%1", &rear.to_string())
+            }
+        };
+        rows.push((label, value));
+    }
+    rows
+}
+
+fn iio_names() -> Vec<String> {
+    let mut v: Vec<String> = fs::read_dir("/sys/bus/iio/devices")
+        .map(|rd| rd.flatten().filter_map(|e| read_trim(e.path().join("name"))).filter(|s| !s.is_empty()).collect())
+        .unwrap_or_default();
+    v.sort();
+    v.dedup();
+    v
+}
+
+fn sensor_proxy_present() -> bool {
+    Path::new("/usr/libexec/iio-sensor-proxy").exists()
+}
+
+fn fastrpc_present() -> bool {
+    ["/dev/fastrpc-sdsp", "/dev/fastrpc-adsp", "/dev/fastrpc-adsp-secure"].iter().any(|d| Path::new(d).exists())
+}
+
+fn bootloader_string() -> String {
+    for p in ["chosen/bootloader", "chosen/bootloader-version", "chosen/u-boot,version"] {
+        if let Some(s) = dt_string(p) {
+            return s;
+        }
+    }
+    let cmd = fs::read_to_string("/proc/cmdline").unwrap_or_default();
+    for tok in cmd.split_whitespace() {
+        if let Some(v) = tok.strip_prefix("androidboot.bootloader=") {
+            if !v.is_empty() {
+                return v.to_string();
+            }
+        }
+    }
+    if cmd.split_whitespace().any(|t| t.to_lowercase().contains("lk2nd")) {
+        return "lk2nd (mainline)".to_string();
+    }
+    crate::i18n::tr("Not reported")
+}
+
+fn uptime_string() -> String {
+    let secs = fs::read_to_string("/proc/uptime")
+        .ok()
+        .and_then(|s| s.split_whitespace().next().and_then(|v| v.parse::<f64>().ok()))
+        .unwrap_or(0.0) as u64;
+    if secs == 0 {
+        return String::new();
+    }
+    let d = secs / 86400;
+    let h = (secs % 86400) / 3600;
+    let m = (secs % 3600) / 60;
+    if d > 0 {
+        format!("{d}d {h}h {m}m")
+    } else if h > 0 {
+        format!("{h}h {m}m")
+    } else {
+        format!("{m}m")
+    }
+}
+
+fn sensor_summary(prefix: &str) -> String {
+    if iio_has(prefix) {
+        crate::i18n::tr("In kernel IIO")
+    } else if sensor_proxy_present() && fastrpc_present() {
+        crate::i18n::tr("Sensor proxy available; sensor unconfirmed")
+    } else {
+        crate::i18n::tr("Not detected")
+    }
+}
+
+pub fn collect_device_info(panel_rate: u32) -> DeviceInfo {
+    let mut sections: Vec<(String, Vec<(String, String)>)> = Vec::new();
+    let compat = dt_list("compatible");
+    let ci = clock_info();
+    let gb = |b: u64| b as f64 / 1_000_000_000.0;
+
+    let mut sys_rows = vec![
+        (crate::i18n::tr("Model"), model()),
+        (crate::i18n::tr("Cheip OS"), format!("{} ({})", crate::controller::VERSION, arch_name())),
+    ];
+    let ids: Vec<String> = compat.iter().filter(|c| c.starts_with("samsung,") || c.starts_with("qcom,")).take(3).cloned().collect();
+    if !ids.is_empty() {
+        sys_rows.push((crate::i18n::tr("Device tree"), ids.join(", ")));
+    }
+    let up = uptime_string();
+    if !up.is_empty() {
+        sys_rows.push((crate::i18n::tr("Uptime"), up));
+    }
+    sys_rows.push((
+        crate::i18n::tr("Fingerprint sensor"),
+        if has_fingerprint() { crate::i18n::tr("Present") } else { crate::i18n::tr("No fingerprint sensor detected") },
+    ));
+    sections.push((crate::i18n::tr("System"), sys_rows));
+
+    let mut cpu_rows = vec![(crate::i18n::tr("SoC"), soc_name(&compat)), (crate::i18n::tr("CPU"), cpu_name(ci.cores_total))];
+    if ci.cores_total > 0 {
+        cpu_rows.push((
+            crate::i18n::tr("Cores"),
+            crate::i18n::tr("%1 of %2 online").replace("%1", &ci.cores_online.to_string()).replace("%2", &ci.cores_total.to_string()),
+        ));
+    }
+    if ci.cpu_max_mhz > 0 {
+        let clock = if ci.cpu_mhz > 0 {
+            crate::i18n::tr("%1 MHz now, up to %2 MHz").replace("%1", &ci.cpu_mhz.to_string()).replace("%2", &ci.cpu_max_mhz.to_string())
+        } else {
+            format!("{} MHz", ci.cpu_max_mhz)
+        };
+        cpu_rows.push((crate::i18n::tr("CPU clock"), clock));
+    }
+    if let Some(gov) = read_trim("/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor").filter(|s| !s.is_empty()) {
+        cpu_rows.push((crate::i18n::tr("CPU governor"), gov));
+    }
+    let temp = cpu_temp_c();
+    if temp > 0 {
+        cpu_rows.push((crate::i18n::tr("Temperature"), format!("{temp} °C")));
+    }
+    cpu_rows.push((crate::i18n::tr("GPU"), gpu_name(&compat)));
+    let gpu_clock = match (ci.gpu_mhz, ci.gpu_max_mhz) {
+        (Some(c), Some(m)) if m > 0 => crate::i18n::tr("%1 MHz now, up to %2 MHz").replace("%1", &c.to_string()).replace("%2", &m.to_string()),
+        (Some(c), _) => format!("{c} MHz"),
+        _ => String::new(),
+    };
+    if !gpu_clock.is_empty() {
+        cpu_rows.push((crate::i18n::tr("GPU clock"), gpu_clock));
+    }
+    sections.push((crate::i18n::tr("Processor"), cpu_rows));
+
+    let (used_mb, total_mb) = memory();
+    let mut mem_rows = Vec::new();
+    if total_mb > 0 {
+        mem_rows.push((
+            crate::i18n::tr("RAM"),
+            crate::i18n::tr("%1 MB used of %2 MB").replace("%1", &used_mb.to_string()).replace("%2", &total_mb.to_string()),
+        ));
+    }
+    mem_rows.push((
+        crate::i18n::tr("Swap (zram)"),
+        if ci.swap_total_mb > 0 {
+            crate::i18n::tr("%1 MB used of %2 MB").replace("%1", &ci.swap_used_mb.to_string()).replace("%2", &ci.swap_total_mb.to_string())
+        } else {
+            crate::i18n::tr("Off")
+        },
+    ));
+    sections.push((crate::i18n::tr("Memory"), mem_rows));
+
+    let mut storage_rows = Vec::new();
+    let home = crate::files::home_of_uid(10000).unwrap_or_else(crate::files::home);
+    if let Some((used, total)) = crate::files::disk_usage(&home).or_else(|| crate::files::disk_usage(Path::new("/"))) {
+        if total > 0 {
+            storage_rows.push((
+                crate::i18n::tr("Internal storage"),
+                crate::i18n::tr("%1 GB used of %2 GB").replace("%1", &format!("{:.1}", gb(used))).replace("%2", &format!("{:.1}", gb(total))),
+            ));
+        }
+    }
+    if let Some(size) = block_size_gb("mmcblk0") {
+        let name = read_trim("/sys/block/mmcblk0/device/name").unwrap_or_default();
+        storage_rows.push((crate::i18n::tr("eMMC"), if name.is_empty() { format!("{size:.1} GB") } else { format!("{name} · {size:.1} GB") }));
+    }
+    if let Some(size) = block_size_gb("mmcblk1") {
+        storage_rows.push((crate::i18n::tr("Memory card"), format!("{size:.1} GB")));
+    }
+    if !storage_rows.is_empty() {
+        sections.push((crate::i18n::tr("Storage"), storage_rows));
+    }
+
+    let mut disp_rows = Vec::new();
+    if let Some(panel) = panel_model() {
+        disp_rows.push((crate::i18n::tr("Panel"), panel));
+    }
+    if let Some(res) = display_resolution() {
+        disp_rows.push((crate::i18n::tr("Resolution"), res));
+    }
+    let hz = panel_rate;
+    if hz > 0 {
+        disp_rows.push((crate::i18n::tr("Refresh rate"), format!("{hz} Hz")));
+    }
+    if let Some(ts) = touchscreen_model() {
+        disp_rows.push((crate::i18n::tr("Touchscreen"), ts));
+    }
+    if !disp_rows.is_empty() {
+        sections.push((crate::i18n::tr("Display"), disp_rows));
+    }
+
+    let cams = camera_rows();
+    if !cams.is_empty() {
+        sections.push((crate::i18n::tr("Cameras"), cams));
+    }
+
+    let pi = power_info();
+    let mut bat_rows = vec![
+        (crate::i18n::tr("Status"), pi.status_summary()),
+        (crate::i18n::tr("Health"), pi.health_summary()),
+        (crate::i18n::tr("Charge cycles"), pi.cycles_summary()),
+    ];
+    let v = pi.voltage_now_summary();
+    if !v.is_empty() {
+        bat_rows.push((crate::i18n::tr("Voltage"), v));
+    }
+    let v = pi.voltage_ocv_summary();
+    if !v.is_empty() {
+        bat_rows.push((crate::i18n::tr("Open-circuit voltage"), v));
+    }
+    let v = pi.current_now_summary();
+    if !v.is_empty() {
+        bat_rows.push((crate::i18n::tr("Current"), v));
+    }
+    let v = pi.temp_summary();
+    if !v.is_empty() {
+        bat_rows.push((crate::i18n::tr("Battery temperature"), v));
+    }
+    let v = pi.charge_now_summary();
+    if !v.is_empty() {
+        bat_rows.push((crate::i18n::tr("Charge level"), v));
+    }
+    let v = pi.charge_full_summary();
+    if !v.is_empty() {
+        bat_rows.push((crate::i18n::tr("Reported full capacity"), v));
+    }
+    let v = pi.design_summary();
+    if !v.is_empty() {
+        bat_rows.push((crate::i18n::tr("Design capacity"), v));
+    }
+    let v = pi.charge_type_summary();
+    if !v.is_empty() {
+        bat_rows.push((crate::i18n::tr("Charging type"), v));
+    }
+    let v = pi.technology_summary();
+    if !v.is_empty() {
+        bat_rows.push((crate::i18n::tr("Battery technology"), v));
+    }
+    sections.push((crate::i18n::tr("Battery"), bat_rows));
+
+    let mut sensor_rows = Vec::new();
+    let names = iio_names();
+    if !names.is_empty() {
+        sensor_rows.push((crate::i18n::tr("Kernel IIO devices"), names.join(", ")));
+    }
+    sensor_rows.push((crate::i18n::tr("Accelerometer"), sensor_summary("in_accel")));
+    sensor_rows.push((crate::i18n::tr("Ambient light"), sensor_summary("in_illuminance")));
+    sensor_rows.push((crate::i18n::tr("Proximity"), sensor_summary("in_proximity")));
+    sensor_rows.push((
+        crate::i18n::tr("Sensor proxy"),
+        if sensor_proxy_present() { crate::i18n::tr("Installed") } else { crate::i18n::tr("Not installed") },
+    ));
+    sections.push((crate::i18n::tr("Sensors"), sensor_rows));
+
+    let mut conn_rows = Vec::new();
+    let wifi = class_dirs("net").into_iter().find(|d| d.join("wireless").exists() || d.join("phy80211").exists());
+    match wifi {
+        Some(d) => {
+            let name = d.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+            let mac = read_trim(d.join("address")).unwrap_or_default();
+            conn_rows.push((crate::i18n::tr("Wi-Fi"), if mac.is_empty() { name } else { format!("{name} · {mac}") }));
+        }
+        None => conn_rows.push((crate::i18n::tr("Wi-Fi"), crate::i18n::tr("Not detected"))),
+    }
+    let bt = Path::new("/sys/class/bluetooth/hci0");
+    if bt.exists() {
+        let addr = read_trim(bt.join("address")).unwrap_or_default();
+        let present = crate::i18n::tr("Present");
+        conn_rows.push((crate::i18n::tr("Bluetooth"), if addr.is_empty() { present } else { format!("{present} · {addr}") }));
+    } else {
+        conn_rows.push((crate::i18n::tr("Bluetooth"), crate::i18n::tr("Not detected")));
+    }
+    conn_rows.push((crate::i18n::tr("Cellular"), if has_cell() { crate::i18n::tr("Present") } else { crate::i18n::tr("Not detected") }));
+    conn_rows.push((crate::i18n::tr("GPS"), if has_gps() { crate::i18n::tr("Present") } else { crate::i18n::tr("Not detected") }));
+    sections.push((crate::i18n::tr("Connectivity"), conn_rows));
+
+    let mut sw_rows = Vec::new();
+    let k = kernel();
+    if !k.is_empty() {
+        sw_rows.push((crate::i18n::tr("Kernel"), k));
+    }
+    if let Some(v) = read_trim("/proc/version").filter(|s| !s.is_empty()) {
+        sw_rows.push((crate::i18n::tr("Kernel build"), v));
+    }
+    sw_rows.push((crate::i18n::tr("Bootloader"), bootloader_string()));
+    sw_rows.push((crate::i18n::tr("Architecture"), arch_name()));
+    sw_rows.push((crate::i18n::tr("Cheip OS build"), format!("cheip-{}-mainline", crate::controller::VERSION)));
+    sections.push((crate::i18n::tr("Software"), sw_rows));
+
+    DeviceInfo { sections }
 }
 
 /// CPU and graphics clocks, cores, swap: Settings > System

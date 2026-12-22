@@ -1130,6 +1130,18 @@ fn build(ui: &AppWindow, st: &State, page: &str) -> (String, Vec<SRow>) {
                 danger("act:dev_off", "Turn off Developer options", "Hide Developer options until tapping Build number 7 times again"),
             ])
         }
+        "devinfo" => {
+            let mut rows = vec![act("act:refresh_devinfo", "Refresh", "Read current hardware values", i.get_restart())];
+            let report = REPORT.with(|v| v.borrow().clone());
+            if report.sections.is_empty() {
+                rows.push(note("Reading device information…"));
+            }
+            for (title, fields) in report.sections {
+                rows.push(h(&title));
+                for (label, value) in fields { rows.push(val("", &label, &value)); }
+            }
+            (crate::i18n::tr("Device Info"), rows)
+        }
         "about" => {
             let sysg = ui.global::<Sys>();
             let cores = std::fs::read_dir("/sys/devices/system/cpu").map(|d| d.flatten().filter(|e| { let n = e.file_name().to_string_lossy().to_string(); n.starts_with("cpu") && n[3..].chars().all(|c| c.is_ascii_digit()) && n.len() > 3 }).count()).unwrap_or(0);
@@ -1139,6 +1151,7 @@ fn build(ui: &AppWindow, st: &State, page: &str) -> (String, Vec<SRow>) {
             let arch = if cfg!(target_arch = "aarch64") { "64-bit (aarch64)" } else if cfg!(target_arch = "arm") { "32-bit (armv7)" } else { std::env::consts::ARCH };
             (crate::system::dev_text("About phone"), vec![
                 h("This device"),
+                nav("nav:devinfo", "Device Info", "Hardware and battery details", i.get_chip_f()),
                 val("act:devname", "Device name", &device_name(st)),
                 val("", "Model", &sysg.get_model()),
                 val("", "Processor", &if cores > 0 && !top.is_empty() && top != "Not reported" { format!("{cores} cores, up to {top}") } else if cores > 0 { format!("{cores} cores") } else { "Not reported".into() }),
@@ -1299,6 +1312,37 @@ pub fn storage_scan(ui: &AppWindow, st: &State) {
     });
 }
 
+thread_local! {
+    static REPORT: std::cell::RefCell<sys::DeviceInfo> = Default::default();
+    static READING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+fn read_report(ui: &AppWindow) {
+    if READING.with(|b| b.replace(true)) { return; }
+    let weak = ui.as_weak();
+    let hz = if cfg!(feature = "device") { panel_hz() } else { 0 };
+    let apply = move |report| {
+        READING.with(|b| b.set(false));
+        REPORT.with(|r| *r.borrow_mut() = report);
+        if STACK.with(|s| s.borrow().last().is_some_and(|p| p == "devinfo")) {
+            if let Some(ui) = weak.upgrade() {
+                if let Some(st) = shared() {
+                    if let Ok(s) = st.try_borrow() {
+                        ui.global::<Settings>().set_rows(model(build(&ui, &s, "devinfo").1));
+                    }
+                }
+            }
+        }
+    };
+    #[cfg(not(target_arch = "wasm32"))]
+    std::thread::spawn(move || {
+        let report = sys::collect_device_info(hz);
+        let _ = slint::invoke_from_event_loop(move || apply(report));
+    });
+    #[cfg(target_arch = "wasm32")]
+    slint::Timer::single_shot(std::time::Duration::ZERO, move || apply(sys::collect_device_info(hz)));
+}
+
 fn show(ui: &AppWindow, st: &State) {
     let top = STACK.with(|s| s.borrow().last().cloned());
     let g = ui.global::<Settings>();
@@ -1324,6 +1368,7 @@ fn show(ui: &AppWindow, st: &State) {
             if st.live && p == "devices" && BT.with(|b| b.borrow().is_empty()) && st.toggle_on("bt") {
                 bt_job(ui, || None);
             }
+            if p == "devinfo" { read_report(ui); }
             let (title, rows) = build(ui, st, &p);
             g.set_title(crate::system::dev_text(&crate::i18n::tr(&title)).into());
             g.set_rows(model(rows));
@@ -1379,7 +1424,8 @@ pub fn push_page(ui: &AppWindow, st: &State, page: &str) {
 /// Pages made of generated rows: their rows are searched one by one
 const GEN_PAGES: [&str; 15] = ["network", "devices", "apps", "notifications", "display", "nightlight", "security", "lockscreen", "location", "system", "gestures", "datetime", "reset", "developer", "about"];
 /// Hand-made pages: searched by title and these words
-const CUSTOM_INDEX: [(&str, &str, &str); 11] = [
+const CUSTOM_INDEX: [(&str, &str, &str); 12] = [
+    ("devinfo", "Device Info", "soc cpu gpu ram panel camera sensors kernel bootloader battery voltage health cycles temperature fingerprint"),
     ("wifi", "Wi-Fi", "internet wireless network password connect"),
     ("sound", "Sound & vibration", "volume ringtone ringer vibrate vibration silent mute sounds"),
     ("battery", "Battery", "charge charging level power percentage saver"),
@@ -1767,6 +1813,8 @@ pub fn wire(ui: &AppWindow, st: &Shared) {
                 g.set_choice_items(slint::ModelRc::new(slint::VecModel::from(list.into_iter().map(slint::SharedString::from).collect::<Vec<_>>())));
                 g.set_choice_open(true);
             }
+        } else if key == "act:refresh_devinfo" {
+            read_report(&ui);
         } else if key == "act:devname" {
             let g = ui.global::<Settings>();
             g.set_name_title(crate::i18n::tr("Device name").into());
