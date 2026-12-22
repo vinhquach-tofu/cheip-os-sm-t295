@@ -509,7 +509,7 @@ pub fn wire(ui: &AppWindow, st: &Shared) {
         if modem::is_ussd(&number) {
             let code = number.trim().to_string();
             ui.global::<Phone>().set_dial("".into());
-            if !s.live || !s.modem_ok {
+            if !s.live || crate::radios::blocked() {
                 drop(s);
                 crate::controller::toast(&ui, "Modem not ready for USSD");
                 return;
@@ -535,6 +535,11 @@ pub fn wire(ui: &AppWindow, st: &Shared) {
                     }
                 });
             });
+            return;
+        }
+        if s.live && (!s.modem_ok || crate::radios::blocked()) {
+            drop(s);
+            crate::controller::toast(&ui, "Mobile network unavailable");
             return;
         }
         s.call = Some(CallState { number: number.to_string(), started_at: now_ts(), ..Default::default() });
@@ -800,17 +805,17 @@ pub fn timers(ui: &AppWindow, st: &Shared) -> Vec<slint::Timer> {
         with!(ui, st, |ui, s| {
             // Read on the background thread (mmcli is slow), never here
             let Some(ms) = crate::controller::hw_snapshot().and_then(|h| h.modem) else { return };
-            let ok = ms.present;
+            let ok = ms.registered() && !crate::radios::blocked();
             let p = ui.global::<Phone>();
             p.set_modem_label((if ok { ms.operator.clone() } else { "Modem not available".to_string() }).into());
             let set = ui.global::<Settings>();
-            set.set_modem_operator(ms.operator.into());
+            set.set_modem_operator(if ok { ms.operator.into() } else { "".into() });
             set.set_modem_signal(if ok { format!("{}%", ms.signal) } else { "--".into() }.into());
-            set.set_modem_state(ms.state.into());
+            set.set_modem_state(if crate::radios::blocked() { "Airplane mode".into() } else { ms.state.into() });
             // SIM PIN or PUK: its screen comes first, once per start unless
             // a code was wrong (then it stays until the SIM is open or skipped)
             let g = ui.global::<crate::SimG>();
-            let locked = ms.lock == "sim-pin" || ms.lock == "sim-puk";
+            let locked = !crate::radios::blocked() && matches!(ms.lock.as_str(), "sim-pin" | "sim-puk");
             if locked && !SIM_SKIPPED.with(|k| k.get()) {
                 g.set_puk(ms.lock == "sim-puk");
                 g.set_retries(ms.retries);
@@ -825,6 +830,7 @@ pub fn timers(ui: &AppWindow, st: &Shared) -> Vec<slint::Timer> {
                 s.modem_ok = ok;
                 push(&ui, &s);
             }
+            crate::ctl_settings::refresh_network(&ui, &s);
         }),
     );
     let calls = slint::Timer::default();
@@ -832,7 +838,7 @@ pub fn timers(ui: &AppWindow, st: &Shared) -> Vec<slint::Timer> {
         slint::TimerMode::Repeated,
         std::time::Duration::from_secs(1),
         with!(ui, st, |ui, s| {
-            if !s.modem_ok {
+            if !s.modem_ok && s.call.is_none() {
                 return;
             }
             let list = modem::calls();

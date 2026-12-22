@@ -85,6 +85,8 @@ pub mod ctl_remote;
 pub mod ctl_audio;
 pub mod sensorproxy;
 pub mod system;
+mod radios;
+mod wifi;
 pub mod telex;
 pub mod gestures;
 pub mod ctl_rec;

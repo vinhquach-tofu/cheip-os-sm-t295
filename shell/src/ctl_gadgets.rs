@@ -1424,7 +1424,7 @@ pub fn wire(ui: &AppWindow, st: &Shared) {
         ui.global::<GadgetsG>().set_lab_out(format!("Sending USSD {c}…").into());
         let w2 = ui.as_weak();
         std::thread::spawn(move || {
-            let out = crate::system::helper_out(&["modem", "ussd", &c]).unwrap_or_else(|| "USSD failed (SIM not registered)".into());
+            let out = crate::modem::ussd(&c).unwrap_or_else(|error| error);
             let _ = slint::invoke_from_event_loop(move || {
                 if let Some(ui) = w2.upgrade() {
                     ui.global::<GadgetsG>().set_lab_out(out.trim().into());

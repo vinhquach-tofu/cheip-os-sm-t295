@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::process::Command;
 
 fn mmcli(args: &[&str]) -> Option<String> {
-    let out = Command::new("mmcli").args(args).output().ok()?;
+    let out = Command::new("mmcli").env("LC_ALL", "C.UTF-8").args(args).output().ok()?;
     if !out.status.success() {
         return None;
     }
@@ -34,6 +34,7 @@ pub struct Status {
     pub operator: String,
     pub signal: i32,
     pub state: String,
+    pub registration: String,
     pub tech: String,
     /// what the SIM asks before it works: "sim-pin", "sim-puk" or "" (none)
     pub lock: String,
@@ -45,25 +46,38 @@ pub struct Status {
     pub failed: String,
 }
 
-/// Airplane mode on: the modem is never switched on by keep_up
-pub static AIRPLANE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+impl Status {
+    pub fn registered(&self) -> bool {
+        self.present && self.lock.is_empty() && self.failed.is_empty()
+            && !matches!(self.state.as_str(), "disabled" | "disabling" | "failed" | "locked")
+            && match self.registration.as_str() {
+                "home" | "roaming" | "home-sms-only" | "roaming-sms-only" | "home-csfb-not-preferred" | "roaming-csfb-not-preferred" => true,
+                "" | "unknown" => matches!(self.state.as_str(), "registered" | "connecting" | "connected" | "disconnecting"),
+                _ => false,
+            }
+    }
+}
 
 /// Called every few seconds with the modem status, on the modem thread.
 /// ModemManager leaves the modem off ("disabled") after the PIN and never
 /// looks again at a modem it found without a SIM: switch it on once the SIM
 /// is ready, and look for a SIM put in while the phone is on
 pub fn keep_up(st: &Status) {
-    use std::sync::atomic::Ordering::Relaxed;
     use std::sync::Mutex;
     static LAST: Mutex<(u64, u64)> = Mutex::new((0, 0));
+    let Ok(_guard) = crate::radios::LOCK.try_lock() else { return };
+    if crate::radios::blocked() {
+        crate::radios::check_airplane(st);
+        return;
+    }
     if !st.present {
         return;
     }
     let now = crate::keys::mono_secs();
     let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
-    if st.state == "disabled" && st.lock.is_empty() && !AIRPLANE.load(Relaxed) && now.saturating_sub(last.0) >= 20 {
+    if st.state == "disabled" && st.lock.is_empty() && (last.0 == 0 || now.saturating_sub(last.0) >= 20) {
         last.0 = now;
-        let _ = mmcli(&["-m", "any", "-e"]);
+        crate::radios::enable_modem();
     }
     // no SIM: ModemManager probes again (a SIM slid in shows its PIN screen
     // or joins the network within a minute), at most once a minute
@@ -71,6 +85,7 @@ pub fn keep_up(st: &Status) {
         last.1 = now;
         crate::system::helper(&["modem", "reprobe"]);
     }
+    crate::radios::maintain_data(st);
 }
 
 pub fn status() -> Status {
@@ -94,11 +109,13 @@ pub fn status_from(kv: &HashMap<String, String>) -> Status {
         }
     };
     Status {
-        present: true,
+        present: !get("modem.generic.state").is_empty(),
         operator,
         signal: get("modem.generic.signal-quality.value").parse().unwrap_or(0),
         state: get("modem.generic.state"),
-        tech: get("modem.generic.access-technologies.value[1]"),
+        registration: get("modem.3gpp.registration-state"),
+        tech: (1..=8).map(|i| get(&format!("modem.generic.access-technologies.value[{i}]")))
+            .chain([get("modem.generic.access-technologies")]).filter(|s| !s.is_empty()).collect::<Vec<_>>().join(" "),
         lock: {
             let l = get("modem.generic.unlock-required");
             if l == "none" { String::new() } else { l }
@@ -134,6 +151,7 @@ pub fn unlock_puk(sim: &str, puk: &str, new_pin: &str) -> bool {
 
 /// GPS through the modem (QMI location): on or off
 pub fn set_location(on: bool) -> bool {
+    if on && crate::radios::blocked() { return false; }
     if on {
         mmcli(&["-m", "any", "--location-enable-gps-nmea", "--location-enable-gps-raw"]).is_some()
     } else {
@@ -145,6 +163,7 @@ pub fn set_location(on: bool) -> bool {
 /// ModemManager when it runs the modem; without a SIM it gives up on the
 /// modem, and the GPS is asked directly (cheip-helper modem gps-on)
 pub fn location() -> Option<(f64, f64)> {
+    if crate::radios::blocked() { return None; }
     let mm = || -> Option<(f64, f64)> {
         let kv = parse_kv(&mmcli(&["-m", "any", "--location-get", "-K"])?);
         let lat: f64 = kv.get("modem.location.gps.latitude")?.parse().ok()?;
@@ -289,7 +308,7 @@ pub fn hangup(path: &str) -> bool {
 /// True when `number` is a carrier USSD code such as `*101#` or `*102#`
 pub fn is_ussd(number: &str) -> bool {
     let clean: String = number.chars().filter(|c| !c.is_whitespace()).collect();
-    clean.len() >= 3
+    (3..=182).contains(&clean.len())
         && (clean.starts_with('*') || clean.starts_with('#'))
         && clean.ends_with('#')
         && clean.chars().all(|c| c.is_ascii_digit() || c == '*' || c == '#')
@@ -297,12 +316,22 @@ pub fn is_ussd(number: &str) -> bool {
 
 /// Send a 3GPP USSD code (e.g. `*101#`) and return the operator reply text
 pub fn ussd(code: &str) -> Result<String, String> {
-    let clean: String = code.chars().filter(|c| c.is_ascii_digit() || *c == '*' || *c == '#').collect();
-    if clean.is_empty() {
-        return Err("Empty USSD code".into());
+    static SESSION: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _session = SESSION.try_lock().map_err(|_| "A USSD request is already in progress")?;
+    if !is_ussd(code) { return Err("Invalid USSD code".into()); }
+    if crate::radios::blocked() || !status().registered() { return Err("Wait for the SIM to register on a network".into()); }
+    let state = mmcli(&["-m", "any", "-K", "--3gpp-ussd-status"]).ok_or("USSD is unavailable on this modem")?;
+    match parse_kv(&state).get("modem.3gpp.ussd.status").map(String::as_str) {
+        Some("idle") => (),
+        Some("active" | "user-response") => return Err("A USSD session is already active".into()),
+        _ => return Err("USSD service is not ready".into()),
     }
+    let clean: String = code.split_whitespace().collect();
+    // One explicit user action, one request. A timeout does not mean a
+    // chargeable transaction failed: never retry through a second AT/QMI path.
+    if crate::radios::blocked() { return Err("Airplane mode is on".into()); }
     let out = Command::new("mmcli")
-        .args(["-m", "any", &format!("--3gpp-ussd-initiate={clean}")])
+        .env("LC_ALL", "C.UTF-8").args(["-m", "any", "--timeout=90", &format!("--3gpp-ussd-initiate={clean}")])
         .output()
         .map_err(|e| format!("mmcli failed: {e}"))?;
     let stdout = String::from_utf8_lossy(&out.stdout).trim().to_string();
@@ -310,14 +339,13 @@ pub fn ussd(code: &str) -> Result<String, String> {
     if !out.status.success() {
         return Err(if stderr.is_empty() { "USSD request failed".into() } else { stderr });
     }
-    // ModemManager prints: "USSD session initiated; new reply from network: '...'"
-    if let Some((_, rest)) = stdout.split_once("network:") {
-        let trimmed = rest.trim().trim_matches('\'').trim_matches('"').trim();
-        if !trimmed.is_empty() {
-            return Ok(trimmed.to_string());
-        }
-    }
-    Ok(if stdout.is_empty() { "USSD sent".into() } else { stdout })
+    ussd_reply(&stdout).map(String::from).ok_or_else(|| "Request sent without a network reply".into())
+}
+
+fn ussd_reply(text: &str) -> Option<&str> {
+    let s = text.split_once("reply from network:").map_or(text, |(_, v)| v).trim();
+    let s = s.strip_prefix('\'').and_then(|v| v.strip_suffix('\'')).unwrap_or(s).trim();
+    (!matches!(s, "" | "--" | "(null)")).then_some(s)
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -412,31 +440,20 @@ modem.3gpp.operator-name                     : TIM";
 
 /// Mobile data: NetworkManager needs a mobile connection with the operator's
 /// APN. Made once, from the operator code of the SIM and the public list of
-/// APNs (mobile-broadband-provider-info): nothing to type for the owner
-pub fn ensure_data_connection() -> bool {
-    let have = Command::new("nmcli")
-        .args(["-t", "-f", "TYPE", "connection", "show"])
-        .output()
-        .map(|o| String::from_utf8_lossy(&o.stdout).lines().any(|l| l.trim() == "gsm"))
-        .unwrap_or(false);
-    if have {
-        return true;
-    }
-    let kv = mmcli(&["-m", "any", "-K"]).map(|s| parse_kv(&s)).unwrap_or_default();
-    let code = kv.get("modem.3gpp.operator-code").cloned().unwrap_or_default();
-    let apn = apn_for(&code).unwrap_or_default();
-    let mut args = vec!["connection", "add", "type", "gsm", "ifname", "*", "con-name", "Mobile data", "connection.autoconnect", "yes"];
-    if !apn.is_empty() {
-        args.push("apn");
-        args.push(&apn);
-    }
-    Command::new("nmcli").args(&args).output().map(|o| o.status.success()).unwrap_or(false)
+/// Use the SIM's home operator, never the visited network while roaming.
+pub fn home_operator() -> Option<String> {
+    let kv = parse_kv(&mmcli(&["-i", "any", "-K"])?);
+    kv.get("sim.properties.operator-code").filter(|v| valid_code(v)).cloned()
+}
+
+fn valid_code(code: &str) -> bool {
+    (5..=6).contains(&code.len()) && code.bytes().all(|c| c.is_ascii_digit())
 }
 
 /// The internet APN of an operator (MCC+MNC, "22201" or "45205") from
 /// serviceproviders.xml, with built-in fallback for common carriers.
 pub fn apn_for(code: &str) -> Option<String> {
-    if code.len() < 5 {
+    if !valid_code(code) {
         return None;
     }
     let (mcc, mnc) = code.split_at(3);
@@ -446,38 +463,66 @@ pub fn apn_for(code: &str) -> Option<String> {
         }
     }
     // Built-in fallbacks (Vietnam carriers when mobile-broadband-provider-info is missing)
-    let mnc_n = mnc.trim_start_matches('0');
-    match (mcc, mnc_n) {
-        ("452", "1") => Some("m-wap".into()),       // MobiFone
-        ("452", "2") => Some("m3-world".into()),    // VinaPhone
-        ("452", "4") => Some("v-internet".into()),  // Viettel
-        ("452", "5") => Some("v-internet".into()),  // Vietnamobile
-        ("452", "8") => Some("v-internet".into()),  // iTel
+    match code {
+        "45201" => Some("m-wap".into()),
+        "45202" => Some("m3-world".into()),
+        "45204" => Some("v-internet".into()),
+        "45205" | "45207" => Some("internet".into()),
+        "45208" => Some("e-internet".into()),
         _ => None,
     }
 }
 
 pub fn apn_in(xml: &str, mcc: &str, mnc: &str) -> Option<String> {
-    let mnc_alt = mnc.trim_start_matches('0');
-    for prov in xml.split("<provider").skip(1) {
-        let prov = prov.split("</provider>").next().unwrap_or("");
-        let gsm = prov.split("<gsm>").nth(1)?.split("</gsm>").next().unwrap_or("");
+    let mut untyped = None;
+    for section in xml.split("<gsm>").skip(1) {
+        let Some((gsm, _)) = section.split_once("</gsm>") else { continue };
         let matches = gsm.split("<network-id").skip(1).any(|n| {
+            let n = n.split('>').next().unwrap_or("");
             let get = |k: &str| n.split(&format!("{k}=\"")).nth(1).and_then(|v| v.split('"').next()).unwrap_or("");
-            get("mcc") == mcc && (get("mnc") == mnc || get("mnc").trim_start_matches('0') == mnc_alt)
+            get("mcc") == mcc && get("mnc") == mnc
         });
         if !matches {
             continue;
         }
-        let apns: Vec<&str> = gsm.split("<apn ").skip(1).collect();
-        let pick = apns.iter().find(|a| a.contains("<usage type=\"internet\"")).or(apns.first())?;
-        return pick.split("value=\"").nth(1).and_then(|v| v.split('"').next()).map(|v| v.to_string());
+        for entry in gsm.split("<apn ").skip(1) {
+            let Some((head, rest)) = entry.split_once('>') else { continue };
+            let Some((_, value)) = head.split_once("value=\"") else { continue };
+            let Some((apn, _)) = value.split_once('"') else { continue };
+            if apn.is_empty() || !apn.bytes().all(|b| b.is_ascii_alphanumeric() || b".-_".contains(&b)) { continue; }
+            let body = rest.split("</apn>").next().unwrap_or("");
+            if body.contains("<usage type=\"internet\"") { return Some(apn.into()); }
+            if !body.contains("<usage") && untyped.is_none() { untyped = Some(apn.into()); }
+        }
     }
-    None
+    untyped
 }
 
 #[cfg(test)]
 mod apn_tests {
+    #[test]
+    fn registration_without_packet_service() {
+        let mut st = super::status_from(&super::parse_kv("modem.generic.state : registered\nmodem.3gpp.registration-state : home\nmodem.3gpp.packet-service-state : detached"));
+        assert!(st.registered());
+        st.registration = "denied".into();
+        assert!(!st.registered());
+        st.registration = "roaming".into();
+        st.state = "disabled".into();
+        assert!(!st.registered());
+        assert!(!super::status_from(&Default::default()).present);
+    }
+
+    #[test]
+    fn skip_cdma_mms_and_other_operator_codes() {
+        let xml = r#"<provider><cdma/></provider><provider><gsm><network-id mcc="310" mnc="01"/><apn value="wrong"/></gsm></provider>
+        <provider><gsm><network-id mcc="310" mnc="001"/><apn value="mms"><usage type="mms"/></apn></gsm></provider>
+        <provider><gsm><network-id mcc="310" mnc="001"/><apn value="data.example"><usage type="internet"/></apn></gsm></provider>"#;
+        assert_eq!(super::apn_in(xml, "310", "001").as_deref(), Some("data.example"));
+        assert_eq!(super::apn_for("1\u{1f34f}"), None);
+        assert!(!super::is_ussd("*101#;*102#"));
+        assert_eq!(super::ussd_reply("USSD session initiated; new reply from network: 'Today's balance: 10\nMore: *101#'"), Some("Today's balance: 10\nMore: *101#"));
+        assert_eq!(super::ussd_reply("new reply from network: ''"), None);
+    }
     #[test]
     fn finds_internet_apn() {
         let xml = r#"<serviceproviders><country code="it"><provider><name>TIM</name><gsm>

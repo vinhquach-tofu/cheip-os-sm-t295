@@ -330,7 +330,7 @@ pub fn glyph(ui: &AppWindow, id: &str) -> SharedString {
 impl State {
     fn new(store: Store, now: NaiveDateTime, live: bool) -> Self {
         let today = now.date();
-        let wifi = if live { sys::has_wifi() && sys::wifi_on() } else { true };
+        let wifi = !live || sys::wifi_on();
         State {
             store,
             live,
@@ -393,6 +393,9 @@ impl State {
     }
 
     pub fn toggle_on(&self, id: &str) -> bool {
+        if matches!(id, "wifi" | "bt" | "dati") && self.toggles.iter().any(|t| t.id == "airplane" && t.on) {
+            return false;
+        }
         self.toggles.iter().find(|t| t.id == id).map(|t| t.on).unwrap_or(false)
     }
 
@@ -1160,6 +1163,7 @@ pub fn on_key(k: crate::keys::Key) {
             let g = ui.global::<Shell>();
             if s.screen_off {
                 crate::ctl_rec::stop(&ui);
+                crate::ctl_settings::hide_wifi_private(&ui);
                 g.set_controls_open(false);
                 g.set_screen(ScreenId::Lock);
             }
@@ -2168,13 +2172,15 @@ fn push_hw(ui: &AppWindow) {
         None => s.set_has_battery(false),
     }
     s.set_has_wifi(hw.has_wifi);
-    s.set_bt_connected(hw.bt_connected);
+    let blocked = crate::radios::blocked();
+    s.set_bt_connected(!blocked && hw.bt_connected);
     // bars from the modem's signal (0..100) and its access technology
-    if let Some(m) = hw.modem.as_ref().filter(|m| m.present) {
+    if let Some(m) = hw.modem.as_ref().filter(|m| !blocked && m.registered()) {
         s.set_cell_bars(((m.signal.clamp(0, 100) + 12) / 25).min(4));
         let t = m.tech.to_lowercase();
         s.set_cell_tech(
-            if t.contains("lte") || t.contains("5g") { "4G" }
+            if t.contains("5g") { "5G" }
+            else if t.contains("lte") { "4G" }
             else if t.contains("hspa") || t.contains("umts") || t.contains("evdo") { "3G" }
             else if t.contains("edge") || t.contains("gprs") || t.contains("gsm") { "2G" }
             else { "" }
@@ -2185,7 +2191,7 @@ fn push_hw(ui: &AppWindow) {
         s.set_cell_tech("".into());
     }
     let was_wifi_conn = s.get_wifi_connected();
-    let now_wifi_conn = hw.has_wifi && hw.wifi_connected;
+    let now_wifi_conn = !blocked && hw.has_wifi && hw.wifi_connected;
     s.set_wifi_connected(now_wifi_conn);
     s.set_wifi_level(hw.wifi_level);
     // Automatic NTP time sync immediately when Wi-Fi connects (fixes 1975 RTC reset on boot)
@@ -2206,26 +2212,13 @@ fn push_hw(ui: &AppWindow) {
             });
         }
     }
-    // wlan0 shows up after the shell starts (firmware loads late): the Wi-Fi
-    // toggle was read as off at start and the status icon stayed hidden
-    // even when connected. A connected radio is an enabled radio
-    if hw.has_wifi && hw.wifi_connected && !s.get_wifi_on() {
-        if let Some(st) = shared() {
-            if let Ok(mut st) = st.try_borrow_mut() {
-                if let Some(t) = st.toggles.iter_mut().find(|t| t.id == "wifi") {
-                    t.on = true;
-                }
-                push_toggles(ui, &st);
-            }
-        }
-    }
     s.set_disk_used(hw.disk.0.clone().into());
     s.set_disk_frac(hw.disk.1);
     push_power(ui, &hw);
     // no bars without a SIM (nor before the modem is up); show bars whenever
     // ModemManager reports a live SIM even if packet data netdev isn't up yet.
     let sim_in = hw.modem.as_ref().map(|m| m.present && m.failed != "sim-missing").unwrap_or(false);
-    s.set_has_cell(sim_in && (hw.has_cell || hw.modem.as_ref().map(|m| m.present).unwrap_or(false)));
+    s.set_has_cell(!blocked && sim_in);
     s.set_diag(hw.diag.clone().into());
     let mut lines: Vec<SharedString> = hw.diag.split(" | ").map(|l| l.into()).collect();
     if let Ok(k) = std::fs::read_to_string("/var/log/cheip-smp.txt") {
@@ -2348,6 +2341,7 @@ pub fn push_toggles(ui: &AppWindow, st: &State) {
         // Night Light follows its Settings switch
         let pref = |k: &str| st.store.data.prefs.get(k).map(|v| v == "1").unwrap_or(false);
         let on = match t.id {
+            "wifi" | "bt" | "dati" => st.toggle_on(t.id),
             "night" => pref("nightlight"),
             "rot" => sysg.get_auto_rotate(),
             "abright" => pref("autobright"),
@@ -2385,6 +2379,13 @@ pub fn push_toggles(ui: &AppWindow, st: &State) {
     s.set_toggles(model(v));
     s.set_toggles_hidden(model(hidden));
     s.set_wifi_on(st.toggle_on("wifi"));
+    if st.toggle_on("airplane") {
+        s.set_wifi_connected(false);
+        s.set_bt_connected(false);
+        s.set_has_cell(false);
+        s.set_cell_bars(0);
+        s.set_cell_tech("".into());
+    }
     s.set_data_on(st.toggle_on("dati"));
     s.set_bt_on(st.toggle_on("bt"));
     s.set_dnd_on(st.toggle_on("dnd"));
@@ -3951,23 +3952,27 @@ pub fn wire(ui: &AppWindow, store: Store, now: NaiveDateTime, live: bool) -> Sha
             set_screen_torch(&ui, on);
             return;
         }
+        if matches!(id.as_str(), "wifi" | "dati" | "bt") && s.toggle_on("airplane") {
+            drop(s);
+            toast(&ui, "Turn off Airplane mode first");
+            return;
+        }
+        if id.as_str() == "airplane" && !s.toggle_on("airplane") {
+            for kind in ["wifi", "bt", "dati"] {
+                let value = if s.toggle_on(kind) { "1" } else { "0" };
+                s.store.data.prefs.insert(format!("t_{kind}"), value.into());
+            }
+        }
         if let Some(t) = s.toggles.iter_mut().find(|t| t.id == id.as_str()) {
             t.on = !t.on;
             if live {
                 match t.id {
-                    "wifi" => sys::radio("wifi", t.on),
-                    "dati" => sys::radio("wwan", t.on),
-                    "bt" => sys::radio("bluetooth", t.on),
                     "torcia" => sys::set_torch(t.on),
                     "eco" => {
                         let arg = if t.on { "on" } else { "off" };
                         std::thread::spawn(move || {
                             sys::helper(&["saver", arg]);
                         });
-                    }
-                    "airplane" => {
-                        crate::modem::AIRPLANE.store(t.on, std::sync::atomic::Ordering::Relaxed);
-                        sys::radio("all", !t.on);
                     }
                     "gps" => {
                         let on = t.on;
@@ -3980,7 +3985,10 @@ pub fn wire(ui: &AppWindow, store: Store, now: NaiveDateTime, live: bool) -> Sha
             }
         }
         // Do Not Disturb, Bluetooth, mobile data, airplane: as you left them
-        if matches!(id.as_str(), "dnd" | "bt" | "dati" | "airplane" | "gps") {
+        if matches!(id.as_str(), "wifi" | "bt" | "dati" | "airplane") {
+            crate::radios::sync(&s);
+        }
+        if matches!(id.as_str(), "dnd" | "wifi" | "bt" | "dati" | "airplane" | "gps") {
             let on = s.toggle_on(id.as_str());
             s.store.data.prefs.insert(format!("t_{}", id.as_str()), if on { "1" } else { "0" }.into());
             s.store.save();
@@ -3993,9 +4001,9 @@ pub fn wire(ui: &AppWindow, store: Store, now: NaiveDateTime, live: bool) -> Sha
         }
         let tip = match id.as_str() {
             "dnd" => Some(if s.toggle_on("dnd") { "Do Not Disturb ON" } else { "Do Not Disturb OFF" }),
-            "airplane" => Some(if s.toggle_on("airplane") { "Airplane mode ON" } else { "Airplane mode OFF" }),
+            "airplane" => Some(if s.toggle_on("airplane") { "Turning radios off…" } else { "Restoring radios…" }),
             "gps" => Some(if s.toggle_on("gps") { "Location ON" } else { "Location OFF" }),
-            "dati" => Some(if s.toggle_on("dati") { "Mobile data ON" } else { "Mobile data OFF" }),
+            "dati" => Some(if s.toggle_on("dati") { "Requesting mobile data…" } else { "Disconnecting mobile data…" }),
             _ => None,
         };
         push_toggles(&ui, &s);
@@ -5302,7 +5310,7 @@ pub fn wire(ui: &AppWindow, store: Store, now: NaiveDateTime, live: bool) -> Sha
                 sys::set_brightness(b);
             }
         }
-        let saved: Vec<(String, bool)> = ["dnd", "bt", "dati", "airplane", "gps"]
+        let saved: Vec<(String, bool)> = ["dnd", "wifi", "bt", "dati", "airplane", "gps"]
             .iter()
             .filter_map(|t| s.store.data.prefs.get(&format!("t_{t}")).map(|v| (t.to_string(), v == "1")))
             .collect();
@@ -5315,17 +5323,12 @@ pub fn wire(ui: &AppWindow, store: Store, now: NaiveDateTime, live: bool) -> Sha
                     t.on = *on;
                 }
             }
+            crate::radios::sync(&s);
             push_toggles(ui, &s);
         }
         if live {
             for (id, on) in saved {
                 match id.as_str() {
-                    "bt" => sys::radio("bluetooth", on),
-                    "dati" => sys::radio("wwan", on),
-                    "airplane" if on => {
-                        crate::modem::AIRPLANE.store(true, std::sync::atomic::Ordering::Relaxed);
-                        sys::radio("all", false)
-                    }
                     "gps" if on => {
                         std::thread::spawn(|| {
                             // the modem comes up a while after the shell

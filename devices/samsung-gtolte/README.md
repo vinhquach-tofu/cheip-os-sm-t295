@@ -30,6 +30,16 @@ The `qcom-smgr-accel` and `qcom-smgr-prox` devices expose buffered IIO channels.
 
 Settings → Device Info reads the active device tree and kernel interfaces. A configured camera is not proof of a working stream. PMI632 `health` describes the battery's operating state, not wear. Compare `charge_full` with `charge_full_design` under `/sys/class/power_supply/pmi632-battery/`; the initial design copy cannot establish wear. This driver does not expose `cycle_count`.
 
+## Mobile and Wi-Fi networks
+
+Mobile data controls NetworkManager GSM connections. Turning it off disables automatic GSM bearer activation and disconnects existing GSM connections, while keeping the modem available for registration. Data on uses a matching saved profile by UUID or creates an automatic one for the SIM's home operator. NetworkManager uses `mobile-broadband-provider-info` for carrier configuration. The installed database is international, not a guarantee of service on every tariff, MVNO or roaming network. Existing manual APNs take precedence. Carrier support for calling, SMS, USSD and LTE voice varies.
+
+Airplane mode turns off Wi-Fi and WWAN in NetworkManager, requests modem disable and low power, powers down Bluetooth and blocks the corresponding rfkill switches. Leaving it restores Wi-Fi, Bluetooth and data preferences independently. The mobile network page distinguishes a data request from an actual connection. A USSD code such as `*101#` requires registration; a timeout is not retried automatically because a carrier may already have processed the request.
+
+In **Settings → Internet**, tap a saved network to join it, or its gear to change auto-connect, DHCP/static IPv4, DNS, MAC policy, band and the automatic proxy URL. NetworkManager's PAC setting only applies to applications that honor it. Changes apply on the next join. QR sharing is for the active open or personal network when the shell has permission to access the information. A replacement passphrase is tested in a new profile before the previous one is made manual. Forgetting a profile requires confirmation.
+
+The tested `wcn36xx` driver advertises managed and AP modes, but `iw phy` reports `interface combinations are not supported`. There is no dual-station mode on this build. Selecting 2.4 or 5 GHz restricts a profile to one band and does not add a second link.
+
 ## Camera and recording
 
 The camera uses SoftISP automatic white balance and exposure, with separate profiles for HI846, GC8034 and GC2375H. The old fixed 4500 K matrix was shared across sensors without matching calibration data. The new profiles omit it. The GC8034 profile uses automatic black level pending physical measurements. Full-size still capture is separate from the preview and recording limits.

@@ -183,44 +183,48 @@ case "${1:-}" in
 		} >> /var/log/cheip-zram.txt 2>&1 || true
 		;;
 	wifi-connect)
-		# A Wi-Fi network with a password, for the shell that runs as the
-		# phone's user: SSID, UUID, SSID bytes and password on stdin (never on
-		# a command line), the keyfile written as root, readable only by root
-		IFS= read -r SSID || exit 2
-		IFS= read -r UUID || exit 2
-		IFS= read -r BYTES || exit 2
-		IFS= read -r PSK || exit 2
-		[ -n "$SSID" ] && [ -n "$BYTES" ] || exit 2
-		case "$UUID" in *[!0-9a-f-]*|"") exit 2 ;; esac
-		case "$BYTES" in *[!0-9\;]*) exit 2 ;; esac
-		nmcli connection delete id "$SSID" >/dev/null 2>&1 || true
-		FILE="/etc/NetworkManager/system-connections/cheip-${UUID}.nmconnection"
-		umask 0177
-		{
-			printf '[connection]\nid=%s\nuuid=%s\ntype=wifi\nautoconnect=true\n\n' "$(printf '%s' "$SSID" | tr '\r\n' '  ')" "$UUID"
-			printf '[wifi]\nmode=infrastructure\nssid=%s\n\n' "$BYTES"
-			printf '[wifi-security]\nkey-mgmt=wpa-psk\npsk=%s\n\n' "$PSK"
-			printf '[ipv4]\nmethod=auto\n\n[ipv6]\nmethod=auto\n'
-		} > "$FILE"
-		chmod 600 "$FILE"
-		nmcli connection load "$FILE" >/dev/null 2>&1 || true
-		if ERR=$(nmcli --wait 40 connection up uuid "$UUID" 2>&1); then
-			exit 0
-		fi
-		case "$ERR" in
-			*"No network"*|*"not found"*|*"Timeout"*|*"timed out"*)
-				nmcli dev wifi rescan >/dev/null 2>&1 || true
-				sleep 2
-				if ERR=$(nmcli --wait 40 connection up uuid "$UUID" 2>&1); then
-					exit 0
-				fi
-				;;
-		esac
-		nmcli connection delete uuid "$UUID" >/dev/null 2>&1 || true
-		rm -f "$FILE"
-		printf '%s\n' "$ERR" >&2
-		exit 1
-		;;
+        # The SSID and PSK arrive on stdin; no secrets in argv or logs.
+        # Try a new, private, non-autoconnecting profile. Only a successful
+        # activation can make this the preferred network on subsequent boots.
+        python3 - 3<&0 <<'PY'
+import os, re, subprocess, sys, uuid
+with os.fdopen(3, 'rb') as source:
+    fields = source.read(512).split(b'\n')
+if len(fields) != 3 or fields[-1] or any(b'\0' in f or b'\r' in f for f in fields):
+    sys.exit(2)
+ssid, psk = fields[:2]
+if not 1 <= len(ssid) <= 32 or not (8 <= len(psk) <= 63 or re.fullmatch(rb'[0-9A-Fa-f]{64}', psk)):
+    sys.exit(2)
+def escape(raw):
+    return raw.decode('utf-8').replace('\\', '\\\\').replace(' ', '\\s').replace('\t', '\\t')
+def nm(*args):
+    return subprocess.run(['nmcli', *args], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+uid = str(uuid.uuid4())
+path = '/etc/NetworkManager/system-connections/cheip-' + uid + '.nmconnection'
+os.umask(0o077)
+loaded = saved = False
+with open(path, 'x', encoding='utf-8') as f:
+    f.write('[connection]\nid=%s\nuuid=%s\ntype=wifi\nautoconnect=false\n\n' % (escape(ssid), uid))
+    f.write('[wifi]\nmode=infrastructure\nssid=%s\n\n' % ''.join('%d;' % b for b in ssid))
+    f.write('[wifi-security]\nkey-mgmt=wpa-psk\npsk=%s\n\n' % escape(psk))
+    f.write('[ipv4]\nmethod=auto\n\n[ipv6]\nmethod=auto\n')
+try:
+    loaded = nm('connection', 'load', path)
+    if not loaded or not nm('--wait', '35', 'connection', 'up', 'uuid', uid):
+        sys.exit(1)
+    saved = nm('connection', 'modify', 'uuid', uid, 'connection.autoconnect', 'yes')
+    if not saved:
+        sys.exit(1)
+finally:
+    if not saved:
+        if loaded:
+            nm('connection', 'delete', 'uuid', uid)
+        try:
+            os.unlink(path)
+        except FileNotFoundError:
+            pass
+PY
+        ;;
 	wifi-restart)
 		# Settings > Network: the Wi-Fi core is not answering. The audio DSP
 		# stops (it can hold the core's memory) and stays off, then the core
@@ -1041,6 +1045,12 @@ CONF
 		# while the phone is on); it never does on its own once it found
 		# the modem without a SIM
 		case "${2:-}" in
+            enable)
+                [ "$(LC_ALL=C nmcli radio wwan)" = enabled ] || exit 1
+                if mmcli -m any -K 2>/dev/null | grep -Eq '^modem[.]generic[.]power-state +: low$'; then
+                    timeout 8 mmcli -m any --set-power-state-on >/dev/null 2>&1 || true
+                fi
+                timeout 12 mmcli -m any --enable >/dev/null 2>&1 ;;
 			reprobe) rc-service modemmanager restart >/dev/null 2>&1 & ;;
 			# gps-on: the modem's GPS straight over QMI, also without a SIM
 			# (ModemManager gives up on a modem with no SIM and never turns
@@ -1138,25 +1148,42 @@ PY
 					echo "no AT port (/dev/wwan0at0)" >&2; exit 1
 				fi
 				;;
-			ussd)
-				CODE="${3:-}"
-				echo "$CODE" | grep -Eqx '[*#0-9]{2,20}#' || { echo "invalid USSD code" >&2; exit 2; }
-				command -v mmcli >/dev/null 2>&1 || { echo "mmcli missing" >&2; exit 1; }
-				timeout 20 mmcli -m any --3gpp-ussd-initiate="$CODE" 2>&1 || true
-				;;
-			*) echo "uso: modem reprobe|gps-on|band|at|ussd" >&2; exit 2 ;;
-		esac
-		;;
-	airplane)
-		# every radio off (on) or back on (off)
-		case "${2:-}" in
-			on) rfkill block all ;;
-			off) rfkill unblock all ;;
-			*) echo "uso: airplane on|off" >&2; exit 2 ;;
-		esac
-		# radios without an rfkill switch: the device ships its own part
-		[ ! -x /usr/libexec/cheip/cheip-airplane ] || /usr/libexec/cheip/cheip-airplane "$2"
-		;;
+            *) echo "usage: modem reprobe|enable|gps-on|band|at" >&2; exit 2 ;;
+        esac
+        ;;
+    airplane)
+        export LC_ALL=C
+        rc=0
+        case "${2:-}" in
+            on)
+                # A QRTR modem may have no rfkill switch at all. Continue
+                # through the other radios even if one driver fails.
+                nmcli radio wifi off || rc=1
+                nmcli radio wwan off || rc=1
+                rfkill block wlan || rc=1
+                rfkill block wwan || rc=1
+                timeout 4 bluetoothctl power off >/dev/null 2>&1 || true
+                rfkill block bluetooth || rc=1
+                if mmcli -L 2>/dev/null | grep -q '/Modem/'; then
+                    timeout 10 mmcli -m any --disable >/dev/null 2>&1 || true
+                    timeout 8 mmcli -m any --set-power-state-low >/dev/null 2>&1 || true
+                    mmcli -m any -K 2>/dev/null | grep -Eq '^modem[.]generic[.]state +: (disabled|locked|failed)$' || rc=1
+                fi
+                [ "$(nmcli -g WIFI,WWAN radio)" = disabled:disabled ] || rc=1
+                if rfkill -rn -o TYPE,SOFT | grep -Eq '^(bluetooth|wlan|wwan) +unblocked'; then rc=1; fi
+                ;;
+            off)
+                # Leave WLAN and Bluetooth to the saved preferences. Never
+                # unblock unrelated rfkill switches.
+                rfkill unblock wwan || rc=1
+                ;;
+            *) echo "usage: airplane on|off" >&2; exit 2 ;;
+        esac
+        if [ -x /usr/libexec/cheip/cheip-airplane ]; then
+            /usr/libexec/cheip/cheip-airplane "$2" || rc=1
+        fi
+        exit "$rc"
+        ;;
 	flag)
 		# Marker files the shell keeps in /var/lib/cheip (it is a normal user,
 		# the folder is root's). Only these names

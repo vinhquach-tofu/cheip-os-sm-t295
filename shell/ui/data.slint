@@ -33,7 +33,11 @@ export struct TabRow { title: string, url: string, initial: string }
 export struct StorageRow { label: string, size: string, detail: string, frac: float, start: float, icon: string, hue: int }
 export struct FileRow { name: string, info: string, kind: int, thumb: image, has-thumb: bool, selected: bool }
 export struct CatRow { id: string, label: string, glyph: string, detail: string }
-export struct WifiRow { ssid: string, signal: int, secure: bool, active: bool }
+export struct WifiRow {
+    ssid: string, signal: int, secure: bool, active: bool, uuid: string,
+    auto-join: bool, manual: bool, address: string, gateway: string,
+    dns: string, mac: string, band: string, proxy: string, personal: bool,
+}
 
 export struct AlarmRow { id: int, time: string, label: string, days: string, on: bool, next: string, mask: int }
 export struct CountryRow { cc: string, name: string, dial: string }
@@ -1098,6 +1102,15 @@ export global Settings {
     callback lock-verified();
     in property <bool> wifi-on: true;
     in property <[WifiRow]> networks;
+    in-out property <WifiRow> wifi-edit;
+    in-out property <string> wifi-address;
+    in-out property <string> wifi-gateway;
+    in-out property <string> wifi-dns;
+    in-out property <string> wifi-proxy;
+    in property <image> wifi-qr;
+    in property <bool> qr-visible;
+    in-out property <string> wifi-password;
+    in-out property <string> wifi-prompt;
     in property <bool> wifi-busy: false;
     in property <string> wifi-msg: "";
     in property <bool> bt-on: false;
@@ -1136,7 +1149,9 @@ export global Settings {
     callback row-toggled(string, bool);
     callback row-slid(string, float);
     callback wifi-scan();
-    callback wifi-connect(string, string);
+    callback wifi-connect(WifiRow, string);
+    callback wifi-details(WifiRow);
+    callback wifi-action(string);
     // Display > Frame rate: the choices this panel allows and the one in use
     in property <[string]> fps-choices: ["Dynamic (30 to 60 fps)", "30 fps", "60 fps"];
     in property <int> fps-cur: 0;

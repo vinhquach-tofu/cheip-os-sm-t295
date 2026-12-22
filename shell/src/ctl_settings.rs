@@ -6,14 +6,28 @@ use crate::with;
 use crate::*;
 use slint::{ComponentHandle, SharedString};
 
-fn wifi_rows(v: Vec<sys::WifiNet>) -> Vec<WifiRow> {
-    v.into_iter().map(|n| WifiRow { ssid: n.ssid.into(), signal: n.signal, secure: n.secure, active: n.active }).collect()
+fn wifi_rows(v: Vec<(sys::WifiNet, crate::wifi::Profile)>) -> Vec<WifiRow> {
+    v.into_iter().map(|(n,p)| WifiRow {
+        ssid: n.ssid.into(), signal: n.signal, secure: n.secure, active: n.active,
+        uuid: p.id.into(), auto_join: p.auto, manual: p.manual, address: p.address.into(),
+        gateway: p.gateway.into(), dns: p.dns.into(), mac: p.mac.into(), band: p.band.into(),
+        proxy: p.proxy.into(), personal: p.security == "wpa-psk",
+    }).collect()
+}
+
+pub fn hide_wifi_private(ui: &AppWindow) {
+    let s = ui.global::<Settings>();
+    s.set_wifi_qr(Default::default());
+    s.set_qr_visible(false);
+    s.set_wifi_password("".into());
+    s.set_wifi_prompt("".into());
 }
 
 fn scan(ui: &AppWindow, msg: Option<String>) {
     let s = ui.global::<Settings>();
+    if !ui.global::<Sys>().get_wifi_on() || s.get_wifi_busy() { return; }
     s.set_wifi_busy(true);
-    s.set_wifi_msg("".into());
+    s.set_wifi_msg(msg.clone().unwrap_or_default().into());
     let weak = ui.as_weak();
     std::thread::spawn(move || {
         // just switched on, the radio needs a few seconds before it sees
@@ -21,6 +35,7 @@ fn scan(ui: &AppWindow, msg: Option<String>) {
         let mut nets = sys::wifi_scan();
         if nets.is_empty() {
             for _ in 0..3 {
+                if crate::radios::blocked() { break; }
                 std::thread::sleep(std::time::Duration::from_secs(3));
                 nets = sys::wifi_scan();
                 if !nets.is_empty() {
@@ -34,11 +49,13 @@ fn scan(ui: &AppWindow, msg: Option<String>) {
                 nets = more;
             }
         }
+        let count = nets.len();
+        let nets = crate::wifi::merge(nets, crate::wifi::profiles());
         let _ = slint::invoke_from_event_loop(move || {
             let Some(ui) = weak.upgrade() else { return };
             let s = ui.global::<Settings>();
             s.set_wifi_busy(false);
-            let label = msg.unwrap_or_else(|| if nets.is_empty() { "No networks found".into() } else { format!("{} networks", nets.len()) });
+            let label = msg.unwrap_or_else(|| if count == 0 { "No networks found".into() } else { format!("{count} networks") });
             s.set_wifi_msg(label.into());
             s.set_networks(model(wifi_rows(nets)));
         });
@@ -49,7 +66,7 @@ fn scan(ui: &AppWindow, msg: Option<String>) {
 pub fn demo_networks(ui: &AppWindow, nets: Vec<sys::WifiNet>) {
     let s = ui.global::<Settings>();
     s.set_wifi_msg(format!("{} networks", nets.len()).into());
-    s.set_networks(model(wifi_rows(nets)));
+    s.set_networks(model(wifi_rows(crate::wifi::merge(nets, Vec::new()))));
 }
 
 // ---------- Pagine generiche ----------
@@ -151,7 +168,7 @@ fn bt_tap(ui: &AppWindow, mac: &str) {
 }
 
 /// Pagine disegnate a mano nello .slint
-const CUSTOM: [&str; 11] = ["wifi", "sound", "battery", "storage", "android", "update", "appinfo", "style", "display", "keyboard", "aod"];
+const CUSTOM: [&str; 12] = ["wifi", "wifi-profile", "sound", "battery", "storage", "android", "update", "appinfo", "style", "display", "keyboard", "aod"];
 
 fn row(kind: i32, key: &str, title: &str, sub: &str, glyph: SharedString, on: bool, value: f32) -> SRow {
     SRow { kind, key: key.into(), title: crate::i18n::tr(title).into(), subtitle: crate::i18n::tr(sub).into(), glyph, on, value }
@@ -789,14 +806,18 @@ fn build(ui: &AppWindow, st: &State, page: &str) -> (String, Vec<SRow>) {
             }
             let carrier = ui.global::<Settings>().get_modem_operator().to_string();
             let signal = ui.global::<Settings>().get_modem_signal().to_string();
+            let state = ui.global::<Settings>().get_modem_state().to_string();
+            let data_label = if state == "connected" { "Connected" } else if t("dati") { "Waiting for a data connection" } else { "Turn off data without turning off the modem" };
             v.extend([
                 // no modem: the switch could only lie, so it is shown off with the reason
-                if st.modem_ok { sw("t:dati", "Mobile data", "Use data over the mobile network", t("dati")) } else { off("Mobile data", "Needs a modem driver") },
+                if t("airplane") { off("Mobile data", "Airplane mode") }
+                else if st.modem_ok || sys::has_cell() || !state.is_empty() { sw("t:dati", "Mobile data", data_label, t("dati")) }
+                else { off("Mobile data", "Modem not available") },
                 sw("t:airplane", "Airplane mode", "Turns off all radios", t("airplane")),
                 sw("t:adblock", "System ad blocker", "Zero-RAM /etc/hosts ad & tracker blocking", ui.global::<Sys>().get_adblock_on()),
                 off("Hotspot", "Needs mobile data and tethering support"),
                 h("SIM"),
-                val("", "Carrier", if carrier.is_empty() { "No SIM card found" } else { &carrier }),
+                val("", "Carrier", if t("airplane") { "Airplane mode" } else if carrier.is_empty() { &state } else { &carrier }),
                 val("", "Signal", if signal.is_empty() { "No signal" } else { &signal }),
             ]);
             ("Network & internet".into(), v)
@@ -1380,6 +1401,7 @@ fn show(ui: &AppWindow, st: &State) {
 /// Clears the transient Settings UI state: open sheets, search, and with
 /// `stack` the page stack too so nothing stale stays behind
 fn wipe(ui: &AppWindow, stack: bool) {
+    hide_wifi_private(ui);
     let g = ui.global::<Settings>();
     g.set_choice_open(false);
     g.set_name_open(false);
@@ -1404,6 +1426,12 @@ pub fn closed(ui: &AppWindow) {
 /// Redraws the open page from a handler that already holds the state
 pub fn reshow(ui: &AppWindow, st: &State) {
     show(ui, st);
+}
+
+pub fn refresh_network(ui: &AppWindow, st: &State) {
+    if page_open("gen") && STACK.with(|s| s.borrow().last().is_some_and(|p| p == "network")) {
+        show(ui, st);
+    }
 }
 
 pub fn refresh(ui: &AppWindow) {
@@ -1745,6 +1773,7 @@ pub fn wire(ui: &AppWindow, st: &Shared) {
     }));
     s.on_back(with!(ui, st, |ui, s| {
         let g = ui.global::<Settings>();
+        hide_wifi_private(&ui);
         // Always dismiss open modal/choice sheets BEFORE navigating back a page!
         if g.get_choice_open() {
             g.set_choice_open(false);
@@ -2012,7 +2041,7 @@ pub fn wire(ui: &AppWindow, st: &Shared) {
             ui.global::<Sys>().invoke_toggle(id.into());
             // When Bluetooth is switched on inside Settings > Connected devices,
             // wait briefly for rfkill unblock + adapter power-on, then auto-scan.
-            if id == "bt" && on {
+            if id == "bt" && on && ui.global::<Sys>().get_bt_on() {
                 let live = shared().map(|st| st.borrow().live).unwrap_or(false);
                 if live {
                     let weak = ui.as_weak();
@@ -2376,23 +2405,84 @@ pub fn wire(ui: &AppWindow, st: &Shared) {
             scan(&ui, None);
         }
     }));
-    s.on_wifi_connect(with!(ui, st, |ui, s, ssid, pass| {
-        if !s.live {
-            return;
-        }
+    s.on_wifi_connect(with!(ui, st, |ui, s, row, pass| {
         let g = ui.global::<Settings>();
+        if !s.live || g.get_wifi_busy() || !s.toggle_on("wifi") { return; }
+        let ssid = row.ssid.to_string();
+        let id = row.uuid.to_string();
+        let secure = row.secure;
+        let pass = pass.to_string();
+        hide_wifi_private(&ui);
         g.set_wifi_busy(true);
         g.set_wifi_msg(format!("Connecting to {ssid}…").into());
         let weak = ui.as_weak();
         std::thread::spawn(move || {
-            let res = sys::wifi_connect(&ssid, &pass);
+            let res = crate::wifi::connect(&ssid, &id, &pass, secure);
             let _ = slint::invoke_from_event_loop(move || {
                 let Some(ui) = weak.upgrade() else { return };
+                let g = ui.global::<Settings>();
+                g.set_wifi_busy(false);
                 let msg = match res {
                     Ok(()) => format!("Connected to {ssid}"),
-                    Err(e) => e,
+                    Err(e) => e.into(),
                 };
-                scan(&ui, Some(msg));
+                if g.get_page() == "wifi-profile" {
+                    if res.is_ok() { g.invoke_back(); }
+                    toast(&ui, &msg);
+                } else if g.get_page() == "wifi" { scan(&ui, Some(msg)); }
+            });
+        });
+    }));
+    s.on_wifi_details(with!(ui, st, |ui, s, row| {
+        let g = ui.global::<Settings>();
+        if row.uuid.is_empty() || g.get_wifi_busy() { return; }
+        g.set_wifi_address(row.address.clone());
+        g.set_wifi_gateway(row.gateway.clone());
+        g.set_wifi_dns(row.dns.clone());
+        g.set_wifi_proxy(row.proxy.clone());
+        g.set_wifi_edit(row);
+        push_page(&ui, &s, "wifi-profile");
+    }));
+    s.on_wifi_action(with!(ui, st, |ui, s, action| {
+        let g = ui.global::<Settings>();
+        if !s.live || g.get_wifi_busy() || g.get_page() != "wifi-profile" { return; }
+        hide_wifi_private(&ui);
+        if action == "hide" { return; }
+        let row = g.get_wifi_edit();
+        let p = crate::wifi::Profile {
+            id: row.uuid.to_string(), ssid: row.ssid.to_string(), auto: row.auto_join,
+            manual: row.manual, address: g.get_wifi_address().to_string(), gateway: g.get_wifi_gateway().to_string(),
+            dns: g.get_wifi_dns().to_string(), mac: row.mac.to_string(), band: row.band.to_string(),
+            proxy: g.get_wifi_proxy().to_string(), ..Default::default()
+        };
+        let weak = ui.as_weak();
+        g.set_wifi_busy(true);
+        std::thread::spawn(move || {
+            let qr = if action == "share" { crate::wifi::share(&p.id) } else { None };
+            let result = match action.as_str() {
+                "save" | "forget" => crate::wifi::change(&p, action == "forget"),
+                _ => Err("QR sharing is unavailable for this connection"),
+            };
+            let _ = slint::invoke_from_event_loop(move || {
+                let Some(ui) = weak.upgrade() else { return };
+                let g = ui.global::<Settings>();
+                g.set_wifi_busy(false);
+                if !page_open("wifi-profile") || g.get_wifi_edit().uuid.as_str() != p.id || ui.global::<Shell>().get_screen_off() { return; }
+                if let Some((rgb, n)) = qr {
+                    let pixels = slint::SharedPixelBuffer::<slint::Rgb8Pixel>::clone_from_slice(&rgb, n, n);
+                    g.set_wifi_qr(slint::Image::from_rgb8(pixels));
+                    g.set_qr_visible(true);
+                    slint::Timer::single_shot(std::time::Duration::from_secs(45), move || {
+                        if let Some(ui) = crate::controller::ui_handle() {
+                            let g = ui.global::<Settings>();
+                            g.set_wifi_qr(Default::default());
+                            g.set_qr_visible(false);
+                        }
+                    });
+                } else {
+                    if result.is_ok() { g.invoke_back(); }
+                    toast(&ui, result.unwrap_or_else(|err| err));
+                }
             });
         });
     }));

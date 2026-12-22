@@ -1737,49 +1737,6 @@ pub fn android_booted() -> bool {
     false
 }
 
-pub fn radio(kind: &str, on: bool) {
-    // NetworkManager per wifi e dati, rfkill per il bluetooth
-    match kind {
-        // off the UI thread: NetworkManager can take seconds to answer
-        "wifi" => {
-            std::thread::spawn(move || {
-                run("nmcli", &["radio", "wifi", if on { "on" } else { "off" }]);
-                if on {
-                    wifi_autoconnect();
-                }
-            });
-        }
-        "wwan" => {
-            std::thread::spawn(move || {
-                if !has_cell() {
-                    return;
-                }
-                run("nmcli", &["radio", "wwan", if on { "on" } else { "off" }]);
-                if on {
-                    // the mobile connection with the operator's APN, made once
-                    crate::modem::ensure_data_connection();
-                    run("nmcli", &["connection", "up", "Mobile data"]);
-                }
-            });
-        }
-        "bluetooth" => {
-            // through the helper (root): rfkill and the BlueZ adapter power
-            let on = on;
-            std::thread::spawn(move || {
-                helper(&["bt", if on { "on" } else { "off" }]);
-            });
-        }
-        "all" => {
-            // airplane mode: rfkill needs root, as for Bluetooth
-            let on = on;
-            std::thread::spawn(move || {
-                helper(&["airplane", if on { "off" } else { "on" }]);
-            });
-        }
-        _ => {}
-    }
-}
-
 /// A wireless network interface exists (driver and firmware loaded)
 /// Associated to a network: a wireless interface that is up with carrier
 pub fn wifi_connected() -> bool {
@@ -1984,11 +1941,7 @@ pub fn self_ticks() -> Option<u64> {
 }
 
 pub fn wifi_on() -> bool {
-    Command::new("nmcli")
-        .args(["radio", "wifi"])
-        .output()
-        .map(|o| String::from_utf8_lossy(&o.stdout).trim() == "enabled")
-        .unwrap_or(true)
+    crate::radios::nm(&["radio", "wifi"]).as_deref() == Some("enabled")
 }
 
 pub fn waydroid_installed() -> bool {
@@ -2095,7 +2048,7 @@ pub fn parse_wifi(s: &str) -> Vec<WifiNet> {
             secure: !f[3].trim().is_empty() && f[3].trim() != "--",
         };
         // Stessa rete su più access point: teniamo il segnale migliore
-        match v.iter_mut().find(|n| n.ssid == net.ssid) {
+        match v.iter_mut().find(|n| n.ssid == net.ssid && n.secure == net.secure) {
             Some(n) => {
                 n.signal = n.signal.max(net.signal);
                 n.active |= net.active;
@@ -2105,42 +2058,6 @@ pub fn parse_wifi(s: &str) -> Vec<WifiNet> {
     }
     v.sort_by(|a, b| b.active.cmp(&a.active).then(b.signal.cmp(&a.signal)));
     v
-}
-
-/// After Wi-Fi is switched on: join the saved network with the strongest
-/// signal (NetworkManager alone picks the last used one, maybe out of range)
-pub fn wifi_autoconnect() {
-    let out = |args: &[&str]| Command::new("nmcli").args(args).output()
-        .map(|o| String::from_utf8_lossy(&o.stdout).to_string()).unwrap_or_default();
-    // Saved Wi-Fi profiles: uuid and the SSID they are for
-    let mut saved: Vec<(String, String)> = Vec::new();
-    for line in out(&["-t", "-f", "UUID,TYPE", "con", "show"]).lines() {
-        let f = split_terse(line);
-        if f.len() >= 2 && f[1].contains("wireless") {
-            let ssid = out(&["-g", "802-11-wireless.ssid", "con", "show", &f[0]]).trim().to_string();
-            if !ssid.is_empty() {
-                saved.push((f[0].clone(), ssid));
-            }
-        }
-    }
-    if saved.is_empty() {
-        return;
-    }
-    // The radio needs a moment after "on"; NM may join one by itself meanwhile
-    for _ in 0..8 {
-        std::thread::sleep(std::time::Duration::from_secs(2));
-        if wifi_connected() {
-            return;
-        }
-        let nets = wifi_scan();
-        let best = nets.iter().filter(|n| saved.iter().any(|(_, s)| *s == n.ssid)).max_by_key(|n| n.signal);
-        if let Some(n) = best {
-            if let Some((uuid, _)) = saved.iter().find(|(_, s)| *s == n.ssid) {
-                let _ = Command::new("nmcli").args(["con", "up", "uuid", uuid]).output();
-                return;
-            }
-        }
-    }
 }
 
 /// Lumia MSM8x26 wcnss firmware cannot scan off-channel while associated
@@ -2207,80 +2124,6 @@ pub fn saver_words() -> String {
     let (on, total, khz) = saver_plan();
     let speed = if khz >= 1_000_000 { format!("{:.2} GHz", khz as f32 / 1_000_000.0) } else { format!("{} MHz", khz / 1000) };
     crate::i18n::tr("%1 of %2 cores, up to %3").replace("%1", &on.to_string()).replace("%2", &total.to_string()).replace("%3", &speed)
-}
-
-pub fn wifi_connect(ssid: &str, password: &str) -> Result<(), String> {
-    if password.is_empty() {
-        let out = Command::new("nmcli").args(["dev", "wifi", "connect", ssid]).output().map_err(|_| "NetworkManager not available".to_string())?;
-        return if out.status.success() { Ok(()) } else { Err("Connection failed".into()) };
-    }
-    // The password never goes on a command line (every process can read
-    // those in /proc): a keyfile only root can read, loaded by NetworkManager
-    let _ = Command::new("nmcli").args(["connection", "delete", "id", ssid]).output();
-    let uuid = fs::read_to_string("/proc/sys/kernel/random/uuid").map(|u| u.trim().to_string()).unwrap_or_default();
-    if uuid.is_empty() {
-        return Err("Connection failed".into());
-    }
-    let bytes: String = ssid.bytes().map(|b| format!("{b};")).collect();
-    let psk: String = password.chars().filter(|c| *c != '\n' && *c != '\r').collect();
-    // The shell runs as the phone's user (0.6.36): the keyfile folder is
-    // root's, so the helper writes it, the password on its stdin
-    #[cfg(unix)]
-    if unsafe { libc::geteuid() } != 0 {
-        use std::io::Write;
-        let ssid_line = ssid.replace(['\n', '\r'], " ");
-        let mut child = Command::new("doas")
-            .args(["-n", "/usr/libexec/cheip/cheip-helper", "wifi-connect"])
-            .stdin(std::process::Stdio::piped())
-            .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::piped())
-            .spawn()
-            .map_err(|_| "Connection failed".to_string())?;
-        if let Some(mut i) = child.stdin.take() {
-            let _ = write!(i, "{ssid_line}\n{uuid}\n{bytes}\n{psk}\n");
-        }
-        let out = child.wait_with_output().map_err(|_| "Connection failed".to_string())?;
-        if out.status.success() {
-            return Ok(());
-        }
-        let err = String::from_utf8_lossy(&out.stderr).to_string();
-        return if err.contains("Secrets were required") || err.contains("secrets") || err.contains("802-1X") {
-            Err("Wrong password".into())
-        } else {
-            Err("Connection failed".into())
-        };
-    }
-    let file = format!("/etc/NetworkManager/system-connections/cheip-{uuid}.nmconnection");
-    let body = format!(
-        "[connection]\nid={}\nuuid={uuid}\ntype=wifi\nautoconnect=true\n\n[wifi]\nmode=infrastructure\nssid={bytes}\n\n[wifi-security]\nkey-mgmt=wpa-psk\npsk={psk}\n\n[ipv4]\nmethod=auto\n\n[ipv6]\nmethod=auto\n",
-        ssid.replace(['\n', '\r'], " ")
-    );
-    {
-        use std::io::Write;
-        let mut o = fs::OpenOptions::new();
-        o.write(true).create(true).truncate(true);
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::OpenOptionsExt;
-            o.mode(0o600);
-        }
-        let mut f = o.open(&file).map_err(|_| "Connection failed".to_string())?;
-        f.write_all(body.as_bytes()).map_err(|_| "Connection failed".to_string())?;
-    }
-    let _ = Command::new("nmcli").args(["connection", "load", &file]).output();
-    let out = Command::new("nmcli").args(["--wait", "40", "connection", "up", "uuid", &uuid]).output().map_err(|_| "NetworkManager not available".to_string())?;
-    if out.status.success() {
-        Ok(())
-    } else {
-        let err = String::from_utf8_lossy(&out.stderr).to_string();
-        let _ = Command::new("nmcli").args(["connection", "delete", "uuid", &uuid]).output();
-        let _ = fs::remove_file(&file);
-        if err.contains("Secrets were required") || err.contains("secrets") || err.contains("802-1X") {
-            Err("Wrong password".into())
-        } else {
-            Err("Connection failed".into())
-        }
-    }
 }
 
 // ---------- Audio ----------

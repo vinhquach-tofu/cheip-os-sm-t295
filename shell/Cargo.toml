@@ -53,6 +53,7 @@ web = ["slint/backend-winit", "slint/renderer-femtovg", "dep:wasm-bindgen", "dep
 screens = ["native", "dep:i-slint-core", "slint/renderer-software", "slint/software-renderer-path", "slint/software-renderer-systemfonts"]
 
 [dependencies]
+qrcode = { version = "0.14.1", default-features = false }
 sha2 = { version = "0.10", optional = true }
 # The vault (saved passwords under the screen lock): the same ring rustls uses
 ring = { version = "0.17", optional = true }
