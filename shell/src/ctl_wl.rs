@@ -382,7 +382,10 @@ pub fn start(ui: &AppWindow) {
                 }
             }
         }
-        if HOOK_ALIVE.with(|h| h.get()) {
+        // A navigation-strip tap is replayed after the physical finger lifted.
+        // Both halves must use the Slint path: there is no future hook release.
+        let replay = crate::controller::ui_handle().is_some_and(|ui| ui.global::<Shell>().get_gbar_pass());
+        if !replay && HOOK_ALIVE.with(|h| h.get()) {
             // every finger comes from the hook: the TouchArea only says that
             // a touch began on the app, and where the app sits on screen
             if kind == 0 {

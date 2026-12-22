@@ -157,6 +157,11 @@ fn follow_proxy() {
                 continue;
             }
         };
+        // SM-T295 exposes buffered samples only. The proxy supplies orientation
+        // changes, not the raw vector used by the direct IIO path below.
+        if last.is_some() && o != last {
+            MOTION.store(crate::keys::mono_ms(), Ordering::Relaxed);
+        }
         settle(o, &mut last, &mut same);
     }
 }

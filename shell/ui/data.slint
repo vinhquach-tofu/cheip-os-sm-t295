@@ -288,6 +288,7 @@ export global Sys {
     callback clean-ram();
     // an accelerometer with a driver: Auto-rotate can work (Display settings)
     in-out property <bool> has-accel: true;
+    in property <bool> has-pocket-sensor: false;
     in-out property <bool> bat-ready: true;
     in-out property <bool> media-active: false;
     callback media-volume-changed(float);

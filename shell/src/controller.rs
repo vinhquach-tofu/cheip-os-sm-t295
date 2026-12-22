@@ -578,7 +578,7 @@ pub fn enter_aod(ui: &AppWindow, secs: u64) {
         return;
     }
     let live = shared().and_then(|st| st.try_borrow().ok().map(|s| s.live)).unwrap_or(false);
-    if live && sysg.get_pocket_mode() && sys::proximity_near() {
+    if live && sysg.get_has_pocket_sensor() && sysg.get_pocket_mode() && sys::proximity_near() {
         sh.set_aod_visible(false);
         AOD_TIMER.with(|t| *t.borrow_mut() = None);
         sys::set_screen(false);
@@ -1080,7 +1080,7 @@ pub fn on_key(k: crate::keys::Key) {
             // a real double press: the second one between 90 and 650 ms after
             // the first (faster is a bounce of the same press, it opened the
             // camera on a single press)
-            let gap = LAST_POWER.with(|l| now_ms.saturating_sub(l.get()));
+            let gap = LAST_POWER.with(|l| if l.get() == 0 { u64::MAX } else { now_ms.saturating_sub(l.get()) });
             if gap < 90 {
                 return;
             }
@@ -4750,18 +4750,22 @@ pub fn wire(ui: &AppWindow, store: Store, now: NaiveDateTime, live: bool) -> Sha
             static DT: std::cell::Cell<DoubleTapState> = const { std::cell::Cell::new(DoubleTapState::new()) };
         }
         let now = crate::keys::mono_ms();
-        if crate::ctl_rotate::recently_rotated(550) || crate::ctl_rotate::in_motion() {
+        let Some(ui) = ui_handle() else { return };
+        let was_off = ui.global::<Shell>().get_screen_off();
+        if !was_off && (crate::ctl_rotate::recently_rotated(550) || crate::ctl_rotate::in_motion()) {
             DT.with(|c| c.set(DoubleTapState::new()));
             return;
         }
         let fired = DT.with(|c| {
             let mut d = c.get();
+            if d.off != was_off {
+                d.last_tap_ms = 0;
+                d.off = was_off;
+            }
             let ok = d.tap(now, x, y);
             c.set(d);
             ok
         });
-        let Some(ui) = ui_handle() else { return };
-        let was_off = ui.global::<Shell>().get_screen_off();
         let sysg = ui.global::<Sys>();
         if !fired {
             // Single tap on off screen: glance Smart AOD for 12s (pocket-safe)
@@ -4776,7 +4780,7 @@ pub fn wire(ui: &AppWindow, store: Store, now: NaiveDateTime, live: bool) -> Sha
             }
             // Smart Pocket Mode: one-shot proximity check blocks accidental wake when covered
             let live = shared().map(|s| s.borrow().live).unwrap_or(false);
-            if live && sysg.get_pocket_mode() && sys::proximity_near() {
+            if live && sysg.get_has_pocket_sensor() && sysg.get_pocket_mode() && sys::proximity_near() {
                 return;
             }
         } else if !sysg.get_double_tap_sleep() {
@@ -5217,6 +5221,18 @@ pub fn wire(ui: &AppWindow, store: Store, now: NaiveDateTime, live: bool) -> Sha
         sysg.set_double_tap_sleep(pf("dt_sleep").map(|v| v > 0.5).unwrap_or(true));
         sysg.set_double_tap_wake(pf("dt_wake").map(|v| v > 0.5).unwrap_or(true));
         sysg.set_pocket_mode(pf("pocket_mode").map(|v| v > 0.5).unwrap_or(true));
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let weak = ui.as_weak();
+            std::thread::spawn(move || {
+                let usable = sys::has_proximity_readout();
+                let _ = slint::invoke_from_event_loop(move || {
+                    if let Some(ui) = weak.upgrade() {
+                        ui.global::<Sys>().set_has_pocket_sensor(usable);
+                    }
+                });
+            });
+        }
         let vol_skip = pf("vol_skip").map(|v| v > 0.5).unwrap_or(true);
         sysg.set_vol_skip(vol_skip);
         crate::keys::VOL_SKIP_ON.store(vol_skip, std::sync::atomic::Ordering::Relaxed);
@@ -6033,6 +6049,7 @@ fn set_screen_torch(ui: &AppWindow, on: bool) {
 
 #[derive(Clone, Copy, Default)]
 struct DoubleTapState {
+    off: bool,
     last_tap_ms: u64,
     last_x: f32,
     last_y: f32,
@@ -6041,7 +6058,7 @@ struct DoubleTapState {
 
 impl DoubleTapState {
     const fn new() -> Self {
-        Self { last_tap_ms: 0, last_x: 0.0, last_y: 0.0, last_toggle_ms: 0 }
+        Self { off: false, last_tap_ms: 0, last_x: 0.0, last_y: 0.0, last_toggle_ms: 0 }
     }
 
     fn tap(&mut self, now_ms: u64, x: f32, y: f32) -> bool {

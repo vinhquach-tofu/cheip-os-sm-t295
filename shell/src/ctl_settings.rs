@@ -889,7 +889,7 @@ fn build(ui: &AppWindow, st: &State, page: &str) -> (String, Vec<SRow>) {
             if hw().accel || !st.live { sw("x:autorotate", "Auto-rotate screen", crate::system::dev_str("Apps turn with the phone, the home stays upright"), pb(st, "autorotate", false)) } else { off("Auto-rotate screen", "Needs a sensor driver") },
             sw("p:smart_rotate", "Smart floating rotate button", "Shows a 3s rotate corner button when Auto-rotate is off", pb(st, "smart_rotate", true)),
             sw("p:dt_sleep", "Double-tap to turn off screen", "Tap twice on the status bar, empty home, or lock screen", pb(st, "dt_sleep", true)),
-            sw("p:dt_wake", "Double-tap to wake lock screen", "Tap twice on the off screen to wake onto Lock screen", pb(st, "dt_wake", true)),
+            sw("p:dt_wake", "Double-tap to wake lock screen", "Tap twice while touch is active. After deep sleep, use the power button.", pb(st, "dt_wake", true)),
             sw("p:edge_panel", "Edge Quick Panel", "Subtle side handle for instant app switching & tools", ui.global::<Sys>().get_edge_panel()),
             sw("p:perf_hud", "Live Performance HUD", "Show floating FPS, CPU temperature, RAM & battery overlay", ui.global::<Sys>().get_perf_hud()),
             nav("nav:aod", "Always-On Display & StandBy", "Clock styles, accent colors, media controls & pocket mode", i.get_clock_f()),

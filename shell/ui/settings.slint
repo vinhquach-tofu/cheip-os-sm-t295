@@ -568,7 +568,7 @@ export component SettingsApp inherits Rectangle {
         }
         SwitchItem {
             label: @tr("Double-tap to wake lock screen");
-            detail: @tr("Tap twice on the off screen to wake onto Lock screen");
+            detail: @tr("Tap twice while touch is active. After deep sleep, use the power button.");
             on: Sys.double-tap-wake; toggled(v) => { Settings.row-toggled("p:dt_wake", v); }
         }
         SwitchItem {
@@ -714,8 +714,9 @@ export component SettingsApp inherits Rectangle {
         }
         SwitchItem {
             last: true; label: @tr("Smart pocket mode");
-            detail: @tr("Uses proximity sensor to pause AOD & block accidental wake");
-            on: Sys.pocket-mode; toggled(v) => { Settings.row-toggled("p:pocket_mode", v); }
+            enabled: Sys.has-pocket-sensor;
+            detail: Sys.has-pocket-sensor ? @tr("Uses proximity sensor to pause AOD & block accidental wake") : @tr("No proximity reading is available");
+            on: Sys.has-pocket-sensor && Sys.pocket-mode; toggled(v) => { Settings.row-toggled("p:pocket_mode", v); }
         }
         Header { text: @tr("   StandBy & Bedtime"); }
         SwitchItem {

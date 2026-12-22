@@ -1199,7 +1199,12 @@ pub fn collect_device_info(panel_rate: u32) -> DeviceInfo {
     }
     sensor_rows.push((crate::i18n::tr("Accelerometer"), sensor_summary("in_accel")));
     sensor_rows.push((crate::i18n::tr("Ambient light"), sensor_summary("in_illuminance")));
-    sensor_rows.push((crate::i18n::tr("Proximity"), sensor_summary("in_proximity")));
+    let prox = if has_proximity_readout() {
+        crate::i18n::tr("Available for pocket mode")
+    } else if iio_has("in_proximity") {
+        crate::i18n::tr("Kernel device detected; no pocket mode readout")
+    } else { crate::i18n::tr("Not detected") };
+    sensor_rows.push((crate::i18n::tr("Proximity"), prox));
     sensor_rows.push((
         crate::i18n::tr("Sensor proxy"),
         if sensor_proxy_present() { crate::i18n::tr("Installed") } else { crate::i18n::tr("Not installed") },
@@ -1479,6 +1484,17 @@ pub fn has_light_sensor() -> bool {
 
 pub fn has_accelerometer() -> bool {
     iio_has("in_accel") || crate::sensorproxy::has("HasAccelerometer")
+}
+
+/// A buffered IIO channel alone cannot answer the one-shot pocket check.
+pub fn has_proximity_readout() -> bool {
+    let direct = fs::read_dir("/sys/bus/iio/devices").is_ok_and(|it| it.flatten().any(|e| {
+        let p = e.path();
+        let name = read_trim(p.join("name")).unwrap_or_default().to_lowercase();
+        (name.contains("smgr") || name.contains("prox")) &&
+            ["in_proximity_raw", "in_proximity0_raw", "in_proximity_input"].iter().any(|f| p.join(f).exists())
+    }));
+    direct || crate::sensorproxy::has_proximity()
 }
 
 /// On-demand Smart Pocket Mode check using SM-T295 `qcom-smgr-prox` IIO or

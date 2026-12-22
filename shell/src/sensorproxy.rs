@@ -285,6 +285,11 @@ mod imp {
         }
     }
 
+    /// Do not infer proximity from the presence of an unrelated accelerometer.
+    pub fn has_proximity() -> bool {
+        matches!(Conn::system().and_then(|mut c| c.get("HasProximity")), Some(Val::Bool(true)))
+    }
+
     /// The connection holding the light claim, and the proxy it was made with
     static LIGHT: Mutex<Option<(Conn, String)>> = Mutex::new(None);
 
@@ -364,6 +369,7 @@ mod imp {
     pub fn has(_: &str) -> bool {
         false
     }
+    pub fn has_proximity() -> bool { false }
     pub fn light_lux() -> Option<f32> {
         None
     }

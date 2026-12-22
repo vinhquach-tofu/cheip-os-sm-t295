@@ -24,6 +24,10 @@ The SM-T295 has no physical fingerprint reader. The SDM429 Samsung board tree us
 
 The FocalTech touchscreen has no configured wake IRQ in this port. Double-tap works while the display is blank and touch input is still running. After Linux enters s2idle, use the power key. Compare the power-key counters in `/var/log/cheip-sleep.log` before and after a short press; an RTC wake alone should leave the display dark.
 
+On the tested SM-T295 (`7.2.8-gtolte`, ILI9881C, FT8201), `pm8941_pwrkey` has wakeup enabled, the touch input has no `power/wakeup` control, and `pm8941_resin` is a separate IRQ. With double-tap wake enabled the shell waits 120 seconds of inactivity before normal suspend. While charging, the sleep helper normally skips suspend.
+
+The `qcom-smgr-accel` and `qcom-smgr-prox` devices expose buffered IIO channels. On this build SensorProxy reports `HasAccelerometer=true`, `HasProximity=false` and `HasAmbientLight=false`. No direct proximity sample is exposed either. Smart pocket mode requires a readable sample source. The accelerometer buffer was disabled while the screen was off, with the proxy still running.
+
 Settings → Device Info reads the active device tree and kernel interfaces. A configured camera is not proof of a working stream. PMI632 `health` describes the battery's operating state, not wear. Compare `charge_full` with `charge_full_design` under `/sys/class/power_supply/pmi632-battery/`; the initial design copy cannot establish wear. This driver does not expose `cycle_count`.
 
 ## Step-by-Step Installation
