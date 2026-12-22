@@ -31,7 +31,9 @@ def prepare(text):
         if re.search(r'\b(debug|verbose|diagnostic|recovery|rescue)\b', section[0], re.I):
             diagnostic |= section[0].strip() == 'label Cheip-Diagnostic'
             continue
-        if not any(re.match(r'^\s*(kernel|linux)\s+/vmlinuz\s*$', x, re.I) for x in section):
+        kernel = next((x for x in section if re.fullmatch(
+            r'\s*(kernel|linux)\s+/(vmlinuz|Image)\s*', x, re.I)), None)
+        if not kernel:
             continue
         is_jd = any(x.strip().endswith(JD) for x in section)
         jd |= is_jd
@@ -39,16 +41,17 @@ def prepare(text):
             if re.match(r'^\s*append\s+', lines[i], re.I):
                 lines[i] = append_line(lines[i])
                 if normal is None and not is_jd:
-                    normal = lines[i].strip()
+                    normal = (kernel, lines[i].strip())
     if not normal:
-        raise ValueError('no standard /vmlinuz entry with append arguments')
+        raise ValueError('no standard /Image or /vmlinuz entry with append arguments')
+    kernel, args = normal
     if not jd:
-        lines.extend(['', 'label Cheip OS (JD9367 Panel)', '\tkernel /vmlinuz',
-                      '\tfdt ' + JD, '\tinitrd /initramfs', '\t' + normal])
+        lines.extend(['', 'label Cheip OS (JD9367 Panel)', kernel,
+                      '\tfdt ' + JD, '\tinitrd /initramfs', '\t' + args])
     if not diagnostic:
-        lines.extend(['', 'label Cheip-Diagnostic', '\tkernel /vmlinuz',
+        lines.extend(['', 'label Cheip-Diagnostic', kernel,
                       '\tfdt /sdm429-samsung-gtolte.dtb', '\tinitrd /initramfs',
-                      '\t' + append_line(normal, True)])
+                      '\t' + append_line(args, True)])
     return '\n'.join(lines) + '\n'
 
 
