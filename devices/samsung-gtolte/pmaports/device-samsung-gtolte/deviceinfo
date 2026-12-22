@@ -29,4 +29,4 @@ deviceinfo_flash_offset_ramdisk="0x02800000"
 deviceinfo_flash_offset_second="0x00f00000"
 deviceinfo_flash_offset_tags="0x02600000"
 
-deviceinfo_kernel_cmdline="console=tty0 loglevel=4"
+deviceinfo_kernel_cmdline="quiet splash loglevel=3 logo.nologo vt.global_cursor_default=0 plymouth.ignore-serial-consoles"

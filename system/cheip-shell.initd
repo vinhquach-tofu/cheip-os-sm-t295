@@ -27,12 +27,17 @@ depend() {
 # Lumia 735 (msm8226/msm8926): its GPU, display pipe and charger need the
 # steps marked below; other phones skip them
 lumia() { grep -qaE 'qcom,msm8(2|9)26' /proc/device-tree/compatible 2>/dev/null; }
+gtolte() { grep -qa 'samsung,gtolte' /proc/device-tree/compatible 2>/dev/null; }
 
 start_pre() {
 	sysctl -q -p /etc/sysctl.d/90-cheip.conf 2>/dev/null || true
+	if gtolte; then
+		# Let the device own eMMC and reclaim policy after global defaults.
+		/usr/libexec/cheip/gtolte-tune || true
+	fi
 	# Boot files: if an update put back the stock device tree, this boot came up
 	# without the Lumia setup (one core, no GPU). Restore it and restart once
-	if [ ! -e /run/cheip-bootfix-done ]; then
+	if ! gtolte && [ ! -e /run/cheip-bootfix-done ]; then
 		touch /run/cheip-bootfix-done
 		out=$(/usr/libexec/cheip/cheip-bootfix 2>&1)
 		if echo "$out" | grep -q "put back" && [ ! -e /var/lib/cheip/bootfix-rebooted ]; then
@@ -77,7 +82,9 @@ start_pre() {
 	# shell's first frame replaces it (its own splash starts from the same logo)
 	command -v plymouth >/dev/null && plymouth quit --retain-splash 2>/dev/null
 	# Charger, battery ADC and power key drivers (no-op if built in or missing)
-	for m in qcom_smbb qcom_spmi_vadc pm8941_pwrkey; do modprobe "$m" 2>/dev/null; done
+	if ! gtolte; then
+		for m in qcom_smbb qcom_spmi_vadc pm8941_pwrkey; do modprobe "$m" 2>/dev/null; done
+	fi
 	# Charging: the charger may start with the 100 mA USB default, less than the
 	# phone uses. Allow 1 A from USB/wall and 1 A into the 2220 mAh battery (0.45 C)
 	# The PMIC goes back to its low default limit every time the cable is plugged
@@ -88,6 +95,14 @@ start_pre() {
 	touch /run/cheip-loops-started
 	( sleep 8
 	  while :; do
+		if gtolte; then
+			# PMI632: no Lumia SMB registers or periodic diagnostic dumps.
+			if [ -s /var/lib/cheip/charge-limit ]; then
+				/usr/libexec/cheip/cheip-helper charge-limit apply >/dev/null 2>&1 || true
+			fi
+			if [ -e /run/cheip-screen-off ]; then sleep 60; else sleep 15; fi
+			continue
+		fi
 		for p in smbb-usbin smbb-dcin; do
 			f=/sys/class/power_supply/$p/charge_control_limit
 			[ -w "$f" ] && [ "$(cat "$f" 2>/dev/null)" != 1000000 ] && echo 1000000 > "$f"
@@ -143,8 +158,11 @@ start_pre() {
 	rm -f /run/cheip-screen-off
 	# Fastest CPU clock available: the UI renders on the CPU. cpufreq-dt may load
 	# late, so try again in the background for a minute
-	( for i in 1 2 3 4 5 6; do
+	( rounds='1 2 3 4 5 6'
+	  if gtolte; then rounds='1 2'; fi
+	  for i in $rounds; do
 		for f in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do
+			[ ! -e /run/cheip-screen-off ] || break
 			# schedutil: full speed while drawing or loading, low clock when idle,
 			# so the charger is not eaten by four cores pinned at maximum
 			[ -w "$f" ] && { echo schedutil > "$f" 2>/dev/null || echo ondemand > "$f"; }
@@ -157,16 +175,20 @@ start_pre() {
 		# (cores and caps), screen-on floor: all in one place
 		/usr/libexec/cheip/cheip-helper cpu-apply
 		# the shell is the last thing the kernel kills when memory runs out
-		for p in $(pidof cheip-shell); do echo -800 > /proc/$p/oom_score_adj 2>/dev/null; done
-		# and the first for the CPU: touch and frames stay smooth while
-		# Android starts (all its threads, not only the main one)
 		for p in $(pidof cheip-shell); do
+			echo -800 > /proc/$p/oom_score_adj 2>/dev/null
+			if gtolte; then
+				# Favor the event loop, not encoders, downloads and indexing.
+				renice -n -4 -p "$p" >/dev/null 2>&1
+				continue
+			fi
 			for t in /proc/$p/task/*; do renice -n -6 -p "${t##*/}" >/dev/null 2>&1; done
 		done
+		if gtolte; then [ "$i" = 1 ] && sleep 4; continue; fi
 		sleep 10
 	done ) >/dev/null 2>&1 &
 	# Firefox from older versions goes away (Cheip Web is the browser)
-	/usr/libexec/cheip/cheip-helper browser cleanup >/dev/null 2>&1
+	if ! gtolte; then /usr/libexec/cheip/cheip-helper browser cleanup >/dev/null 2>&1; fi
 	# Why only one core: kernel lines about the secondary CPUs, shown in the diagnostics
 	dmesg 2>/dev/null | grep -iE "smp|secondary|cpu[123]|scm|boot address" | tail -n 3 | cut -c1-90 | tr '\n' ' ' > /var/log/cheip-smp.txt
 	chmod 644 /var/log/cheip-smp.txt
@@ -200,6 +222,7 @@ start_pre() {
 		  done ) >/dev/null 2>&1 &
 	fi
 	# Touchscreen missing (its first probe got no answer): try it again
+	if ! gtolte; then
 	( sleep 8
 	  for i in 1 2 3 4 5; do
 		grep -q "Synaptics" /proc/bus/input/devices && break
@@ -208,9 +231,10 @@ start_pre() {
 		done
 		sleep 3
 	  done ) >/dev/null 2>&1 &
+	fi
 	# Charger watchdog: in Linux the pm8226 charger never starts charging on
 	# its own (see the script). Once per boot, in the background
-	if [ ! -e /run/cheip-charge-started ]; then
+	if ! gtolte && [ ! -e /run/cheip-charge-started ]; then
 		touch /run/cheip-charge-started
 		( sleep 20; exec /usr/libexec/cheip/cheip-charge ) >/dev/null 2>&1 &
 	fi
@@ -226,8 +250,9 @@ start_pre() {
 		  # least and 4 GB at most (1 GB on the Lumia, 3 GB on a 6 GB phone)
 		  ZDEF=$(awk '/MemTotal/ {m = int(($2 / 1024 + 1023) / 1024) * 512; if (m < 1024) m = 1024; if (m > 4096) m = 4096; print m}' /proc/meminfo 2>/dev/null)
 		  ZDEF=${ZDEF:-1024}
+		  if gtolte; then ZDEF=2048; fi
 		  ZW=$(cat /var/lib/cheip/zram 2>/dev/null); ZW=${ZW:-$ZDEF}
-		  if grep -q zram0 /proc/swaps && [ "$(cat /sys/block/zram0/disksize 2>/dev/null)" != "$((ZW * 1048576))" ]; then
+		  if ! gtolte && grep -q zram0 /proc/swaps && [ "$(cat /sys/block/zram0/disksize 2>/dev/null)" != "$((ZW * 1048576))" ]; then
 			swapoff /dev/zram0 && echo 1 > /sys/block/zram0/reset
 		  fi
 		  if [ -e /sys/block/zram0 ] && ! grep -q zram0 /proc/swaps; then
@@ -256,7 +281,7 @@ start_pre() {
 		  # dropped (read back from the microSD they kept the CPU waiting 20 to
 		  # 50% of the time), and the kernel frees memory earlier in the
 		  # background instead of stalling the app that asks for it
-		  echo 180 > /proc/sys/vm/swappiness
+		  if gtolte; then echo 100 > /proc/sys/vm/swappiness; else echo 180 > /proc/sys/vm/swappiness; fi
 		  echo 125 > /proc/sys/vm/watermark_scale_factor
 		  cat /proc/swaps ) > /var/log/cheip-zram.txt 2>&1
 	fi

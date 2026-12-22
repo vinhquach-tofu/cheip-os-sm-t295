@@ -1,0 +1,42 @@
+#!/bin/sh
+# SM-T295, 2 GiB RAM. Avoid swapoff, cache dropping, frequency locking or
+# changes to thermal limits. Re-running this must not reset active swap.
+grep -qa 'samsung,gtolte' /proc/device-tree/compatible 2>/dev/null || exit 0
+
+set_if_changed() {
+	[ -w "$1" ] || return 0
+	[ "$(cat "$1" 2>/dev/null)" = "$2" ] || echo "$2" > "$1" 2>/dev/null || true
+}
+
+# Keep interactive eMMC requests ahead of long sequential background writes.
+q=/sys/block/mmcblk0/queue
+if grep -qw mq-deadline "$q/scheduler" 2>/dev/null && ! grep -q '\[mq-deadline\]' "$q/scheduler" 2>/dev/null; then
+	set_if_changed "$q/scheduler" mq-deadline
+fi
+set_if_changed "$q/read_ahead_kb" 128
+set_if_changed "$q/iosched/read_expire" 100
+set_if_changed "$q/iosched/write_expire" 1000
+
+# Have kswapd start reclaim before allocation stalls; use LZ4 zram first.
+# Bound dirty pages by bytes rather than a percentage of available memory.
+vm=/proc/sys/vm
+set_if_changed "$vm/swappiness" 100
+set_if_changed "$vm/page-cluster" 0
+set_if_changed "$vm/watermark_scale_factor" 125
+set_if_changed "$vm/dirty_background_bytes" 8388608
+set_if_changed "$vm/dirty_bytes" 33554432
+
+# Profiles still own frequency limits. The display-off path takes priority.
+if [ ! -e /run/cheip-screen-off ] && [ ! -e /var/lib/cheip/saver ]; then
+	for policy in /sys/devices/system/cpu/cpufreq/policy*; do
+		if grep -qw schedutil "$policy/scaling_available_governors" 2>/dev/null; then
+			set_if_changed "$policy/scaling_governor" schedutil
+		fi
+	done
+	for gpu in /sys/class/devfreq/*gpu*; do
+		if grep -qw simple_ondemand "$gpu/available_governors" 2>/dev/null; then
+			set_if_changed "$gpu/governor" simple_ondemand
+		fi
+	done
+fi
+exit 0

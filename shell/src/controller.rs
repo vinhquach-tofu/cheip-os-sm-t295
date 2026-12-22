@@ -3265,6 +3265,7 @@ pub fn apply_display_size(ui: &AppWindow, i: i32) {
     let tablet = px.width.min(px.height) as f32 / base >= 600.0;
     crate::system::TABLET.store(tablet, std::sync::atomic::Ordering::Relaxed);
     ui.global::<Sys>().set_tablet(tablet);
+    ui.global::<Sys>().set_gtolte(crate::update::is_gtolte_device());
     ui.global::<Sys>().set_dev(crate::system::dev_word().into());
     let scale = base * [0.875f32, 1.0, 1.08][i.clamp(0, 2) as usize];
     ui.global::<Sys>().set_display_size(i.clamp(0, 2));

@@ -3,6 +3,32 @@
 import { Theme } from "theme.slint";
 import { Shapes } from "shapes.slint";
 
+// The tablet already showed the Cheip theme in Plymouth. Keep the same
+// dark background and centered mark, then hand off without a second intro.
+export component TabletSplash inherits Rectangle {
+    background: #0a0d0c;
+    property <bool> leaving: false;
+    property <length> size: min(root.width, root.height) * 0.27;
+    opacity: root.leaving ? 0 : 1;
+    visible: self.opacity > 0;
+    animate opacity { duration: 200ms; easing: ease-out; }
+    Timer { interval: 400ms; running: !root.leaving; triggered => { root.leaving = true; } }
+    Path {
+        width: root.size; height: self.width;
+        x: (root.width - self.width) / 2; y: root.height * 0.42 - self.height / 2;
+        commands: Shapes.cookie; viewbox-width: 100; viewbox-height: 100; fill: #9addbd;
+    }
+    Text {
+        text: "C"; color: #0a3024; width: root.width; height: root.size; y: root.height * 0.42 - self.height / 2;
+        horizontal-alignment: center; vertical-alignment: center;
+        font-family: Theme.display; font-size: root.size * 0.52; font-weight: 700;
+    }
+    Text {
+        text: "Cheip OS"; color: #f2f5f3; width: root.width; y: root.height * 0.42 + root.size * 0.7;
+        horizontal-alignment: center; font-family: Theme.display; font-size: 32px; font-weight: 600;
+    }
+}
+
 export component BootSplash inherits Rectangle {
     // 0 dark, 1 bloom, 2 wordmark, 3 leaving, 4 gone
     property <int> phase: 0;

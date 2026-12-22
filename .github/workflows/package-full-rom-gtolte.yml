@@ -74,28 +74,7 @@ jobs:
             sudo cp work/kernel/boot/Image work/mnt_cache/Image
           fi
 
-          if [ -f work/mnt_cache/extlinux/extlinux.conf ]; then
-            sudo python3 - work/mnt_cache/extlinux/extlinux.conf << 'PY'
-          import pathlib, sys
-          p = pathlib.Path(sys.argv[1])
-          txt = p.read_text(encoding='utf-8', errors='replace')
-          if 'sdm429-samsung-gtolte-jd9367.dtb' not in txt:
-              append_line = ''
-              for line in txt.splitlines():
-                  if line.strip().startswith('append '):
-                      append_line = line.strip()
-                      break
-              if append_line:
-                  extra = (
-                      "\nlabel Cheip OS (JD9367 Panel)\n"
-                      "\tkernel /vmlinuz\n"
-                      "\tfdt /dtbs/qcom/sdm429-samsung-gtolte-jd9367.dtb\n"
-                      "\tinitrd /initramfs\n"
-                      f"\t{append_line}\n"
-                  )
-                  p.write_text(txt.rstrip() + "\n" + extra, encoding='utf-8')
-          PY
-          fi
+          sudo python3 devices/samsung-gtolte/release/prepare-boot.py work/mnt_cache
 
           sudo dd if=/dev/zero of=work/mnt_cache/.zero bs=1M 2>/dev/null || true
           sudo rm -f work/mnt_cache/.zero
@@ -234,6 +213,9 @@ jobs:
           fi
 
           # 2. Update Cheip Shell (aarch64 Skia 60 FPS)
+          if [ -f "$MNT_BOOT/extlinux/extlinux.conf" ]; then
+            sudo python3 devices/samsung-gtolte/release/prepare-boot.py "$MNT_BOOT"
+          fi
           sudo install -m 755 work/dl/cheip-shell-aarch64-skia work/mnt_root/usr/bin/cheip-shell
 
           # 3. Update system scripts & PC companion scripts

@@ -82,31 +82,11 @@ if [ ! -f "$FW/wcnss.mdt" ] || [ ! -f "$FW/adsp.mdt" ] || [ ! -f "$FW/wlan/prima
 	udevadm trigger --action=add --subsystem-match=platform --subsystem-match=rpmsg 2>/dev/null || true
 fi
 
-# Ensure fast in-RAM zram swap is preferred over slow eMMC /swapfile, and keep
-# swappiness balanced so UI/Mesa caches are not evicted prematurely on 2 GB RAM.
-# Install a local.d hook so it also runs after swapfile/postmarketos-zram-swap finish.
-if [ ! -x /etc/local.d/gtolte-tune.start ]; then
-	mkdir -p /etc/local.d
-	cat > /etc/local.d/gtolte-tune.start <<-'EOF'
-	#!/bin/sh
-	sysctl -q -w vm.swappiness=100 2>/dev/null || true
-	if grep -q '^/dev/zram0 ' /proc/swaps 2>/dev/null && grep -q '^/swapfile ' /proc/swaps 2>/dev/null; then
-		sf_pri=$(awk '$1 == "/swapfile" {print $5; exit}' /proc/swaps 2>/dev/null || echo 0)
-		zr_pri=$(awk '$1 == "/dev/zram0" {print $5; exit}' /proc/swaps 2>/dev/null || echo 0)
-		if [ "${sf_pri:-0}" -ge "${zr_pri:-0}" ] 2>/dev/null; then
-			swapoff /swapfile 2>/dev/null && swapon -p 10 /swapfile 2>/dev/null || true
-		fi
-	fi
-	EOF
-	chmod 755 /etc/local.d/gtolte-tune.start 2>/dev/null || true
-fi
-sysctl -q -w vm.swappiness=100 2>/dev/null || true
-if grep -q '^/dev/zram0 ' /proc/swaps 2>/dev/null && grep -q '^/swapfile ' /proc/swaps 2>/dev/null; then
-	sf_pri=$(awk '$1 == "/swapfile" {print $5; exit}' /proc/swaps 2>/dev/null || echo 0)
-	zr_pri=$(awk '$1 == "/dev/zram0" {print $5; exit}' /proc/swaps 2>/dev/null || echo 0)
-	if [ "${sf_pri:-0}" -ge "${zr_pri:-0}" ] 2>/dev/null; then
-		(swapoff /swapfile && swapon -p 10 /swapfile) >/dev/null 2>&1 &
-	fi
+# Retire only our legacy hook. Reapplying swap priorities with swapoff
+# under memory pressure can stall the tablet. The shell now sets the
+# priority at swapon and applies the device policy after global sysctls.
+if grep -qF 'swapoff /swapfile 2>/dev/null && swapon -p 10 /swapfile' /etc/local.d/gtolte-tune.start 2>/dev/null; then
+	rm -f /etc/local.d/gtolte-tune.start
 fi
 
 # Tune passive thermal trip points for comfortable tablet skin temperature

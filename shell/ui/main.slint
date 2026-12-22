@@ -27,7 +27,7 @@ import { ClockApp, AlarmOverlay, CityPicker } from "clock.slint";
 import { CalculatorApp } from "calculator.slint";
 import { SetupScreen } from "setup.slint";
 import { Icon, Icons, StatusBar, Shapes, PillButton, CheipLoader, AppGear } from "components.slint";
-import { BootSplash } from "splash.slint";
+import { BootSplash, TabletSplash } from "splash.slint";
 import { Keyboard, Kbd } from "keyboard.slint";
 import { KbField } from "kb-field.slint";
 import { PickSheet } from "picker.slint";
@@ -1735,7 +1735,8 @@ export component AppWindow inherits Window {
     }
 
     // Boot animation on top of everything, removes itself when done
-    if Shell.show-splash: BootSplash { width: root.width; height: root.height; }
+    if Shell.show-splash && !Sys.gtolte: BootSplash { width: root.width; height: root.height; }
+    if Shell.show-splash && Sys.gtolte: TabletSplash { width: root.width; height: root.height; }
     // Night Light: an amber layer over everything, touches go through
     if Sys.night-alpha > 0.001 && !Shell.capturing: Rectangle {
         background: #ffa64d.with-alpha(Sys.night-alpha);

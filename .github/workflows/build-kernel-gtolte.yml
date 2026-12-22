@@ -181,6 +181,10 @@ jobs:
           cp devices/samsung-gtolte/kernel/gtolte-cheip.config ksrc/arch/arm64/configs/gtolte_cheip.config
           make -C ksrc ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- msm8916_defconfig pmos.config gtolte_cheip.config
           make -C ksrc ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
+          for symbol in CPU_FREQ_GOV_SCHEDUTIL DEVFREQ_GOV_SIMPLE_ONDEMAND MQ_IOSCHED_DEADLINE LRU_GEN_ENABLED FRAMEBUFFER_CONSOLE; do
+            grep -qx "CONFIG_${symbol}=y" ksrc/.config || { echo "Missing CONFIG_${symbol}"; exit 1; }
+          done
+          if grep -qx 'CONFIG_LOGO=y' ksrc/.config; then echo 'Unexpected kernel logo'; exit 1; fi
           grep -E "CONFIG_VIDEO_HI846=|CONFIG_VIDEO_DW9714=|CONFIG_VIDEO_GC2375H=|CONFIG_VIDEO_GC8034=|CONFIG_VIDEO_QCOM_CAMSS=" ksrc/.config
           make -C ksrc -j"$(nproc)" ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- \
             KBUILD_BUILD_VERSION="2-samsung-gtolte" \

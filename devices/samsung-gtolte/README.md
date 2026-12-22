@@ -30,6 +30,14 @@ The `qcom-smgr-accel` and `qcom-smgr-prox` devices expose buffered IIO channels.
 
 Settings → Device Info reads the active device tree and kernel interfaces. A configured camera is not proof of a working stream. PMI632 `health` describes the battery's operating state, not wear. Compare `charge_full` with `charge_full_design` under `/sys/class/power_supply/pmi632-battery/`; the initial design copy cannot establish wear. This driver does not expose `cycle_count`.
 
+## Boot and performance
+
+The full image sets `quiet splash loglevel=3` and hides the framebuffer cursor in both normal extlinux panel entries. The SM-T295 initramfs inspected on 7.2.8 contains the Cheip Plymouth theme, but its init scripts skip Plymouth without `splash`. The `Cheip-Diagnostic` entry retains the standard DTB with verbose console output. It can be selected in a boot menu where available or set as the extlinux default from recovery. Updating only the shell does not rewrite boot partitions.
+
+The Samsung unlock screen is consistent with an earlier, vendor-signed boot stage. The tablet identifies its secondary loader as `lk2nd-msm8952 next-b1a546b-20261215-dirty`. The generic Qualcomm warning in `app/aboot/aboot.c` is guarded by `VERIFIED_BOOT`; [lk2nd's project configuration](https://github.com/msm8916-mainline/lk2nd/blob/b1a546b/lk2nd/project/base.mk) rejects that setting. The exact vendor stage cannot be proven from Linux alone. This port does not modify Samsung's signed bootloader or claim to hide its warning.
+
+The tablet uses schedutil, simple_ondemand and mq-deadline when available, with stock frequency tables and the user's thermal profile. The shell sets an LZ4 zram default of 2 GiB at priority 100 on fresh setup, retaining existing active swap. The tested tablet also had a 1 GiB swapfile at priority 10. The tuned eMMC expiration targets are 100 ms for reads and 1000 ms for writes. These are queue targets, not measured latency. The boot worker skips Lumia-specific device retries and favors the shell's main thread over background jobs. A Vulkan loader was present but no Vulkan ICD was installed on the test system, so the Skia package uses OpenGL with the existing fallback paths.
+
 ## Mobile and Wi-Fi networks
 
 Mobile data controls NetworkManager GSM connections. Turning it off disables automatic GSM bearer activation and disconnects existing GSM connections, while keeping the modem available for registration. Data on uses a matching saved profile by UUID or creates an automatic one for the SIM's home operator. NetworkManager uses `mobile-broadband-provider-info` for carrier configuration. The installed database is international, not a guarantee of service on every tariff, MVNO or roaming network. Existing manual APNs take precedence. Carrier support for calling, SMS, USSD and LTE voice varies.
