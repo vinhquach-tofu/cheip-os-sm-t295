@@ -31,6 +31,7 @@ pub struct Curated {
 }
 
 pub const CURATED: &[Curated] = &[
+    Curated { pkg: "pipeline", name: "Pipeline", summary: "Search and watch YouTube videos", category: "Video", desktop: "de.schmidhuberj.tubefeeder", about: "A native touch-friendly YouTube client. Find videos, follow channels and play videos with GTK and GStreamer. No Google account required.", hidden: false },
     Curated { pkg: "chromium", name: "Chromium", summary: "Full Chrome-engine browser (Blink/V8)", category: "Internet", desktop: "chromium", about: "Full modern Chromium browser with native Wayland touch support and 100% compatibility for YouTube, Facebook, TikTok and modern web apps.", hidden: true },
     Curated { pkg: "firefox", name: "Firefox", summary: "Full Mozilla Firefox with extensions", category: "Internet", desktop: "firefox", about: "Full modern Firefox browser with native Wayland touch scrolling, uBlock Origin add-ons and full HTML5/JS web standards.", hidden: true },
     Curated { pkg: "epiphany", name: "GNOME Web", summary: "Lightweight touch browser (WebKitGTK 6)", category: "Internet", desktop: "org.gnome.Epiphany", about: "Fast, ultra-lightweight mobile touch browser (~20 MB) built on GTK4 and WebKitGTK 6.", hidden: true },

@@ -66,78 +66,219 @@ fn open_hid_nonblock(path: &str) -> Option<std::fs::File> {
         .ok()
 }
 
-#[cfg(all(feature = "native", unix))]
-fn write_hid_kbd(modifier: u8, key: u8) -> bool {
-    use std::io::Write;
-    let Some(mut f) = open_hid_nonblock("/dev/hidg0") else {
-        return false;
-    };
-    let press = [modifier, 0, key, 0, 0, 0, 0, 0];
-    let release = [0u8; 8];
-    if f.write_all(&press).is_err() {
-        return false;
+use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, Ordering::{Relaxed, SeqCst}};
+static HELD_MODS: AtomicU8 = AtomicU8::new(0);
+static HELD_BUTTONS: AtomicU8 = AtomicU8::new(0);
+static DRAG_LOCK: AtomicBool = AtomicBool::new(false);
+// Normalized slider values (0..1) stored as f32 bits.
+static SENS: AtomicU32 = AtomicU32::new(0x3e19999a);
+static SCROLL: AtomicU32 = AtomicU32::new(0x3e4ccccd);
+static POINTER: std::sync::Mutex<Pointer> = std::sync::Mutex::new(Pointer { x: 0.0, y: 0.0, scroll: 0.0 });
+static LAST_TAP: std::sync::Mutex<Option<std::time::Instant>> = std::sync::Mutex::new(None);
+
+fn keyboard_usage(label: &str) -> Option<u8> {
+    if let [c @ b'A'..=b'Z'] = label.as_bytes() { return Some(*c - b'A' + 4); }
+    if let [c @ b'a'..=b'z'] = label.as_bytes() { return Some(*c - b'a' + 4); }
+    if let [c @ b'1'..=b'9'] = label.as_bytes() { return Some(*c - b'1' + 30); }
+    if let Some(f) = label.strip_prefix('F').and_then(|n| n.parse::<u8>().ok()).filter(|n| (1..=12).contains(n)) {
+        return Some(57 + f);
     }
-    std::thread::sleep(std::time::Duration::from_millis(20));
-    let _ = f.write_all(&release);
-    true
+    Some(match label {
+        "0" => 39, "Enter" => 40, "Esc" => 41, "Backspace" => 42, "Tab" => 43, "Space" => 44,
+        "-" => 45, "=" => 46, "[" => 47, "]" => 48, "\\" => 49, ";" => 51, "'" => 52, "`" => 53,
+        "," => 54, "." => 55, "/" => 56, "Caps" => 57, "PrtSc" => 70, "Scroll" => 71, "Pause" => 72,
+        "Ins" => 73, "Home" => 74, "PgUp" => 75, "Del" => 76, "End" => 77, "PgDn" => 78,
+        "→" => 79, "←" => 80, "↓" => 81, "↑" => 82, "Num" => 83, "Menu" => 101,
+        _ => return None,
+    })
 }
 
-#[cfg(not(all(feature = "native", unix)))]
-fn write_hid_kbd(_modifier: u8, _key: u8) -> bool {
-    false
+fn publish_mods(ui: &AppWindow, mods: u8) {
+    let g = ui.global::<GadgetsG>();
+    g.set_hid_mods(mods as i32);
+    g.set_hid_ctrl(mods & 1 != 0);
+    g.set_hid_shift(mods & 2 != 0);
+    g.set_hid_alt(mods & 4 != 0);
+    g.set_hid_gui(mods & 8 != 0);
 }
+
+#[derive(Default)]
+struct Pointer { x: f32, y: f32, scroll: f32 }
+impl Pointer {
+    fn motion(&mut self, x: f32, y: f32, sensitivity: f32) -> (i32, i32) {
+        let gain = sensitivity.clamp(0.5, 4.0) * (1.0 + ((x.hypot(y) - 3.0) / 14.0).clamp(0.0, 1.75));
+        self.x += x * gain;
+        self.y += y * gain;
+        let step = (self.x as i32, self.y as i32);
+        self.x -= step.0 as f32;
+        self.y -= step.1 as f32;
+        step
+    }
+}
+
+enum Report { Key(u8, u8), Click(u8, u8), Mouse(u8, i32, i32, i8), Reset }
 
 #[cfg(all(feature = "native", unix))]
-fn write_hid_mouse(buttons: u8, dx: i8, dy: i8, wheel: i8) -> bool {
-    use std::io::Write;
-    let Some(mut f) = open_hid_nonblock("/dev/hidg1") else {
-        return false;
-    };
-    let rep = [buttons, dx as u8, dy as u8, wheel as u8];
-    f.write_all(&rep).is_ok()
-}
-
-#[cfg(not(all(feature = "native", unix)))]
-fn write_hid_mouse(_buttons: u8, _dx: i8, _dy: i8, _wheel: i8) -> bool {
+fn send_report(file: &mut Option<std::fs::File>, path: &str, data: &[u8]) -> bool {
+    use std::io::{ErrorKind, Write};
+    for _ in 0..20 {
+        if file.is_none() { *file = open_hid_nonblock(path); }
+        let Some(f) = file.as_mut() else { return false };
+        match f.write(data) {
+            Ok(n) if n == data.len() => return true,
+            Err(e) if e.kind() == ErrorKind::Interrupted => continue,
+            Err(e) if e.kind() == ErrorKind::WouldBlock => (),
+            _ => *file = None,
+        }
+        std::thread::sleep(std::time::Duration::from_millis(2));
+    }
+    *file = None;
     false
 }
 
-/// Coalesced single-worker touchpad delta transmitter (prevents spawning 60 threads/sec
-/// or out-of-order HID packets during fast finger movement).
+// All motion and button edges share one ordered worker. In particular a
+// queued drag sample retains the mask from the time the finger moved.
+#[cfg(all(feature = "native", unix))]
+fn hid_send(report: Report) -> bool {
+    use std::sync::{OnceLock, mpsc};
+    static TX: OnceLock<mpsc::Sender<Report>> = OnceLock::new();
+    let tx = TX.get_or_init(|| {
+        let (tx, rx) = mpsc::channel();
+        std::thread::spawn(move || {
+            let (mut kbd, mut mouse) = (None, None);
+            let (kp, mp) = ("/dev/hidg0", "/dev/hidg1");
+            while let Ok(event) = rx.recv() {
+                let ok = match event {
+                    Report::Key(m, k) => {
+                        let down = send_report(&mut kbd, kp, &[m,0,k,0,0,0,0,0]);
+                        let up = send_report(&mut kbd, kp, &[0;8]);
+                        down && up
+                    }
+                    Report::Click(down, up) => {
+                        let a = send_report(&mut mouse, mp, &[down,0,0,0]);
+                        std::thread::sleep(std::time::Duration::from_millis(25));
+                        let b = send_report(&mut mouse, mp, &[up,0,0,0]);
+                        a && b
+                    }
+                    Report::Mouse(mask, mut x, mut y, wheel) => loop {
+                        let (sx, sy) = (x.clamp(-127,127), y.clamp(-127,127));
+                        if !send_report(&mut mouse, mp, &[mask, sx as u8, sy as u8, wheel as u8]) { break false; }
+                        x -= sx;
+                        y -= sy;
+                        if x == 0 && y == 0 { break true; }
+                    },
+                    Report::Reset => {
+                        let _ = send_report(&mut kbd, kp, &[0;8]);
+                        let _ = send_report(&mut mouse, mp, &[0;4]);
+                        kbd = None;
+                        mouse = None;
+                        true
+                    }
+                };
+                if !ok {
+                    HELD_BUTTONS.store(0, SeqCst);
+                    HELD_MODS.store(0, SeqCst);
+                    DRAG_LOCK.store(false, SeqCst);
+                    while rx.try_recv().is_ok() {}
+                    let _ = send_report(&mut mouse, mp, &[0;4]);
+                    let _ = send_report(&mut kbd, kp, &[0;8]);
+                    let _ = slint::invoke_from_event_loop(|| {
+                        if let Some(ui) = ui_handle() {
+                            let gg = ui.global::<GadgetsG>();
+                            gg.set_hid_drag(false);
+                            publish_mods(&ui, 0);
+                            gg.set_hid_status("USB HID write failed \u{00b7} reconnect the cable".into());
+                        }
+                    });
+                }
+            }
+        });
+        tx
+    });
+    tx.send(report).is_ok()
+}
+
+#[cfg(not(all(feature = "native", unix)))]
+fn hid_send(_: Report) -> bool { false }
+
+fn write_hid_kbd(modifier: u8, key: u8) -> bool {
+    Path::new("/dev/hidg0").exists() && hid_send(Report::Key(modifier, key))
+}
+
 fn queue_hid_mouse_move(dx: i32, dy: i32) {
-    use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
-    static ACC_X: AtomicI32 = AtomicI32::new(0);
-    static ACC_Y: AtomicI32 = AtomicI32::new(0);
-    static BUSY: AtomicBool = AtomicBool::new(false);
-    ACC_X.fetch_add(dx, Ordering::Relaxed);
-    ACC_Y.fetch_add(dy, Ordering::Relaxed);
-    if BUSY.swap(true, Ordering::SeqCst) {
+    if dx != 0 || dy != 0 { hid_send(Report::Mouse(HELD_BUTTONS.load(SeqCst), dx, dy, 0)); }
+}
+
+fn hid_gain() -> f32 {
+    0.5 + f32::from_bits(SENS.load(Relaxed)).clamp(0.0, 1.0) * 3.5
+}
+
+fn hid_scroll_gain() -> f32 {
+    0.5 + f32::from_bits(SCROLL.load(Relaxed)).clamp(0.0, 1.0) * 2.5
+}
+
+fn queue_hid_scroll(notches: i32) {
+    if notches != 0 {
+        hid_send(Report::Mouse(HELD_BUTTONS.load(SeqCst), 0, 0, notches.clamp(-10, 10) as i8));
+    }
+}
+
+fn queue_hid_click(btn: u8) {
+    let b = btn & 0x07;
+    if b == 0 { return; }
+    if b == 1 && DRAG_LOCK.load(SeqCst) {
+        DRAG_LOCK.store(false, SeqCst);
+        HELD_BUTTONS.fetch_and(!1, SeqCst);
+        hid_send(Report::Mouse(HELD_BUTTONS.load(SeqCst), 0, 0, 0));
+        if let Some(ui) = ui_handle() {
+            ui.global::<GadgetsG>().set_hid_drag(false);
+        }
         return;
     }
-    crate::bg(|| loop {
-        let rx = ACC_X.swap(0, Ordering::Relaxed);
-        let ry = ACC_Y.swap(0, Ordering::Relaxed);
-        if rx == 0 && ry == 0 {
-            BUSY.store(false, Ordering::SeqCst);
-            if (ACC_X.load(Ordering::Relaxed) != 0 || ACC_Y.load(Ordering::Relaxed) != 0)
-                && !BUSY.swap(true, Ordering::SeqCst)
-            {
-                continue;
-            }
-            return;
-        }
-        let mut rem_x = rx;
-        let mut rem_y = ry;
-        while rem_x != 0 || rem_y != 0 {
-            let sx = rem_x.clamp(-120, 120) as i8;
-            let sy = rem_y.clamp(-120, 120) as i8;
-            rem_x -= sx as i32;
-            rem_y -= sy as i32;
-            if !write_hid_mouse(0, sx, sy, 0) {
-                break;
-            }
-        }
-    });
+    let held = HELD_BUTTONS.load(SeqCst);
+    hid_send(Report::Click(held | b, held & !b));
+}
+
+fn set_hid_drag(on: bool) {
+    let was = DRAG_LOCK.swap(on, SeqCst);
+    if on && !was {
+        HELD_BUTTONS.fetch_or(1, SeqCst);
+        hid_send(Report::Mouse(HELD_BUTTONS.load(SeqCst), 0, 0, 0));
+    } else if !on && was {
+        HELD_BUTTONS.fetch_and(!1, SeqCst);
+        hid_send(Report::Mouse(HELD_BUTTONS.load(SeqCst), 0, 0, 0));
+    }
+    if let Some(ui) = ui_handle() {
+        ui.global::<GadgetsG>().set_hid_drag(DRAG_LOCK.load(SeqCst));
+    }
+}
+
+fn touchpad_tap() {
+    let now = std::time::Instant::now();
+    let mut last = LAST_TAP.lock().unwrap_or_else(|e| e.into_inner());
+    let double = last.is_some_and(|t| now.duration_since(t) < std::time::Duration::from_millis(350));
+    *last = if double { None } else { Some(now) };
+    drop(last);
+    if DRAG_LOCK.load(SeqCst) {
+        set_hid_drag(false);
+    } else if double {
+        set_hid_drag(true);
+    } else {
+        queue_hid_click(1);
+    }
+}
+
+fn touchpad_scroll(dy: i32) {
+    let step = 36.0 / hid_scroll_gain();
+    let notches = {
+        let mut p = POINTER.lock().unwrap_or_else(|e| e.into_inner());
+        p.scroll += dy as f32;
+        let mut n = 0i32;
+        while p.scroll >= step { p.scroll -= step; n -= 1; }
+        while p.scroll <= -step { p.scroll += step; n += 1; }
+        n
+    };
+    queue_hid_scroll(notches);
 }
 
 /// Parse `nmcli -t -f IN-USE,SSID,CHAN,FREQ,SIGNAL,SECURITY dev wifi list` output
@@ -411,12 +552,102 @@ fn list_download_apks() -> Vec<SharedString> {
     files.into_iter().take(20).map(SharedString::from).collect()
 }
 
-fn mirror_url_from_ip(wip: &str) -> String {
-    if !wip.is_empty() {
-        format!("USB: http://172.16.42.1:8081/mirror  ·  Wi-Fi: http://{wip}:8081/mirror")
-    } else {
-        "USB: http://172.16.42.1:8081/mirror  ·  PC Hub: :8081/pc".into()
+fn mirror_url_from_ip(_wip: &str) -> String {
+    "USB: http://172.16.42.1:8081/mirror".into()
+}
+
+fn usb_peer() -> Option<String> {
+    let iface = std::fs::read_to_string("/sys/kernel/config/usb_gadget/cheip/functions/ncm.cheip/ifname").ok()?;
+    let list = std::process::Command::new("ip").args(["neigh", "show", "dev", iface.trim()]).output().ok()?;
+    let mut best = None;
+    let mut failed = Vec::new();
+    for line in String::from_utf8_lossy(&list.stdout).lines() {
+        let Some(ip) = line.split_whitespace().next().and_then(|s| s.parse::<std::net::Ipv4Addr>().ok()) else { continue };
+        if !matches!(ip.octets(), [172, 16, 42, 2..=254]) { continue; }
+        let priority = match line.split_whitespace().last() {
+            Some("REACHABLE" | "PERMANENT") => 3,
+            Some("DELAY" | "PROBE") => 2,
+            Some("STALE") => 1,
+            _ => { failed.push(ip); continue; }
+        };
+        best = best.max(Some((priority, ip)));
     }
+    if let Some((_, ip)) = best { return Some(ip.to_string()); }
+    // BusyBox udhcpd: 8-byte timestamp then 36-byte records. Never
+    // redirect a user to a failed neighbor or guess among multiple leases.
+    let leases = std::fs::read("/run/cheip-udhcpd.leases").ok()?;
+    let mut valid = leases.get(8..)?.chunks_exact(36).filter_map(|row| {
+        let ip = std::net::Ipv4Addr::new(row[4], row[5], row[6], row[7]);
+        (matches!(ip.octets(), [172, 16, 42, 2..=254]) && !failed.contains(&ip)).then_some(ip)
+    });
+    let ip = valid.next()?;
+    valid.next().is_none().then(|| ip.to_string())
+}
+
+static DISPLAY_ID: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+static DISPLAY: std::sync::Mutex<Option<std::process::Child>> = std::sync::Mutex::new(None);
+
+fn display_active(ui: &AppWindow) -> bool {
+    let sh = ui.global::<Shell>();
+    sh.get_app_open() && sh.get_app_id().as_str() == "gadgets" && !sh.get_screen_off()
+        && sh.get_screen() != crate::ScreenId::Lock && ui.global::<GadgetsG>().get_tab() == 1
+}
+
+fn end_display(ui: &AppWindow, status: &str) {
+    DISPLAY_ID.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    if let Some(mut child) = DISPLAY.lock().unwrap().take() {
+        let _ = child.kill();
+        std::thread::spawn(move || { let _ = child.wait(); });
+    }
+    let g = ui.global::<GadgetsG>();
+    g.set_pc_display_on(false);
+    g.set_pc_display_playing(false);
+    g.set_pc_frame(slint::Image::default());
+    g.set_pc_display_status(status.into());
+}
+
+fn watch_display(ui: &AppWindow, id: u64) {
+    let weak = ui.as_weak();
+    slint::Timer::single_shot(std::time::Duration::from_millis(400), move || {
+        let Some(ui) = weak.upgrade() else { return };
+        if DISPLAY_ID.load(std::sync::atomic::Ordering::SeqCst) != id { return; }
+        if display_active(&ui) { watch_display(&ui, id); } else { end_display(&ui, "USB display off"); }
+    });
+}
+
+fn display_stream(id: u64, mut input: std::process::ChildStdout, mut ack: std::process::ChildStdin) -> std::io::Result<()> {
+    use std::io::{Read, Write};
+    use std::sync::atomic::Ordering::SeqCst;
+    let mut header = [0u8; 4];
+    input.read_exact(&mut header)?;
+    if &header != b"USB1" { return Err(std::io::ErrorKind::InvalidData.into()); }
+    let _ = slint::invoke_from_event_loop(move || {
+        if DISPLAY_ID.load(SeqCst) == id {
+            if let Some(ui) = ui_handle() {
+                ui.global::<GadgetsG>().set_pc_display_status("Waiting on USB · TCP 5600 · 2 minutes".into());
+            }
+        }
+    });
+    while DISPLAY_ID.load(SeqCst) == id {
+        input.read_exact(&mut header)?;
+        let w = u16::from_be_bytes([header[0], header[1]]) as u32;
+        let h = u16::from_be_bytes([header[2], header[3]]) as u32;
+        if w.min(h) < 16 || w.max(h) > 1280 || w*h > 1280*800 { return Err(std::io::ErrorKind::InvalidData.into()); }
+        let mut pixels = slint::SharedPixelBuffer::<slint::Rgb8Pixel>::new(w, h);
+        input.read_exact(pixels.make_mut_bytes())?;
+        let (tx, rx) = std::sync::mpsc::sync_channel(1);
+        let _ = slint::invoke_from_event_loop(move || {
+            let Some(ui) = ui_handle() else { return };
+            if DISPLAY_ID.load(SeqCst) != id || !display_active(&ui) { return; }
+            let g = ui.global::<GadgetsG>();
+            g.set_pc_frame(slint::Image::from_rgb8(pixels));
+            g.set_pc_display_playing(true);
+            let _ = tx.send(());
+        });
+        if rx.recv_timeout(std::time::Duration::from_secs(3)).is_err() { break; }
+        ack.write_all(b"K")?;
+    }
+    Ok(())
 }
 
 fn webdrop_url_from_ip(wip: &str) -> String {
@@ -448,15 +679,9 @@ fn refresh_stats(ui: &AppWindow) {
         let ip = if need_ip { local_wifi_ip() } else { String::new() };
         let wurl = if webdrop_on && need_ip { webdrop_url_from_ip(&ip) } else { String::new() };
         let murl = if mirror_on && need_ip { mirror_url_from_ip(&ip) } else { String::new() };
-        let pc_disp_alive = if tab == 1 {
-            std::fs::read_to_string("/run/cheip-pc-display.pid")
-                .ok()
-                .and_then(|s| s.trim().parse::<u32>().ok())
-                .map(|pid| Path::new(&format!("/proc/{pid}")).exists())
-                .unwrap_or(false)
-        } else {
-            false
-        };
+        let peer = if tab == 1 && live { usb_peer() } else { None };
+        let mirror_alive = tab == 1 && live && crate::system::helper_out(&["mirror", "status"])
+            .is_some_and(|s| s.trim() == "running");
         let telem = if tab == 4 { Some(read_local_telemetry()) } else { None };
         let and_installed = !live || crate::system::waydroid_installed();
         let apks = if tab == 3 && and_installed { Some(list_download_apks()) } else { None };
@@ -504,13 +729,10 @@ fn refresh_stats(ui: &AppWindow) {
                     g.set_hid_status("Turn on USB HID to use tablet as PC Macro Deck or Touchpad".into());
                 }
             }
-            if tab == 1 {
-                g.set_pc_display_on(pc_disp_alive);
-                g.set_pc_display_status(if pc_disp_alive {
-                    "Listening on UDP :5600 (Venus HW H.264 · waiting for PC stream)".into()
-                } else {
-                    "Off · Tap Start Receiver, then run Windows/Linux installer on PC".into()
-                });
+            if tab == 1 && live {
+                g.set_usb_peer(peer.unwrap_or_default().into());
+                ui.global::<Sys>().set_mirror_on(mirror_alive);
+                ui.global::<Sys>().set_mirror_url(if mirror_alive { mirror_url_from_ip("").into() } else { "".into() });
             }
             g.set_and_installed(and_installed);
             if !and_installed {
@@ -590,7 +812,15 @@ pub fn wire(ui: &AppWindow, st: &Shared) {
     let g = ui.global::<GadgetsG>();
     {
         let s = st.borrow();
-        if let Some(url) = s.store.data.prefs.get("monitor_url") {
+        let sens = s.store.data.prefs.get("hid_sensitivity").and_then(|v| v.parse::<f32>().ok()).unwrap_or(0.15).clamp(0.0, 1.0);
+        SENS.store(sens.to_bits(), Relaxed);
+        g.set_hid_sensitivity(sens);
+        let scroll = s.store.data.prefs.get("hid_scroll").and_then(|v| v.parse::<f32>().ok()).unwrap_or(0.2).clamp(0.0, 1.0);
+        SCROLL.store(scroll.to_bits(), Relaxed);
+        g.set_hid_scroll(scroll);
+        publish_mods(ui, 0);
+        g.set_hid_drag(false);
+        if let Some(url) = s.store.data.prefs.get("monitor_url").filter(|u| !(u.starts_with("http://172.16.42.") && u.ends_with(":3131"))) {
             g.set_monitor_url(url.clone().into());
         }
         if let Some(mac) = s.store.data.prefs.get("wol_mac") {
@@ -611,15 +841,6 @@ pub fn wire(ui: &AppWindow, st: &Shared) {
             sysg.set_webdrop_on(true);
             sysg.set_webdrop_url(webdrop_url_from_ip(&local_wifi_ip()).into());
         }
-        let mr_alive = std::fs::read_to_string("/run/cheip-mirror.pid")
-            .ok()
-            .and_then(|s| s.trim().parse::<u32>().ok())
-            .map(|pid| Path::new(&format!("/proc/{pid}")).exists())
-            .unwrap_or(false);
-        if mr_alive {
-            sysg.set_mirror_on(true);
-            sysg.set_mirror_url(mirror_url_from_ip(&local_wifi_ip()).into());
-        }
     }
 
     let w = ui.as_weak();
@@ -636,6 +857,16 @@ pub fn wire(ui: &AppWindow, st: &Shared) {
         let live = shared().map(|s| s.borrow().live).unwrap_or(false);
         ui.global::<Sys>().set_usb_hid(on);
         remember("usb_hid", if on { "1" } else { "0" }.into());
+        if !on {
+            HELD_MODS.store(0, SeqCst);
+            HELD_BUTTONS.store(0, SeqCst);
+            DRAG_LOCK.store(false, SeqCst);
+            LAST_TAP.lock().unwrap_or_else(|e| e.into_inner()).take();
+            hid_send(Report::Reset);
+            let gg = ui.global::<GadgetsG>();
+            publish_mods(&ui, 0);
+            gg.set_hid_drag(false);
+        }
         if !live {
             ui.global::<GadgetsG>().set_hid_status(if on { "USB HID active (demo)" } else { "USB HID off" }.into());
             return;
@@ -660,31 +891,63 @@ pub fn wire(ui: &AppWindow, st: &Shared) {
     // Macro Deck & Numpad keypresses
     g.on_hid_macro(|id| {
         let Some((m, k)) = hid_macro_code(id.as_str()) else { return };
-        std::thread::spawn(move || {
-            if !write_hid_kbd(m, k) {
-                toast_any("Enable USB HID mode & connect USB cable to PC");
-            }
-        });
+        if !write_hid_kbd(m, k) {
+            toast_any("Enable USB HID mode & connect USB cable to PC");
+        }
     });
 
-    // USB Touchpad move / click / scroll (non-blocking coalesced single worker)
+    // Sticky modifiers (Ctrl=1, Shift=2, Alt=4, GUI=8): the next key consumes them.
+    let w = ui.as_weak();
+    g.on_hid_mod(move |bit| {
+        let b = (bit as u8) & 0x0f;
+        let now = HELD_MODS.fetch_xor(b, SeqCst) ^ b;
+        if let Some(ui) = w.upgrade() {
+            publish_mods(&ui, now);
+        }
+    });
+    g.on_hid_key(|label| {
+        let Some(k) = keyboard_usage(label.as_str()) else { return };
+        let m = HELD_MODS.swap(0, SeqCst);
+        if let Some(ui) = ui_handle() {
+            publish_mods(&ui, 0);
+        }
+        if !write_hid_kbd(m, k) {
+            toast_any("Enable USB HID mode & connect USB cable to PC");
+        }
+    });
+
+    // USB Touchpad: accelerated float deltas with remainder, ordered HID worker.
     g.on_hid_mouse_move(|dx, dy| {
-        queue_hid_mouse_move(dx, dy);
+        let (mx, my) = {
+            let mut p = POINTER.lock().unwrap_or_else(|e| e.into_inner());
+            p.motion(dx as f32, dy as f32, hid_gain())
+        };
+        queue_hid_mouse_move(mx, my);
     });
     g.on_hid_mouse_click(|btn| {
-        let b = (btn as u8) & 0x07;
-        crate::bg(move || {
-            if write_hid_mouse(b, 0, 0, 0) {
-                std::thread::sleep(std::time::Duration::from_millis(25));
-                let _ = write_hid_mouse(0, 0, 0, 0);
-            }
-        });
+        queue_hid_click((btn as u8) & 0x07);
     });
     g.on_hid_mouse_scroll(|delta| {
-        let s = delta.clamp(-10, 10) as i8;
-        crate::bg(move || {
-            let _ = write_hid_mouse(0, 0, 0, s);
-        });
+        queue_hid_scroll(delta.clamp(-10, 10));
+    });
+    g.on_hid_touchpad_tap(|| {
+        touchpad_tap();
+    });
+    g.on_hid_touchpad_scroll(|dy| {
+        touchpad_scroll(dy);
+    });
+    g.on_hid_set_drag(|on| {
+        set_hid_drag(on);
+    });
+    g.on_hid_sensitivity_changed(|v| {
+        let v = v.clamp(0.0, 1.0);
+        SENS.store(v.to_bits(), Relaxed);
+        remember("hid_sensitivity", format!("{v:.3}"));
+    });
+    g.on_hid_scroll_changed(|v| {
+        let v = v.clamp(0.0, 1.0);
+        SCROLL.store(v.to_bits(), Relaxed);
+        remember("hid_scroll", format!("{v:.3}"));
     });
 
     // Wi-Fi AirDrop-style Web File Drop toggle
@@ -751,29 +1014,38 @@ pub fn wire(ui: &AppWindow, st: &Shared) {
         });
     });
 
-    // PC -> Tab 60 FPS Display Receiver (Venus H.264 GStreamer / Moonlight)
+    // The child runs as the shell user. It owns only one USB connection;
+    // direct RGB delivery avoids an untracked Wayland toplevel.
     let w = ui.as_weak();
     g.on_launch_pc_display(move || {
         let Some(ui) = w.upgrade() else { return };
         let live = shared().map(|s| s.borrow().live).unwrap_or(false);
         if !live {
-            ui.global::<GadgetsG>().set_pc_display_on(true);
-            ui.global::<GadgetsG>().set_pc_display_status("Listening on UDP :5600 (demo)".into());
-            toast(&ui, "60 FPS PC Display Receiver ready (UDP :5600)");
+            toast(&ui, "USB display requires a connected tablet");
             return;
         }
-        let w2 = ui.as_weak();
+        use std::process::{Command, Stdio};
+        use std::sync::atomic::Ordering::SeqCst;
+        if ui.global::<GadgetsG>().get_pc_display_on() { return; }
+        let Ok(mut child) = Command::new("/usr/libexec/cheip/gtolte-pc-display").arg("stream")
+            .stdin(Stdio::piped()).stdout(Stdio::piped()).spawn() else {
+            end_display(&ui, "USB receiver missing · install the complete ROM");
+            return;
+        };
+        let input = child.stdout.take().unwrap();
+        let ack = child.stdin.take().unwrap();
+        let id = DISPLAY_ID.fetch_add(1, SeqCst) + 1;
+        *DISPLAY.lock().unwrap() = Some(child);
+        ui.global::<GadgetsG>().set_pc_display_on(true);
+        ui.global::<GadgetsG>().set_pc_display_status("Starting USB display…".into());
+        watch_display(&ui, id);
         std::thread::spawn(move || {
-            let ok = crate::system::helper(&["pc-display", "start"]);
+            let _ = display_stream(id, input, ack);
             let _ = slint::invoke_from_event_loop(move || {
-                if let Some(ui) = w2.upgrade() {
-                    ui.global::<GadgetsG>().set_pc_display_on(ok);
-                    toast(&ui, if ok {
-                        "60 FPS Display Receiver ON (UDP :5600) — run installer on PC"
-                    } else {
-                        "Install gstreamer-tools or moonlight-qt for native receiver"
-                    });
-                    refresh_stats(&ui);
+                if DISPLAY_ID.load(SeqCst) == id {
+                    if let Some(ui) = ui_handle() {
+                        end_display(&ui, "Disconnected · check USB NCM and matching PC sender");
+                    }
                 }
             });
         });
@@ -781,26 +1053,10 @@ pub fn wire(ui: &AppWindow, st: &Shared) {
 
     let w = ui.as_weak();
     g.on_stop_pc_display(move || {
-        let Some(ui) = w.upgrade() else { return };
-        let live = shared().map(|s| s.borrow().live).unwrap_or(false);
-        ui.global::<GadgetsG>().set_pc_display_on(false);
-        if !live {
-            ui.global::<GadgetsG>().set_pc_display_status("Off".into());
-            return;
-        }
-        let w2 = ui.as_weak();
-        std::thread::spawn(move || {
-            let _ = crate::system::helper(&["pc-display", "stop"]);
-            let _ = slint::invoke_from_event_loop(move || {
-                if let Some(ui) = w2.upgrade() {
-                    toast(&ui, "60 FPS Display Receiver stopped");
-                    refresh_stats(&ui);
-                }
-            });
-        });
+        if let Some(ui) = w.upgrade() { end_display(&ui, "USB display off"); }
     });
 
-    // 1-Tap PC Installer Hub starter: turns on gtolte-mirror (:8081/pc) and copies link
+    // 1-Tap PC sender hub starter: turns on gtolte-mirror (:8081/pc) and copies link
     let w = ui.as_weak();
     g.on_start_pc_hub(move || {
         let Some(ui) = w.upgrade() else { return };
@@ -808,7 +1064,7 @@ pub fn wire(ui: &AppWindow, st: &Shared) {
             ui.global::<GadgetsG>().invoke_toggle_mirror(true);
         }
         controller::clip_copied("http://172.16.42.1:8081/pc");
-        toast(&ui, "PC Hub ON · Open http://172.16.42.1:8081/pc on PC (copied)");
+        toast(&ui, "PC sender hub ON · Open http://172.16.42.1:8081/pc on PC (copied)");
     });
 
     let w = ui.as_weak();
@@ -882,6 +1138,7 @@ pub fn wire(ui: &AppWindow, st: &Shared) {
         let Some(ui) = w.upgrade() else { return };
         let u = url.trim().to_string();
         if u.is_empty() {
+            toast(&ui, "Enter an optional web viewer URL, or use Start USB for PC to tablet display.");
             return;
         }
         remember("monitor_url", u.clone());
@@ -1298,7 +1555,22 @@ pub fn wire(ui: &AppWindow, st: &Shared) {
         if !live { return; }
         let w2 = ui.as_weak();
         std::thread::spawn(move || {
-            let ok = crate::system::helper(&["android", &a]);
+            let ok = if a == "restart" {
+                // Stop the old container and its watcher first, then let the
+                // compositor helper start the container and its Wayland session.
+                let _ = crate::system::helper(&["android", "stop"]);
+                #[cfg(feature = "native")]
+                {
+                    crate::ctl_wl::ensure_android();
+                    true
+                }
+                #[cfg(not(feature = "native"))]
+                {
+                    crate::system::helper(&["android", "start"])
+                }
+            } else {
+                crate::system::helper(&["android", "stop"])
+            };
             let _ = slint::invoke_from_event_loop(move || {
                 if let Some(ui) = w2.upgrade() {
                     ui.global::<GadgetsG>().set_and_msg(if ok {

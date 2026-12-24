@@ -1,13 +1,13 @@
 // Gadgets, Custom Waydroid Lite & Tinkerer Lab Hub:
-// Tab 0 (HID): USB HID Macro Deck / Numpad / Touchpad
-// Tab 1 (PC):  Wi-Fi Web File Drop, Live Mirror, USB Tether, PC Sensors, Media Remote, 60 FPS Monitor
+// Tab 0 (HID): USB HID Macro Deck / Keyboard / Numpad / Touchpad
+// Tab 1 (PC):  USB display, Wi-Fi Web File Drop, Live Mirror, USB Tether, PC Sensors, Media Remote
 // Tab 2 (Net): 4G/LTE Wi-Fi Hotspot Router, Wake-on-LAN, Ping, TCP Port Scanner, Wi-Fi Analyzer, LAN Scanner
 // Tab 3 (And): Custom Waydroid Android Lite Control Center (Full Desktop, Settings, GPU, Lite Optimizer, DPI, ADB, APK/XAPK Sideload)
 // Tab 4 (Lab): Live Hardware Telemetry (mV/mA/MHz/°C), CPU Governor, 4G/3G LTE Band Lock, Modem AT/USSD Console, Root Inspector
 // Tab 5 (Sys): Tablet Telemetry, Perf Profile, Charge Limit, Sleep Timer, Ad Blocker, StandBy/E-Reader/Floating/Recorder
 import { Theme } from "theme.slint";
 import { Sys, Shell, GadgetsG } from "data.slint";
-import { Icon, Icons, StatusBar, PillButton, Switch, Segmented, Field, NavBar, AppGear } from "components.slint";
+import { Icon, Icons, StatusBar, PillButton, Switch, Segmented, Slider, Field, NavBar, AppGear } from "components.slint";
 
 component MacroKey inherits Rectangle {
     in property <string> label;
@@ -49,6 +49,58 @@ component GCard inherits Rectangle {
     background: Theme.container-high;
 }
 
+// Keyboard key with auto-repeat while held.
+component HoldKey inherits Rectangle {
+    in property <string> label;
+    in property <bool> accent: false;
+    callback tap();
+    property <bool> armed: false;
+    border-radius: tk.pressed ? 10px : 14px;
+    background: tk.pressed ? Theme.primary : (root.accent ? Theme.secondary-container : Theme.container-high);
+    Text {
+        text: root.label;
+        color: tk.pressed ? Theme.on-primary : Theme.on-surface;
+        font-family: Theme.body;
+        font-size: root.label.character-count > 1 ? 12px : 17px;
+        font-weight: 600;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    tk := TouchArea {
+        pointer-event(e) => {
+            if (e.kind == PointerEventKind.down) { root.armed = false; Shell.haptic(); root.tap(); }
+        }
+    }
+    Timer {
+        interval: root.armed ? 70ms : 380ms;
+        running: tk.pressed;
+        triggered => { root.armed = true; root.tap(); }
+    }
+}
+
+// Sticky modifier: latches until the next key press.
+component ModKey inherits Rectangle {
+    in property <string> label;
+    in property <bool> active: false;
+    callback tap();
+    border-radius: mt.pressed ? 10px : 14px;
+    background: root.active ? Theme.primary : (mt.pressed ? Theme.container-highest : Theme.container-high);
+    Text {
+        text: root.label;
+        color: root.active ? Theme.on-primary : Theme.on-surface;
+        font-family: Theme.body;
+        font-size: 14px;
+        font-weight: 700;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    mt := TouchArea {
+        pointer-event(e) => { if (e.kind == PointerEventKind.down) { Shell.haptic(); } }
+        clicked => { root.tap(); }
+    }
+}
+
 export component GadgetsApp inherits Rectangle {
     background: Theme.surface;
     property <bool> land: root.width > root.height;
@@ -75,14 +127,14 @@ export component GadgetsApp inherits Rectangle {
         width: root.width - root.rail-w - 28px;
         height: root.height - 80px - root.bar-h - 8px;
         content-height: content.preferred-height + 28px;
-        interactive: !(GadgetsG.tab == 0 && GadgetsG.hid-sub == 2);
+        interactive: !(GadgetsG.tab == 0 && GadgetsG.hid-sub == 3);
 
         content := VerticalLayout {
             width: parent.width;
             spacing: 12px;
             alignment: start;
 
-            // ==================== TAB 0: USB HID MACRO DECK / NUMPAD / TOUCHPAD ====================
+            // ==================== TAB 0: USB HID MACRO DECK / KEYBOARD / NUMPAD / TOUCHPAD ====================
             if GadgetsG.tab == 0: VerticalLayout {
                 spacing: 12px;
                 GCard {
@@ -96,8 +148,9 @@ export component GadgetsApp inherits Rectangle {
                 }
 
                 Segmented {
-                    items: [@tr("Macro Deck"), @tr("Numpad"), @tr("Touchpad")];
+                    items: [@tr("Macro Deck"), @tr("Keyboard"), @tr("Numpad"), @tr("Touchpad")];
                     selected <=> GadgetsG.hid-sub;
+                    picked(i) => { GadgetsG.hid-set-drag(false); }
                     height: 44px;
                 }
 
@@ -132,8 +185,78 @@ export component GadgetsApp inherits Rectangle {
                     }
                 }
 
-                // USB Numpad 4x4 grid
+                // Full USB HID keyboard with sticky modifiers and key repeat
                 if GadgetsG.hid-sub == 1: VerticalLayout {
+                    spacing: 6px;
+                    HorizontalLayout {
+                        spacing: 6px; height: 44px;
+                        ModKey { label: @tr("Ctrl"); active: GadgetsG.hid-ctrl; tap => { GadgetsG.hid-mod(1); } }
+                        ModKey { label: @tr("Shift"); active: GadgetsG.hid-shift; tap => { GadgetsG.hid-mod(2); } }
+                        ModKey { label: @tr("Alt"); active: GadgetsG.hid-alt; tap => { GadgetsG.hid-mod(4); } }
+                        ModKey { label: @tr("GUI"); active: GadgetsG.hid-gui; tap => { GadgetsG.hid-mod(8); } }
+                    }
+                    Text {
+                        text: GadgetsG.hid-mods == 0 ? @tr("Sticky modifiers: tap one or more, then a key") : @tr("Modifier latched: press the next key to combine");
+                        color: GadgetsG.hid-mods == 0 ? Theme.on-surface-variant : Theme.primary;
+                        font-family: Theme.body; font-size: 11px; horizontal-alignment: center;
+                    }
+                    HorizontalLayout {
+                        spacing: 4px; height: 40px;
+                        for k in ["Esc", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12"]: HoldKey {
+                            label: k;
+                            tap => { GadgetsG.hid-key(k); }
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 4px; height: 44px;
+                        for k in ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=", "Backspace"]: HoldKey {
+                            label: k;
+                            horizontal-stretch: k == "Backspace" ? 2 : 1;
+                            tap => { GadgetsG.hid-key(k); }
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 4px; height: 44px;
+                        for k in ["Tab", "q", "w", "e", "r", "t", "y", "u", "i", "o", "p", "[", "]", "\\"]: HoldKey {
+                            label: k;
+                            horizontal-stretch: k == "Tab" ? 1.5 : 1;
+                            tap => { GadgetsG.hid-key(k); }
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 4px; height: 44px;
+                        for k in ["Caps", "a", "s", "d", "f", "g", "h", "j", "k", "l", ";", "'", "Enter"]: HoldKey {
+                            label: k;
+                            horizontal-stretch: k == "Enter" ? 2 : (k == "Caps" ? 1.5 : 1);
+                            tap => { GadgetsG.hid-key(k); }
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 4px; height: 44px;
+                        for k in ["`", "z", "x", "c", "v", "b", "n", "m", ",", ".", "/"]: HoldKey {
+                            label: k;
+                            tap => { GadgetsG.hid-key(k); }
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 4px; height: 44px;
+                        for k in ["←", "↑", "↓", "→", "Space"]: HoldKey {
+                            label: k;
+                            horizontal-stretch: k == "Space" ? 5 : 1;
+                            tap => { GadgetsG.hid-key(k); }
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 4px; height: 42px;
+                        for k in ["Ins", "Home", "PgUp", "Del", "End", "PgDn", "PrtSc", "Scroll", "Pause", "Num", "Menu"]: HoldKey {
+                            label: k;
+                            tap => { GadgetsG.hid-key(k); }
+                        }
+                    }
+                }
+
+                // USB Numpad 4x4 grid
+                if GadgetsG.hid-sub == 2: VerticalLayout {
                     spacing: 8px;
                     for row in [
                         [{ id: "kp_7", l: "7", a: false }, { id: "kp_8", l: "8", a: false }, { id: "kp_9", l: "9", a: false }, { id: "kp_bs", l: "Del", a: true }],
@@ -150,40 +273,81 @@ export component GadgetsApp inherits Rectangle {
                 }
 
                 // USB Touchpad & Drawing Pad
-                if GadgetsG.hid-sub == 2: VerticalLayout {
+                if GadgetsG.hid-sub == 3: VerticalLayout {
                     spacing: 8px;
-                    pad := Rectangle {
-                        height: root.land ? 220px : 260px;
-                        border-radius: 24px;
-                        background: Theme.container;
-                        border-width: 1px; border-color: Theme.outline-variant;
-                        property <length> lx: 0px;
-                        property <length> ly: 0px;
-                        property <bool> moved-far: false;
-                        Text {
-                            text: @tr("Touchpad Surface · Slide to move cursor, tap to click");
-                            color: Theme.on-surface-variant.with-alpha(0.6);
-                            font-family: Theme.body; font-size: 13px;
-                            horizontal-alignment: center; vertical-alignment: center;
-                        }
-                        TouchArea {
-                            pointer-event(ev) => {
-                                if (ev.kind == PointerEventKind.down) {
-                                    pad.lx = self.mouse-x;
-                                    pad.ly = self.mouse-y;
-                                    pad.moved-far = false;
-                                } else if (ev.kind == PointerEventKind.up && !pad.moved-far) {
-                                    GadgetsG.hid-mouse-click(1);
+                    HorizontalLayout {
+                        spacing: 8px;
+                        height: root.land ? 230px : 260px;
+                        pad := Rectangle {
+                            horizontal-stretch: 1;
+                            border-radius: 24px;
+                            background: Theme.container;
+                            border-width: 1px; border-color: Theme.outline-variant;
+                            property <length> lx: 0px;
+                            property <length> ly: 0px;
+                            property <length> sx: 0px;
+                            property <length> sy: 0px;
+                            property <bool> moved-far: false;
+                            Text {
+                                text: @tr("Slide to move - Tap to click - Double-tap to drag");
+                                color: Theme.on-surface-variant.with-alpha(0.6);
+                                font-family: Theme.body; font-size: 13px;
+                                horizontal-alignment: center; vertical-alignment: center;
+                            }
+                            TouchArea {
+                                pointer-event(ev) => {
+                                    if (ev.kind == PointerEventKind.down) {
+                                        pad.lx = self.mouse-x;
+                                        pad.ly = self.mouse-y;
+                                        pad.sx = self.mouse-x;
+                                        pad.sy = self.mouse-y;
+                                        pad.moved-far = false;
+                                    } else if (ev.kind == PointerEventKind.up) {
+                                        if (!pad.moved-far) { GadgetsG.hid-touchpad-tap(); }
+                                    } else if (ev.kind == PointerEventKind.cancel) {
+                                        pad.moved-far = true;
+                                    }
+                                }
+                                moved => {
+                                    if (self.pressed) {
+                                        let dx = round((self.mouse-x - pad.lx) / 1px);
+                                        let dy = round((self.mouse-y - pad.ly) / 1px);
+                                        if (dx != 0 || dy != 0) {
+                                            if (abs(self.mouse-x - pad.sx) >= 8px || abs(self.mouse-y - pad.sy) >= 8px) {
+                                                pad.moved-far = true;
+                                            }
+                                            pad.lx = self.mouse-x;
+                                            pad.ly = self.mouse-y;
+                                            GadgetsG.hid-mouse-move(dx, dy);
+                                        }
+                                    }
                                 }
                             }
-                            moved => {
-                                let dx = round((self.mouse-x - pad.lx) / 1px);
-                                let dy = round((self.mouse-y - pad.ly) / 1px);
-                                if (abs(dx) >= 2 || abs(dy) >= 2) {
-                                    pad.moved-far = true;
-                                    pad.lx = self.mouse-x;
-                                    pad.ly = self.mouse-y;
-                                    GadgetsG.hid-mouse-move(dx * 2, dy * 2);
+                        }
+                        scroll := Rectangle {
+                            width: 58px;
+                            border-radius: 24px;
+                            background: Theme.container;
+                            border-width: 1px; border-color: Theme.outline-variant;
+                            property <length> ly: 0px;
+                            Text {
+                                text: @tr("Scroll");
+                                color: Theme.on-surface-variant;
+                                font-family: Theme.body; font-size: 13px; font-weight: 600;
+                                horizontal-alignment: center; vertical-alignment: center;
+                            }
+                            TouchArea {
+                                pointer-event(ev) => {
+                                    if (ev.kind == PointerEventKind.down) { scroll.ly = self.mouse-y; }
+                                }
+                                moved => {
+                                    if (self.pressed) {
+                                        let dy = round((self.mouse-y - scroll.ly) / 1px);
+                                        if (dy != 0) {
+                                            scroll.ly = self.mouse-y;
+                                            GadgetsG.hid-touchpad-scroll(dy);
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -191,9 +355,31 @@ export component GadgetsApp inherits Rectangle {
                     HorizontalLayout {
                         spacing: 8px; height: 52px;
                         MacroKey { label: @tr("Left Click"); sub: ""; tap => { GadgetsG.hid-mouse-click(1); } }
-                        MacroKey { label: @tr("Scroll Up"); sub: ""; accent: true; tap => { GadgetsG.hid-mouse-scroll(3); } }
-                        MacroKey { label: @tr("Scroll Dn"); sub: ""; accent: true; tap => { GadgetsG.hid-mouse-scroll(-3); } }
                         MacroKey { label: @tr("Right Click"); sub: ""; tap => { GadgetsG.hid-mouse-click(2); } }
+                        MacroKey { label: GadgetsG.hid-drag ? @tr("Drag: ON") : @tr("Drag Lock"); sub: ""; accent: GadgetsG.hid-drag; tap => { GadgetsG.hid-set-drag(!GadgetsG.hid-drag); } }
+                        MacroKey { label: @tr("Reset"); sub: @tr("defaults"); tap => { GadgetsG.hid-set-drag(false); GadgetsG.hid-sensitivity = 0.15; GadgetsG.hid-sensitivity-changed(0.15); GadgetsG.hid-scroll = 0.2; GadgetsG.hid-scroll-changed(0.2); } }
+                    }
+                    GCard {
+                        height: 176px;
+                        VerticalLayout {
+                            padding: 14px; spacing: 6px;
+                            HorizontalLayout {
+                                Text { text: @tr("Pointer speed"); color: Theme.on-surface; font-family: Theme.body; font-size: 14px; font-weight: 600; horizontal-stretch: 1; }
+                                Text { text: round((0.5 + GadgetsG.hid-sensitivity * 3.5) * 100) + "%"; color: Theme.primary; font-family: Theme.body; font-size: 14px; font-weight: 700; }
+                            }
+                            Slider {
+                                value <=> GadgetsG.hid-sensitivity;
+                                changed(v) => { GadgetsG.hid-sensitivity-changed(v); }
+                            }
+                            HorizontalLayout {
+                                Text { text: @tr("Scroll speed"); color: Theme.on-surface; font-family: Theme.body; font-size: 14px; font-weight: 600; horizontal-stretch: 1; }
+                                Text { text: round((0.5 + GadgetsG.hid-scroll * 2.5) * 100) + "%"; color: Theme.primary; font-family: Theme.body; font-size: 14px; font-weight: 700; }
+                            }
+                            Slider {
+                                value <=> GadgetsG.hid-scroll;
+                                changed(v) => { GadgetsG.hid-scroll-changed(v); }
+                            }
+                        }
                     }
                 }
             }
@@ -202,20 +388,20 @@ export component GadgetsApp inherits Rectangle {
             if GadgetsG.tab == 1: VerticalLayout {
                 spacing: 12px;
 
-                // 1. Secondary Monitor (PC -> Tab 60 FPS) — Crystal-clear 3-step workflow
+                // USB display and optional custom web viewer
                 GCard {
-                    height: 292px;
+                    height: 348px;
                     VerticalLayout {
                         padding: 16px; spacing: 8px;
                         HorizontalLayout {
                             spacing: 8px;
                             VerticalLayout {
                                 horizontal-stretch: 1; spacing: 2px;
-                                Text { text: @tr("Secondary Monitor (PC → Tab 60 FPS)"); color: Theme.primary; font-family: Theme.body; font-size: 15px; font-weight: 700; overflow: elide; }
+                                Text { text: @tr("USB display · PC to tablet"); color: Theme.primary; font-family: Theme.body; font-size: 15px; font-weight: 700; overflow: elide; }
                                 Text { text: GadgetsG.pc-display-status; color: GadgetsG.pc-display-on ? Theme.primary : Theme.on-surface-variant; font-family: Theme.body; font-size: 12px; wrap: word-wrap; }
                             }
                             PillButton {
-                                label: GadgetsG.pc-display-on ? @tr("Stop") : @tr("Start 60 FPS");
+                                label: GadgetsG.pc-display-on ? @tr("Stop") : @tr("Start USB");
                                 icon: GadgetsG.pc-display-on ? Icons.stop : Icons.video-f;
                                 solid: !GadgetsG.pc-display-on;
                                 active: GadgetsG.pc-display-on;
@@ -226,23 +412,22 @@ export component GadgetsApp inherits Rectangle {
                             }
                         }
                         Rectangle {
-                            height: 110px; border-radius: 16px; background: Theme.container-lowest;
+                            height: 140px; border-radius: 16px; background: Theme.container-lowest;
                             VerticalLayout {
                                 padding: 12px; spacing: 4px;
-                                Text { text: @tr("How to use on Windows / Linux PC:"); color: Theme.on-surface; font-family: Theme.body; font-size: 12px; font-weight: 700; }
-                                Text { text: @tr("1. Plug USB cable (or same Wi-Fi) & tap 'PC Installer Hub' below"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: 12px; overflow: elide; }
-                                Text { text: @tr("2. Open http://172.16.42.1:8081/pc on PC → download Windows/Linux script"); color: Theme.primary; font-family: Theme.body; font-size: 12px; overflow: elide; }
-                                Text { text: @tr("3. Tap 'Start 60 FPS' above & run script on PC (keeps ADB/SSH intact)"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: 12px; overflow: elide; }
+                                Text { text: @tr("1. Connect USB. Get the sender from the ROM ZIP or:"); color: Theme.on-surface; font-family: Theme.body; font-size: 12px; wrap: word-wrap; }
+                                Text { text: "http://172.16.42.1:8081/pc/"; color: Theme.primary; font-family: Theme.body; font-size: 13px; }
+                                Text { text: @tr("2. Tap Start USB, then run the sender. Choose T to test or select a display to share."); color: Theme.on-surface-variant; font-family: Theme.body; font-size: 12px; wrap: word-wrap; }
+                                Text { text: @tr("3. Use Extend with a second or virtual monitor. Tap the picture to stop."); color: Theme.on-surface-variant; font-family: Theme.body; font-size: 12px; wrap: word-wrap; }
                             }
                         }
                         HorizontalLayout {
                             spacing: 8px; height: 42px;
-                            PillButton { label: @tr("PC Installer Hub (:8081/pc)"); icon: Icons.download; active: true; clicked => { GadgetsG.start-pc-hub(); } }
-                            PillButton { label: @tr("Copy Link"); icon: Icons.copy; clicked => { GadgetsG.copy-text("http://172.16.42.1:8081/pc"); } }
+                            PillButton { label: @tr("Copy USB sender link"); icon: Icons.copy; active: true; clicked => { GadgetsG.start-pc-hub(); } }
                         }
                         HorizontalLayout {
                             spacing: 8px; height: 46px;
-                            Field { horizontal-stretch: 1; placeholder: "http://172.16.42.2:3131"; text <=> GadgetsG.monitor-url; accepted(u) => { GadgetsG.open-monitor(u); } }
+                            Field { horizontal-stretch: 1; placeholder: @tr("Optional web viewer URL"); text <=> GadgetsG.monitor-url; accepted(u) => { GadgetsG.open-monitor(u); } }
                             PillButton { label: @tr("Web View"); icon: Icons.cast-f; clicked => { GadgetsG.open-monitor(GadgetsG.monitor-url); } }
                         }
                     }
@@ -269,7 +454,6 @@ export component GadgetsApp inherits Rectangle {
                         if Sys.mirror-on: HorizontalLayout {
                             spacing: 8px; height: 38px;
                             PillButton { label: @tr("Copy USB Mirror URL"); icon: Icons.copy; active: true; clicked => { GadgetsG.copy-text("http://172.16.42.1:8081/mirror"); } }
-                            if GadgetsG.tablet-ip != "": PillButton { label: @tr("Copy Wi-Fi URL"); icon: Icons.wifi-f; clicked => { GadgetsG.copy-text("http://" + GadgetsG.tablet-ip + ":8081/mirror"); } }
                         }
                     }
                 }
@@ -873,5 +1057,10 @@ export component GadgetsApp inherits Rectangle {
             { label: @tr("Lab"), icon: Icons.chip, icon-f: Icons.chip-f },
             { label: @tr("Sys"), icon: Icons.tune, icon-f: Icons.tune-f },
         ];
+    }
+    if GadgetsG.pc-display-playing && GadgetsG.tab == 1: Rectangle {
+        width: root.width; height: root.height; background: #000;
+        Image { width: parent.width; height: parent.height; source: GadgetsG.pc-frame; image-fit: contain; }
+        TouchArea { clicked => { GadgetsG.stop-pc-display(); } }
     }
 }

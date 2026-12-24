@@ -214,17 +214,15 @@ pub fn open_url(ui: &AppWindow, url: &str) {
     let socket = WL.with(|w| w.borrow().handle.as_ref().map(|h| h.socket.clone()));
     let Some(socket) = socket else { return };
     let running = WL.with(|w| w.borrow().windows.contains_key("browser"));
-    let _ = std::process::Command::new(prog)
-        .args(if running && !prog.ends_with("cheip-web") { vec!["--new-tab", url] } else { vec![url] })
-        .env("XDG_RUNTIME_DIR", std::env::var("XDG_RUNTIME_DIR").unwrap_or_else(|_| "/run/user/0".into()))
-        .env("WAYLAND_DISPLAY", &socket)
-        .env("MOZ_ENABLE_WAYLAND", "1")
-        .env("GDK_BACKEND", "wayland")
-        .env("CHEIP_WL_GPU", if GPU_IMPORT.load(Ordering::Relaxed) { "1" } else { "0" })
-        .stdin(std::process::Stdio::null())
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .spawn();
+    // Same tracked, sandboxed launcher as every other app: the browser's
+    // process group stays in PIDS so pause/close/standby can stop it and its
+    // WebKit helpers, and its child is reaped instead of lingering as a zombie.
+    let args: Vec<String> = if running && !prog.ends_with("cheip-web") {
+        vec!["--new-tab".into(), url.into()]
+    } else {
+        vec![url.into()]
+    };
+    spawn_app("browser", prog, &args, &socket, None);
     if !running {
         WL.with(|w| w.borrow_mut().pending = Some("browser".into()));
     }
@@ -1078,7 +1076,7 @@ fn trim_background_apps() {
     for (app, pid) in close {
         eprintln!("wayland: low memory, closing {app} ({pid})");
         // the whole process group: Firefox has a process per tab
-        let _ = std::process::Command::new("kill").args(["-TERM", &format!("-{pid}"), &pid.to_string()]).status();
+        signal_group("-TERM", pid, true);
     }
 }
 
@@ -1264,6 +1262,12 @@ fn spawn_app(app: &str, prog: &str, args: &[String], socket: &str, cwd: Option<&
         if BROWSER_STANDBY.swap(false, Ordering::Relaxed) {
             c.env("CHEIP_WEB_STANDBY", "1");
         }
+    } else if app == "linux.pipeline" && crate::update::is_gtolte_device() {
+        // The shell has a working KMS GLES renderer, but GTK's Wayland GL
+        // context used llvmpipe on the tested tablet. Keep this override local
+        // to Pipeline. The v4l2 H.264 decoder returned EIO; libav reached EOS.
+        c.env("GSK_RENDERER", "cairo").env("GDK_DISABLE", "gl,vulkan")
+            .env("GST_PLUGIN_FEATURE_RANK", "v4l2h264dec:NONE,avdec_h264:300");
     } else if GPU_IMPORT.load(Ordering::Relaxed) {
         // Linux apps (GTK 4) draw with GL like the browser does: scrolling,
         // menus and animations on the GPU instead of the 1.2 GHz CPU, the
@@ -1292,7 +1296,8 @@ fn spawn_app(app: &str, prog: &str, args: &[String], socket: &str, cwd: Option<&
     std::os::unix::process::CommandExt::process_group(&mut c, 0);
     match c.spawn() {
         Ok(mut child) => {
-            PIDS.lock().unwrap_or_else(|e| e.into_inner()).push((app.to_string(), child.id()));
+            let pid = child.id();
+            PIDS.lock().unwrap_or_else(|e| e.into_inner()).push((app.to_string(), pid));
             // An app that dies at start must not leave "Opening…" on
             // screen: back to the home, after a few seconds
             let app_s = app.to_string();
@@ -1302,7 +1307,14 @@ fn spawn_app(app: &str, prog: &str, args: &[String], socket: &str, cwd: Option<&
                     Ok(_) => t.elapsed() < std::time::Duration::from_secs(30),
                     Err(_) => false,
                 };
-                if quick {
+                // Reap the bookkeeping with the process: a dead pid must not
+                // stay in PIDS (closing it later tried to signal a group that
+                // no longer existed). A second browser instance that only
+                // handed a link to the open window already has a window, so
+                // it is not reported as a failed start.
+                PIDS.lock().unwrap_or_else(|e| e.into_inner()).retain(|(a, p)| !(a == &app_s && *p == pid));
+                let has_window = WL.with(|w| w.borrow().windows.contains_key(&app_s));
+                if quick && !has_window {
                     eprintln!("wayland: {app_s} closed at start");
                     let _ = slint::invoke_from_event_loop(move || {
                         let Some(ui) = crate::controller::ui_handle() else { return };
@@ -1342,12 +1354,22 @@ static BG_GEN: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(
 
 /// An outside app in the background is paused (no CPU at all, no battery);
 /// it goes on exactly where it was when shown again
+fn signal_group(sig: &str, pid: u32, leader: bool) {
+    // A vanished group is normal (the app closed on its own): never let
+    // BusyBox kill's diagnostic reach the shell log.
+    let mut c = std::process::Command::new("kill");
+    c.arg(sig).arg(format!("-{pid}"));
+    if leader {
+        c.arg(pid.to_string());
+    }
+    let _ = c.stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).status();
+}
+
 fn pause_app(app: &str, stop: bool) {
     let pids: Vec<u32> = PIDS.lock().map(|p| p.iter().filter(|(a, _)| a == app).map(|(_, pid)| *pid).collect()).unwrap_or_default();
     for pid in pids {
-        let sig = if stop { "-STOP" } else { "-CONT" };
         // the whole group: the browser's web and network processes too
-        let _ = std::process::Command::new("kill").args([sig, &format!("-{pid}")]).status();
+        signal_group(if stop { "-STOP" } else { "-CONT" }, pid, false);
     }
 }
 
@@ -1361,7 +1383,8 @@ pub fn kill_app(app: &str) {
     let mut pids = PIDS.lock().unwrap_or_else(|e| e.into_inner());
     pids.retain(|(a, pid)| {
         if a == app {
-            let _ = std::process::Command::new("kill").args(["-TERM", &format!("-{pid}"), &pid.to_string()]).status();
+            // group first, then the leader in case it is not a group leader
+            signal_group("-TERM", *pid, true);
             false
         } else {
             true

@@ -1658,6 +1658,9 @@ fn android_setup_progress() -> Option<String> {
     if let Some(l) = log.lines().rev().find(|l| l.starts_with("cheip-exit")) {
         return if l.trim() == "cheip-exit 0" { None } else { Some("Set up failed, check the Wi-Fi and try again".into()) };
     }
+    if log.lines().last().is_some_and(|l| l.starts_with("Unpacking ")) {
+        return Some("Setting up Android…".into());
+    }
     // waydroid prints "[Downloading] 123.45 MB/567.89 MB ..." only on a
     // terminal; in the background log it prints nothing, so count the bytes
     // already in its download cache (0.4.90 showed no progress at all)
@@ -3265,7 +3268,9 @@ pub fn apply_display_size(ui: &AppWindow, i: i32) {
     let tablet = px.width.min(px.height) as f32 / base >= 600.0;
     crate::system::TABLET.store(tablet, std::sync::atomic::Ordering::Relaxed);
     ui.global::<Sys>().set_tablet(tablet);
-    ui.global::<Sys>().set_gtolte(crate::update::is_gtolte_device());
+    let gtolte = crate::update::is_gtolte_device();
+    ui.global::<Sys>().set_gtolte(gtolte);
+    ui.global::<Sys>().set_android_legacy(gtolte);
     ui.global::<Sys>().set_dev(crate::system::dev_word().into());
     let scale = base * [0.875f32, 1.0, 1.08][i.clamp(0, 2) as usize];
     ui.global::<Sys>().set_display_size(i.clamp(0, 2));
@@ -3365,6 +3370,10 @@ fn screen_timeout_tick(ui: &AppWindow) {
         return;
     }
     let timed_out = !busy && last > 0 && now.saturating_sub(last) >= limit;
+    if timed_out && ui.global::<crate::GadgetsG>().get_pc_display_playing()
+        && ui.global::<Shell>().get_app_open() && ui.global::<Shell>().get_app_id().as_str() == "gadgets" {
+        return;
+    }
     // Detox night clock: the screen stays on, dim, with only the clock
     if crate::ctl_detox::keep_awake(ui, timed_out) {
         return;
@@ -3991,8 +4000,13 @@ pub fn wire(ui: &AppWindow, store: Store, now: NaiveDateTime, live: bool) -> Sha
         }
         if matches!(id.as_str(), "dnd" | "wifi" | "bt" | "dati" | "airplane" | "gps") {
             let on = s.toggle_on(id.as_str());
-            s.store.data.prefs.insert(format!("t_{}", id.as_str()), if on { "1" } else { "0" }.into());
-            s.store.save();
+            // While airplane mode is on toggle_on() reports Wi-Fi, Bluetooth
+            // and data as off. Only the airplane preference is saved then:
+            // overwriting the other preferences would lose what to restore.
+            if !(matches!(id.as_str(), "wifi" | "bt" | "dati") && s.toggle_on("airplane")) {
+                s.store.data.prefs.insert(format!("t_{}", id.as_str()), if on { "1" } else { "0" }.into());
+                s.store.save();
+            }
         }
         if id.as_str() == "dark" {
             let on = s.toggle_on("dark");
@@ -5472,7 +5486,22 @@ pub fn start_timers(ui: &AppWindow, st: &Shared) -> Vec<slint::Timer> {
             }
         });
     }
-    let mut v = vec![clock, hw, plug, ota];
+    // Radios: reconcile the hardware with the saved switches every 20 s.
+    // NetworkManager, rfkill or a late modem probe can otherwise drift from
+    // the shell's state (for example Wi-Fi coming back by itself). The worker
+    // skips the check entirely when the hardware already matches.
+    let radios = slint::Timer::default();
+    if live {
+        let w = ui.as_weak();
+        let st = st.clone();
+        radios.start(slint::TimerMode::Repeated, std::time::Duration::from_secs(20), move || {
+            if w.upgrade().is_none() { return; }
+            if let Ok(s) = st.try_borrow() {
+                if s.live { crate::radios::sync(&s); }
+            }
+        });
+    }
+    let mut v = vec![clock, hw, plug, ota, radios];
     v.extend(crate::ctl_comm::timers(ui, st));
     v.push(crate::ctl_files::timer(ui, st));
     #[cfg(feature = "native")]

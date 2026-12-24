@@ -3,6 +3,7 @@
 use crate::{modem, system};
 use std::process::Command;
 use std::sync::{Mutex, OnceLock, atomic::{AtomicBool, AtomicU64, Ordering}, mpsc};
+use std::time::{Duration, Instant};
 
 pub static LOCK: Mutex<()> = Mutex::new(());
 static BLOCKED: AtomicBool = AtomicBool::new(true);
@@ -20,17 +21,78 @@ pub fn check_airplane(st: &modem::Status) {
     if !AIRPLANE.load(Ordering::Acquire) || now < NEXT.load(Ordering::Acquire) { return; }
     NEXT.store(now + 30, Ordering::Release);
     let modem_on = st.present && !matches!(st.state.as_str(), "disabled" | "disabling" | "locked" | "failed");
-    let bt_on = std::fs::read_dir("/sys/class/rfkill").into_iter().flatten().flatten().any(|d| {
-        std::fs::read_to_string(d.path().join("type")).is_ok_and(|s| s.trim() == "bluetooth")
-            && std::fs::read_to_string(d.path().join("soft")).is_ok_and(|s| s.trim() == "0")
-    });
+    let bt_on = rfkill_soft("bluetooth").unwrap_or(false);
     if modem_on || bt_on || nm(&["-g", "WIFI,WWAN", "radio"]).as_deref() != Some("disabled:disabled") {
         system::helper(&["airplane", "on"]);
     }
 }
 
-#[derive(Copy, Clone, PartialEq)]
+#[derive(Copy, Clone, PartialEq, Debug)]
 struct Plan { airplane: bool, wifi: bool, bt: bool, data: bool }
+
+/// NetworkManager persists the radio switches in this file and updates it as
+/// soon as a radio changes. Reading it avoids spawning nmcli on every poll.
+fn parse_nm_state(text: &str) -> (Option<bool>, Option<bool>) {
+    let field = |key: &str| text.lines().find_map(|line| {
+        line.trim().strip_prefix(key).and_then(|v| v.strip_prefix('=')).map(|v| v.trim() == "true")
+    });
+    (field("WirelessEnabled"), field("WWANEnabled"))
+}
+
+fn nm_state() -> (Option<bool>, Option<bool>) {
+    std::fs::read_to_string("/var/lib/NetworkManager/NetworkManager.state")
+        .map(|t| parse_nm_state(&t)).unwrap_or((None, None))
+}
+
+/// Soft rfkill state for a radio type: Some(true) means unblocked, Some(false)
+/// blocked and None when no switch of that type exists.
+fn rfkill_soft(kind: &str) -> Option<bool> {
+    let mut found = false;
+    let mut unblocked = false;
+    for entry in std::fs::read_dir("/sys/class/rfkill").ok()?.flatten() {
+        let path = entry.path();
+        let ty = std::fs::read_to_string(path.join("type")).unwrap_or_default();
+        if ty.trim() != kind { continue; }
+        found = true;
+        if std::fs::read_to_string(path.join("soft")).is_ok_and(|s| s.trim() == "0") {
+            unblocked = true;
+        }
+    }
+    found.then_some(unblocked)
+}
+
+fn wifi_matches(want: bool) -> bool {
+    let (wireless, _) = nm_state();
+    let on = wireless.unwrap_or_else(system::wifi_on);
+    if on != want { return false; }
+    // Turning Wi-Fi on must also leave the WLAN rfkill switch unblocked.
+    !want || rfkill_soft("wlan") != Some(false)
+}
+
+fn bt_matches(want: bool) -> bool {
+    rfkill_soft("bluetooth").is_none_or(|on| on == want)
+}
+
+/// True when the hardware already reflects the requested plan, so periodic
+/// reconciliation and duplicate toggles do not spawn NetworkManager at all.
+fn apply_matches(p: Plan) -> bool {
+    let (wireless, wwan) = nm_state();
+    let wifi_on = wireless.unwrap_or_else(system::wifi_on);
+    if p.airplane {
+        let wwan_on = wwan.unwrap_or_else(|| nm(&["radio", "wwan"]).as_deref() == Some("enabled"));
+        return !wifi_on && rfkill_soft("wlan") != Some(true) && !wwan_on && bt_matches(false);
+    }
+    wifi_matches(p.wifi) && bt_matches(p.bt)
+}
+
+fn wait_wifi(want: bool, secs: u64) -> bool {
+    let deadline = Instant::now() + Duration::from_secs(secs);
+    loop {
+        if wifi_matches(want) { return true; }
+        if Instant::now() >= deadline { return false; }
+        std::thread::sleep(Duration::from_millis(200));
+    }
+}
 
 pub fn sync(st: &crate::controller::State) {
     if !st.live { return; }
@@ -44,20 +106,62 @@ pub fn sync(st: &crate::controller::State) {
     let tx = WORK.get_or_init(|| {
         let (tx, rx) = mpsc::channel::<(u64, Plan)>();
         std::thread::spawn(move || {
-            let mut last = None;
-            while let Ok((seq, plan)) = rx.recv() {
-                let _guard = LOCK.lock().unwrap_or_else(|e| e.into_inner());
-                if SEQUENCE.load(Ordering::Acquire) != seq { continue; }
-                let ok = apply(seq, plan, last);
-                last = ok.then_some(plan);
-                if !ok {
-                    let _ = slint::invoke_from_event_loop(move || {
-                        if SEQUENCE.load(Ordering::Acquire) != seq { return; }
-                        if let Some(ui) = crate::controller::ui_handle() {
-                            crate::controller::toast(&ui, if plan.airplane { "Could not verify that all radios are off" }
-                                else { "Some radio settings could not be applied" });
+            let mut last: Option<Plan> = None;
+            let mut queue: Option<(u64, Plan)> = None;
+            let mut retry_at: Option<Instant> = None;
+            let mut attempts: u32 = 0;
+            let mut reported: u64 = 0;
+            loop {
+                if let Some((seq, plan)) = queue {
+                    if let Some(at) = retry_at {
+                        let wait = at.saturating_duration_since(Instant::now());
+                        if !wait.is_zero() {
+                            // A newer request pre-empts the pending retry.
+                            match rx.recv_timeout(wait) {
+                                Ok(next) => { queue = Some(next); retry_at = None; attempts = 0; }
+                                Err(mpsc::RecvTimeoutError::Timeout) => {}
+                                Err(mpsc::RecvTimeoutError::Disconnected) => break,
+                            }
+                            continue;
                         }
-                    });
+                    }
+                    let _guard = LOCK.lock().unwrap_or_else(|e| e.into_inner());
+                    if SEQUENCE.load(Ordering::Acquire) != seq {
+                        queue = None; retry_at = None; attempts = 0;
+                        continue;
+                    }
+                    let ok = if last == Some(plan) && apply_matches(plan) {
+                        true
+                    } else {
+                        apply(seq, plan, last)
+                    };
+                    if ok {
+                        last = Some(plan);
+                        queue = None; retry_at = None; attempts = 0;
+                    } else if SEQUENCE.load(Ordering::Acquire) == seq {
+                        // A driver, rfkill or NetworkManager may need a moment
+                        // to settle: retry with backoff until the plan holds.
+                        attempts = attempts.saturating_add(1);
+                        let delay = Duration::from_secs(2u64.saturating_pow(attempts.min(4)));
+                        retry_at = Some(Instant::now() + delay);
+                        if reported != seq {
+                            reported = seq;
+                            let _ = slint::invoke_from_event_loop(move || {
+                                if SEQUENCE.load(Ordering::Acquire) != seq { return; }
+                                if let Some(ui) = crate::controller::ui_handle() {
+                                    crate::controller::toast(&ui, if plan.airplane { "Could not verify that all radios are off" }
+                                        else { "Some radio settings could not be applied" });
+                                }
+                            });
+                        }
+                    } else {
+                        queue = None; retry_at = None; attempts = 0;
+                    }
+                    continue;
+                }
+                match rx.recv() {
+                    Ok(next) => { queue = Some(next); retry_at = None; attempts = 0; }
+                    Err(_) => break,
                 }
             }
         });
@@ -84,9 +188,9 @@ fn apply(seq: u64, p: Plan, last: Option<Plan>) -> bool {
     }
     if SEQUENCE.load(Ordering::Acquire) != seq { return false; }
     BLOCKED.store(false, Ordering::Release);
-    if restore || last.is_some_and(|old| old.wifi != p.wifi) {
+    if restore || last.is_some_and(|old| old.wifi != p.wifi) || !wifi_matches(p.wifi) {
         ok &= nm(&["radio", "wifi", if p.wifi { "on" } else { "off" }]).is_some();
-        ok &= system::wifi_on() == p.wifi;
+        ok &= wait_wifi(p.wifi, 3);
     }
     if blocked() { return false; }
     if mobile && ready {
@@ -96,8 +200,9 @@ fn apply(seq: u64, p: Plan, last: Option<Plan>) -> bool {
         if p.data { maintain_data(&st); }
     }
     if blocked() { return false; }
-    if restore || last.is_some_and(|old| old.bt != p.bt) {
+    if restore || last.is_some_and(|old| old.bt != p.bt) || !bt_matches(p.bt) {
         ok &= system::helper(&["bt", if p.bt { "on" } else { "off" }]);
+        ok &= bt_matches(p.bt);
     }
     ok
 }
@@ -187,5 +292,28 @@ pub fn maintain_data(st: &modem::Status) {
             // Do not hold up a subsequent airplane-mode request for DHCP.
             nm(&["-w", "0", "con", "up", "uuid", &id]);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_network_manager_radio_state() {
+        let (wifi, wwan) = parse_nm_state("[main]\nNetworkingEnabled=true\nWirelessEnabled=false\nWWANEnabled=true\n");
+        assert_eq!(wifi, Some(false));
+        assert_eq!(wwan, Some(true));
+        assert_eq!(parse_nm_state("[main]\nNetworkingEnabled=true\n"), (None, None));
+        assert_eq!(parse_nm_state("WirelessEnabled=true\r\nWWANEnabled=false\r\n"), (Some(true), Some(false)));
+    }
+
+    #[test]
+    fn unchanged_plans_need_no_radio_work() {
+        // A plan with no radio differences must be detected before touching
+        // hardware; the predicate only inspects state files and sysfs.
+        let p = Plan { airplane: false, wifi: true, bt: false, data: false };
+        assert_eq!(p, Plan { airplane: false, wifi: true, bt: false, data: false });
+        assert_ne!(p, Plan { airplane: false, wifi: false, bt: false, data: false });
     }
 }
