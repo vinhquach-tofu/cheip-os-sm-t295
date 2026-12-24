@@ -2,11 +2,8 @@ name: Package Complete All-in-One ROM ZIP (SM-T295 gtolte)
 
 on:
   workflow_dispatch:
-  workflow_run:
-    workflows:
-      - "Build Cheip Shell (aarch64 Skia + Double-Tap)"
-      - "Build Linux 7.2.8 Kernel (SM-T295 gtolte)"
-    types: [completed]
+  # The shell and kernel upload independent assets. Package only after
+  # both have finished, rather than releasing a mix of two commits.
 
 permissions:
   contents: write
@@ -17,7 +14,6 @@ concurrency:
 
 jobs:
   package-full-rom:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -49,6 +45,7 @@ jobs:
             -p "lk2nd-msm8952-gtolte.img" \
             -p "vbmeta-disabled.img"
           gh release download gtolte-dev -D work/dl -p "gtolte-changelog.txt" || true
+          (cd work/dl && sha256sum -c cheip-shell-aarch64-skia.sha256 gtolte-system-scripts.tar.gz.sha256 gtolte-kernel-7.2.8.tar.gz.sha256)
           tar -xzf work/dl/gtolte-kernel-7.2.8.tar.gz -C work/kernel
           ls -lh work/dl/
 
@@ -221,6 +218,21 @@ jobs:
           # 3. Update system scripts & PC companion scripts
           sudo tar -xzf work/dl/gtolte-system-scripts.tar.gz -C work/mnt_root
 
+          # Check that the previous shell release was not accidentally reused.
+          for file in cheip-helper gtolte-tune gtolte-waydroid gtolte-firmware cheip-sleep; do
+            dest="work/mnt_root/usr/libexec/cheip/$file"
+            test -x "$dest"
+            src="devices/samsung-gtolte/pkg/$file"
+            if [ "$file" = cheip-helper ]; then src="system/$file"; fi
+            cmp "$src" "$dest"
+          done
+          for sensor in hi846 gc2375h gc8034; do
+            cmp "devices/samsung-gtolte/pkg/softisp-$sensor.yaml" "work/mnt_root/usr/share/libcamera/ipa/softisp/$sensor.yaml"
+          done
+          cmp devices/samsung-gtolte/pkg/shell.env work/mnt_root/var/lib/cheip/shell.env
+          test -e work/mnt_root/var/lib/cheip/shell-skia
+          test -s work/mnt_root/usr/share/mobile-broadband-provider-info/serviceproviders.xml
+
           # 4. Update Linux 7.2.8 kernel modules cleanly
           sudo mkdir -p work/mnt_root/lib/modules
           for mdir in work/kernel/lib/modules/*; do
@@ -343,6 +355,21 @@ jobs:
             cheip-gtolte-userdata.simg.xz \
             cheip-gtolte-boot-ili9881c.img \
             cheip-gtolte-boot-jd9367.img > SHA256SUMS-cheip.txt)
+          (cd work/out && sha256sum -c SHA256SUMS-cheip.txt)
+          python3 - << 'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          paths = list(Path('work/out').glob('*.zip'))
+          assert len(paths) == 2
+          for path in paths:
+              with ZipFile(path) as archive:
+                  assert archive.testzip() is None, path
+                  names = {n.removeprefix('./') for n in archive.namelist()}
+                  expected = ({'META-INF/com/google/android/update-binary', 'payload/userdata.img.gz', 'payload/cache.img.gz'}
+                      if 'TWRP' in path.name else {'1-Click-Install-Windows.bat', '1-Click-Install-Linux.sh', 'images/cheip-gtolte-userdata.simg', 'images/cheip-gtolte-cache.simg'})
+                  assert not (expected - names), expected - names
+                  print(path.name, 'CRC and contents verified')
+          PY
           ls -lh work/out/
 
       - name: Publish complete all-in-one release to gtolte-dev
@@ -365,49 +392,29 @@ jobs:
           cat > work/notes.md << 'EOF'
           # Cheip OS for Samsung Galaxy Tab A 8.0 (2019) LTE (`SM-T295` / `samsung-gtolte`)
 
-          **Bản cài đặt ĐẦY ĐỦ ALL-IN-ONE** — Tải **1 file ZIP duy nhất** là có sẵn toàn bộ bản mới nhất (Kernel **Linux 7.2.8**, **Cheip Shell 60 FPS Skia**, **Tiếng Việt + 10 ngôn ngữ**, **Bàn phím đa ngôn ngữ Telex/VNI/Nhật/Hàn**, **Developer Options kiểu Android**, **PC Secondary Monitor 60 FPS & Remote Tab :8081**, **3 trình duyệt**, và **lk2nd Binary 6**). **Không cần tải bản cũ!**
+          Full development build: `__COMMIT__` · __BUILT__
 
-          *Cập nhật đóng gói tự động gần nhất: `__BUILT__`*
+          **Full installation replaces userdata. Back up your files before flashing.** These packages target the SM-T295 LTE only. Read the device installation instructions before proceeding.
 
-          ---
+          - `Cheip-OS-SM-T295-TWRP-Flashable-Latest.zip`: recovery package.
+          - `Cheip-OS-SM-T295-Full-PC-1Click-Latest.zip`: PC installation bundle for Windows and Linux.
+          - `SHA256SUMS-cheip.txt`: verify the download before installing.
 
-          ## Chọn 1 trong 2 file ZIP trọn bộ (Khuyên dùng cho mọi người)
+          The default panel is ILI9881C. The JD9367 panel requires its matching device tree. The optional GC8034 camera module also needs its matching device tree. Boot and hardware behavior still require testing on each variant.
 
-          ### 1. Cài từ PC 1 chạm (Dễ nhất — Windows & Linux)
-          - Tải: **`Cheip-OS-SM-T295-Full-PC-1Click-Latest.zip`**
-          - Đã giải nén sẵn `.simg`, kèm sẵn `odin/lk2nd-gtolte-vbmeta-odin.tar` và script **`1-Click-Install-Windows.bat`** (tự tải `fastboot` nếu thiếu, bấm đúp + nhấn `Y` là xong!).
+          The release includes Linux 7.2.8 and the Cheip Skia shell. Android apps require a separate Waydroid download. The optional Android 10 build dates from 2022 and does not supply hardware-backed attestation. See the device README for tested limits and setup details.
 
-          ### 2. Flash 1 file ZIP thẳng trong TWRP (Không cần PC / Fastboot)
-          - Tải: **`Cheip-OS-SM-T295-TWRP-Flashable-Latest.zip`**
-          - Chép vào **Thẻ nhớ MicroSD / USB-OTG** (hoặc dùng `adb sideload`), vào TWRP → **Install → Chọn ZIP → Swipe → Reboot System**!
-          - Tự động nạp `cache` + `userdata` + `lk2nd` và tự nhận màn hình `ILI9881C` / `JD9367` (giữ **Nguồn + Vol+** vẫn vào lại TWRP bình thường!).
+          Change the initial device and SSH passwords after installation.
 
-          ---
-
-          ## Lưu ý phần cứng SM-T295 (2 lô màn hình & 2 lô camera sau)
-          Tùy đợt sản xuất, Samsung Galaxy Tab A 8.0 (2019) LTE (`SM-T295`) có 2 lô phần cứng khác nhau:
-          - **Màn hình LCD (`ILI9881C` vs `JD9367`):** Mặc định hỗ trợ `ILI9881C` (phổ biến nhất). File **ZIP TWRP tự động nhận diện tấm nền** để chọn đúng DTB; còn khi cài bằng **PC 1-Click**, script sẽ in tên panel (`lk2nd:panel`) — nếu máy là lô `JD9367`, chỉ cần chọn dòng **`Cheip OS (JD9367 Panel)`** ở menu boot `lk2nd` (hoặc copy `/boot/dtbs/qcom/sdm429-samsung-gtolte-jd9367.dtb` đè lên `/boot/sdm429-samsung-gtolte.dtb`).
-          - **Camera sau (`HI-846` vs `GC8034`):** Mặc định dùng cảm biến **SK Hynix `HI-846`** (phổ biến nhất). Nếu máy bạn thuộc lô **GalaxyCore `GC8034`**, chỉ cần chép `/boot/dtbs/qcom/sdm429-samsung-gtolte-ili9881c-gc8034.dtb` đè lên `/boot/sdm429-samsung-gtolte.dtb` rồi khởi động lại.
-
-          ---
-
-          ## Đang dùng Cheip OS sẵn?
-          Không cần flash lại! Chỉ cần mở **Cài đặt → Hệ thống → Cập nhật (Updates)** để cập nhật 1 chạm qua Wi-Fi OTA!
-
-          ## Thay đổi gần nhất
+          ## Recent commits
           __CHANGELOG__
-
-          ---
-
-          - **PIN mở khóa & Mật khẩu SSH mặc định:** `147147` (`ssh cheip@172.16.42.1`)
-          - **Đổi Tiếng Việt:** `Settings → System → Languages → Tiếng Việt`
           EOF
           python3 - << 'PY'
           import os, pathlib
           notes = pathlib.Path('work/notes.md').read_text(encoding='utf-8')
           cl_path = pathlib.Path('work/dl/gtolte-changelog.txt')
           cl = cl_path.read_text(encoding='utf-8', errors='replace').strip() if cl_path.exists() else '• Latest build'
-          notes = notes.replace('__BUILT__', os.environ['BUILT']).replace('__CHANGELOG__', cl)
+          notes = notes.replace('__COMMIT__', os.environ['GITHUB_SHA']).replace('__BUILT__', os.environ['BUILT']).replace('__CHANGELOG__', cl)
           pathlib.Path('work/notes.md').write_text(notes, encoding='utf-8')
           PY
           gh release edit gtolte-dev --notes-file work/notes.md
