@@ -46,6 +46,9 @@ jobs:
             -p "vbmeta-disabled.img"
           gh release download gtolte-dev -D work/dl -p "gtolte-changelog.txt" || true
           (cd work/dl && sha256sum -c cheip-shell-aarch64-skia.sha256 gtolte-system-scripts.tar.gz.sha256 gtolte-kernel-7.2.8.tar.gz.sha256)
+          python3 -B devices/samsung-gtolte/release/test_verify_install.py -v
+          install -m 755 devices/samsung-gtolte/release/verify-install.py work/out/verify-install.py
+          python3 -B work/out/verify-install.py --make-reference work/dl > work/out/gtolte-install.json
           tar -xzf work/dl/gtolte-kernel-7.2.8.tar.gz -C work/kernel
           ls -lh work/dl/
 
@@ -384,6 +387,8 @@ jobs:
             work/out/cheip-gtolte-userdata.simg.xz \
             work/out/cheip-gtolte-boot-ili9881c.img \
             work/out/cheip-gtolte-boot-jd9367.img \
+            work/out/verify-install.py \
+            work/out/gtolte-install.json \
             work/out/SHA256SUMS-cheip.txt \
             --clobber
 
@@ -399,6 +404,8 @@ jobs:
           - `Cheip-OS-SM-T295-TWRP-Flashable-Latest.zip`: recovery package.
           - `Cheip-OS-SM-T295-Full-PC-1Click-Latest.zip`: PC installation bundle for Windows and Linux.
           - `SHA256SUMS-cheip.txt`: verify the download before installing.
+
+          Check an installed tablet with `verify-install.py` and `gtolte-install.json` from this release. [Read the verification guide](https://github.com/vinhquach-tofu/cheip-os-sm-t295/blob/__COMMIT__/devices/samsung-gtolte/release/VERIFY.md).
 
           The default panel is ILI9881C. The JD9367 panel requires its matching device tree. The optional GC8034 camera module also needs its matching device tree. Boot and hardware behavior still require testing on each variant.
 
