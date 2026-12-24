@@ -1,0 +1,202 @@
+#!/usr/bin/python3
+"""Fresh Waydroid setup for SM-T295. Use matched upstream ARM64 images."""
+import configparser
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.request
+import zipfile
+
+
+ROOT = Path('/var/lib/waydroid')
+STATE = Path('/var/lib/cheip')
+IMAGES = Path('/etc/waydroid-extra/images')
+FEEDS = {'system': 'system/lineage/waydroid_arm64/VANILLA',
+         'vendor': 'vendor/waydroid_arm64/MAINLINE'}
+# Final paired Android 10 releases in the December 2026 Waydroid index.
+LEGACY = {
+    'system': 'fc600f3cfa994c8d5619386b7ef764307731102a4ebd854424487f7858a04d91',
+    'vendor': '4a40747f9a9a5ecdc7d881cf546232a9a8ff68b90ecd489a90f6d6499175da21',
+}
+
+
+def candidates(kind, entries, legacy):
+    suffix = FEEDS[kind].split('/')[-1]
+    pattern = rf'lineage-(\d+\.\d+)-(\d{{8}})-{suffix}-waydroid_arm64-{kind}\.zip'
+    out = {}
+    for item in entries:
+        match = re.fullmatch(pattern, item.get('filename', ''))
+        if not match or not re.fullmatch('[0-9a-f]{64}', item.get('id', '')):
+            continue
+        version, date = match.groups()
+        if legacy:
+            if (version, date, item['id']) != ('17.1', '20220723', LEGACY[kind]):
+                continue
+        elif int(version.split('.')[0]) < 20:
+            continue
+        if not 0 < int(item['size']) < 3 * 1024**3:
+            continue
+        if not item['url'].startswith('https://sourceforge.net/projects/waydroid/files/images/'):
+            continue
+        out[(date, version)] = item
+    return out
+
+
+def select(feeds, legacy):
+    indexed = {kind: candidates(kind, feeds[kind], legacy) for kind in FEEDS}
+    pairs = indexed['system'].keys() & indexed['vendor'].keys()
+    if not pairs:
+        raise ValueError('No matching ARM64 system and vendor releases')
+    key = max(pairs)
+    return {kind: indexed[kind][key] for kind in FEEDS}
+
+
+def fetch(kind, item, cache):
+    total = int(item['size'])
+    path = cache / (kind + '-' + item['id'] + '.zip')
+    for attempt in range(4):
+        offset = path.stat().st_size if path.exists() else 0
+        if offset > total:
+            path.unlink()
+            offset = 0
+        try:
+            if offset != total:
+                headers = {'User-Agent': 'Cheip-OTA/1'}
+                if offset:
+                    headers['Range'] = f'bytes={offset}-'
+                req = urllib.request.Request(item['url'], headers=headers)
+                with urllib.request.urlopen(req, timeout=45) as response:
+                    if not response.geturl().startswith('https://'):
+                        raise ValueError('Insecure mirror redirect')
+                    if response.status == 200:
+                        offset = 0
+                    elif response.status != 206 or not response.headers.get('Content-Range', '').startswith(f'bytes {offset}-'):
+                        raise ValueError('Unexpected download range')
+                    with path.open('ab' if offset else 'wb') as dst:
+                        while chunk := response.read(1024 * 1024):
+                            if dst.tell() + len(chunk) > total:
+                                raise ValueError('Incorrect image size')
+                            dst.write(chunk)
+                            size = dst.tell()
+                            if size % (8 * 1024**2) == 0 or size == total:
+                                print(f'[Downloading] {kind} {size // 1048576} MB/{total // 1048576} MB', flush=True)
+            if path.stat().st_size == total:
+                with path.open('rb') as src:
+                    digest = hashlib.sha256()
+                    while chunk := src.read(1024 * 1024):
+                        digest.update(chunk)
+                if digest.hexdigest() == item['id']:
+                    return path
+                path.unlink()
+        except OSError:
+            if attempt == 3:
+                raise
+        time.sleep(3)
+    raise ValueError('Image download or SHA-256 verification failed: ' + kind)
+
+
+def unpack(archive, stage, kind):
+    # Only extract a single regular image to our chosen pathname.
+    with zipfile.ZipFile(archive) as zf:
+        name = kind + '.img'
+        info = zf.getinfo(name)
+        if not 0 < info.file_size < 6 * 1024**3 or shutil.disk_usage(stage).free < info.file_size + 512 * 1024**2:
+            raise ValueError('Invalid image size or insufficient storage')
+        with zf.open(info) as src, (stage / name).open('xb') as dst:
+            shutil.copyfileobj(src, dst, 1024 * 1024)
+            if dst.tell() != info.file_size:
+                raise ValueError('Truncated ' + kind + ' image')
+
+
+def configure(path, soft=False):
+    cfg = configparser.ConfigParser(interpolation=None)
+    cfg.optionxform = str
+    with path.open() as src:
+        cfg.read_file(src)
+    if 'properties' not in cfg:
+        cfg.add_section('properties')
+    cfg['properties'].update({
+        'persist.waydroid.multi_windows': 'true',
+        'ro.hardware.gralloc': 'default' if soft else 'gbm',
+        'ro.hardware.egl': 'swiftshader' if soft else 'mesa',
+        'debug.hwui.renderer': 'skiagl', 'debug.sf.nobootanimation': '1',
+        'persist.sys.sf.disable_blurs': '1', 'ro.surface_flinger.use_color_management': 'false',
+        'ro.config.low_ram': 'true', 'dalvik.vm.heapgrowthlimit': '96m', 'dalvik.vm.heapsize': '192m',
+        'dalvik.vm.dex2oat-threads': '2', 'dalvik.vm.image-dex2oat-threads': '2',
+        'pm.dexopt.first-boot': 'verify', 'pm.dexopt.boot': 'verify', 'pm.dexopt.install': 'verify',
+        'ro.lmk.use_psi': 'true', 'ro.lmk.low': '1001', 'ro.lmk.medium': '800',
+        'ro.lmk.kill_heaviest_task': 'true', 'ro.lmk.critical_upgrade': 'true',
+        'persist.sys.window_animation_scale': '0', 'persist.sys.transition_animation_scale': '0.5',
+        'persist.sys.animator_duration_scale': '0.5',
+    })
+    with tempfile.NamedTemporaryFile('w', dir=path.parent, delete=False) as out:
+        cfg.write(out)
+        if hasattr(os, 'fchmod'):
+            os.fchmod(out.fileno(), path.stat().st_mode & 0o777)
+    os.replace(out.name, path)
+
+
+def install(legacy):
+    # Waydroid 1.6.3 calls images.get() even with -i unless this is a
+    # recognized preinstalled path. That would replace the selected release.
+    images = IMAGES
+    cfg = ROOT / 'waydroid.cfg'
+    if cfg.exists() or any(p.exists() and any(p.iterdir()) for p in (
+            images, ROOT / 'images', Path('/usr/share/waydroid-extra/images'))):
+        raise ValueError('Existing Android installation: an in-place downgrade is not supported')
+    feeds = {}
+    for kind, suffix in FEEDS.items():
+        with urllib.request.urlopen('https://ota.waydro.id/' + suffix + '.json', timeout=25) as response:
+            feeds[kind] = json.load(response)['response']
+    pair = select(feeds, legacy)
+    cache = ROOT / 'cache_http'
+    cache.mkdir(parents=True, exist_ok=True)
+    STATE.mkdir(parents=True, exist_ok=True)
+    images.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=images.parent) as tmp:
+        stage = Path(tmp) / 'images'
+        stage.mkdir(mode=0o755)
+        for kind, item in pair.items():
+            archive = fetch(kind, item, cache)
+            print('Unpacking ' + kind, flush=True)
+            unpack(archive, stage, kind)
+        if cfg.exists() or (images.exists() and any(images.iterdir())):
+            raise ValueError('Another Android installation was started')
+        if images.exists():
+            images.rmdir()
+        stage.rename(images)
+        try:
+            subprocess.run(['waydroid', 'init', '-i', str(images)], check=True, timeout=240)
+            configure(cfg, (STATE / 'android-soft').exists())
+            subprocess.run(['waydroid', 'upgrade', '--offline'], check=True, timeout=240)
+        except Exception:
+            images.rename(stage)
+            if cfg.is_file():
+                cfg.rename(cache / 'failed-init.cfg')
+            raise
+        (STATE / 'android-lite').touch()
+        (STATE / 'android-release').write_text(pair['system']['filename'] + '\n')
+        for kind, item in pair.items():
+            (cache / (kind + '-' + item['id'] + '.zip')).unlink(missing_ok=True)
+
+
+if __name__ == '__main__':
+    if os.uname().machine != 'aarch64' or b'samsung,gtolte' not in Path('/proc/device-tree/compatible').read_bytes().split(b'\0'):
+        sys.exit('SM-T295 only')
+    if sys.argv[1:] == ['tune']:
+        configure(ROOT / 'waydroid.cfg', (STATE / 'android-soft').exists())
+        (STATE / 'android-lite').touch()
+    elif sys.argv[1:] in (['current'], ['legacy10']):
+        import fcntl
+        with open('/run/cheip-waydroid.lock', 'a') as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            install(sys.argv[1] == 'legacy10')
+    else:
+        sys.exit('Usage: gtolte-waydroid current|legacy10|tune')

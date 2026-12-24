@@ -91,6 +91,7 @@ jobs:
           install -m 755 system/cheip-usb pkgscripts/usr/libexec/cheip/cheip-usb
           install -m 755 system/cheip-webdrop pkgscripts/usr/libexec/cheip/cheip-webdrop
           install -m 755 devices/samsung-gtolte/pkg/gtolte-firmware pkgscripts/usr/libexec/cheip/gtolte-firmware
+          install -m 755 devices/samsung-gtolte/pkg/gtolte-waydroid pkgscripts/usr/libexec/cheip/gtolte-waydroid
           install -m 755 devices/samsung-gtolte/pkg/gtolte-tune pkgscripts/usr/libexec/cheip/gtolte-tune
           install -Dm644 devices/samsung-gtolte/pkg/shell.env pkgscripts/var/lib/cheip/shell.env
           touch pkgscripts/var/lib/cheip/shell-skia

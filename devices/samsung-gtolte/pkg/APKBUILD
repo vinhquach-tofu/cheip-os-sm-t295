@@ -1,7 +1,7 @@
 # Maintainer: vinhquach-tofu <vinhquach-tofu@users.noreply.github.com>
 pkgname=cheip-device-samsung-gtolte
 pkgver=0.2.0
-pkgrel=4
+pkgrel=5
 pkgdesc="Cheip OS device integration for Samsung Galaxy Tab A 8.0 (2019) LTE (SM-T295)"
 url="https://github.com/cheipstudio-cmyk/cheip-os"
 arch="noarch"
@@ -35,6 +35,7 @@ source="
 	gtolte-firmware
 	gtolte-firmware.initd
 	gtolte-tune
+	gtolte-waydroid
 	softisp-hi846.yaml
 	softisp-gc2375h.yaml
 	softisp-gc8034.yaml
@@ -57,6 +58,7 @@ package() {
 	install -Dm755 "$srcdir"/cheip-sleep "$pkgdir"/usr/libexec/cheip/cheip-sleep
 	install -Dm755 "$srcdir"/gtolte-firmware "$pkgdir"/usr/libexec/cheip/gtolte-firmware
 	install -Dm755 "$srcdir"/gtolte-firmware.initd "$pkgdir"/etc/init.d/gtolte-firmware
+	install -Dm755 "$srcdir"/gtolte-waydroid "$pkgdir"/usr/libexec/cheip/gtolte-waydroid
 	install -Dm755 "$srcdir"/gtolte-tune "$pkgdir"/usr/libexec/cheip/gtolte-tune
 	install -Dm755 "$srcdir"/gtolte-pc-display "$pkgdir"/usr/libexec/cheip/gtolte-pc-display
 	install -Dm755 "$srcdir"/gtolte-mirror "$pkgdir"/usr/libexec/cheip/gtolte-mirror

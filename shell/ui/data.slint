@@ -314,6 +314,7 @@ export global Sys {
     callback volume-changed(float);
     callback check-update();
     callback install-update();
+    in-out property <bool> android-legacy: false;
     callback android-toggle();
     in property <bool> android-warm: false;
     callback android-warm-set(bool);

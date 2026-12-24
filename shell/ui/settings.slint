@@ -1017,6 +1017,17 @@ export component SettingsApp inherits Rectangle {
             }
         }
         Rectangle { height: 12px; }
+        if Sys.gtolte && !Sys.android-ready && !ap.busy: SwitchItem {
+            first: true; last: true;
+            label: @tr("Android 10 Super Lite (legacy)");
+            detail: @tr("Fresh setup only. July 2022 image with outdated security patches. Leave off for the newer Lite image.");
+            on: Sys.android-legacy;
+            toggled(v) => { Sys.android-legacy = v; }
+        }
+        if Sys.gtolte: Text {
+            text: @tr("Waydroid is a container. Banking apps that require hardware-backed integrity may not run.");
+            font-family: Theme.body; font-size: 14px; color: Theme.on-surface-variant; wrap: word-wrap;
+        }
         SwitchItem {
             first: true;
             label: @tr("Ready at start");
@@ -1027,7 +1038,7 @@ export component SettingsApp inherits Rectangle {
         SwitchItem {
             last: true;
             label: @tr("Auto-hibernate idle Android");
-            detail: @tr("Stops Waydroid container 3 minutes after closing all Android apps to reclaim RAM back to ~180 MB");
+            detail: @tr("Stop the Waydroid container after the last Android app closes to free memory");
             on: Sys.android-autohib;
             toggled(v) => { Settings.row-toggled("p:android_autohib", v); }
         }

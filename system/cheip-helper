@@ -393,6 +393,21 @@ PY
 				;;
 			stop) rc-service waydroid-container stop ;;
 			setup)
+				variant=${3:-current}
+				case "$variant" in current|legacy10) ;; *) exit 2 ;; esac
+				if grep -qa 'samsung,gtolte' /proc/device-tree/compatible 2>/dev/null; then
+					P=/run/cheip-android-setup
+					if [ -s "$P.pid" ] && kill -0 "$(cat "$P.pid")" 2>/dev/null; then exit 0; fi
+					: > "$P.log"
+					(
+						rc=0
+						/usr/libexec/cheip/gtolte-waydroid "$variant" || rc=$?
+						echo "cheip-exit $rc"
+					) </dev/null >> "$P.log" 2>&1 &
+					echo $! > "$P.pid"
+					exit 0
+				fi
+				[ "$variant" = current ] || exit 2
 				# Android for the apps (LineageOS for Waydroid, ARM, no Google
 				# apps): download once in the background, log in /run for the
 				# progress shown in Settings. Apps open in their own windows
@@ -527,6 +542,13 @@ PY
 				# Once per Android: the system apps nobody uses here are turned
 				# off (each idle one kept 20-40 MB and woke up the CPU; 02/12
 				# Android filled the 738 MB and the phone swapped for minutes)
+				if grep -qa 'samsung,gtolte' /proc/device-tree/compatible 2>/dev/null; then
+					# Keep Android's permission, emergency, messaging and update services.
+					for key in window_animation_scale transition_animation_scale animator_duration_scale; do
+						acmd 6 settings put global "$key" 0.5 >/dev/null 2>&1 || true
+					done
+					exit 0
+				fi
 				F=/var/lib/waydroid/.cheip-slim-2
 				[ -e $F ] && exit 0
 				# no "not responding" dialogs: on this phone a slow system app
@@ -652,6 +674,13 @@ PY
 				esac
 				;;
 			lite-tune)
+				if grep -qa 'samsung,gtolte' /proc/device-tree/compatible 2>/dev/null; then
+					[ -f /var/lib/waydroid/waydroid.cfg ] || { echo 'Set up Android first'; exit 0; }
+					/usr/libexec/cheip/gtolte-waydroid tune
+					waydroid upgrade --offline >/dev/null 2>&1
+					echo 'Lite profile saved: 192 MB heap, two compiler threads. Restart Android to apply.'
+					exit 0
+				fi
 				# Custom Cheip Android Lite Optimizer: smooth 60 FPS GPU UI, no heavy Android 13
 				# blurs/animations, safe debloat (NEVER breaks WebView, DocumentsUI, PackageInstaller,
 				# PermissionController, Launcher3/Trebuchet, Settings, or Keyboard), and cache trim.

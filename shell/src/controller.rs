@@ -1758,7 +1758,7 @@ fn android_slow_round() {
     } else if let Some(p) = android_setup_progress() {
         (false, p)
     } else if !android_ready() {
-        (false, "About 600 MB over Wi-Fi, downloaded once".to_string())
+        (false, "Download over Wi-Fi. Leave several GB free for setup.".to_string())
     } else if sys::waydroid_running() {
         (true, "Running. It suspends after 2 minutes with no Android apps".to_string())
     } else {
@@ -4172,9 +4172,13 @@ pub fn wire(ui: &AppWindow, store: Store, now: NaiveDateTime, live: bool) -> Sha
         }
         if !android_ready() {
             android_phase(&ui, "download", -1.0, "Starting the download…");
-            toast(&ui, "Downloading Android, about 600 MB. Follow it in the notifications");
-            std::thread::spawn(|| {
-                sys::helper(&["android", "setup"]);
+            let legacy = ui.global::<Sys>().get_gtolte() && ui.global::<Sys>().get_android_legacy();
+            toast(&ui, "Downloading Android. Follow progress in notifications");
+            std::thread::spawn(move || {
+                if !sys::helper(&["android", "setup", if legacy { "legacy10" } else { "current" }]) {
+                    android_phase_any("failed", -1.0, "Could not start Android setup");
+                    return;
+                }
                 android_setup_watch();
             });
             return;

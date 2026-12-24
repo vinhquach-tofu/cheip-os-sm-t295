@@ -30,6 +30,14 @@ The `qcom-smgr-accel` and `qcom-smgr-prox` devices expose buffered IIO channels.
 
 Settings → Device Info reads the active device tree and kernel interfaces. A configured camera is not proof of a working stream. PMI632 `health` describes the battery's operating state, not wear. Compare `charge_full` with `charge_full_design` under `/sys/class/power_supply/pmi632-battery/`; the initial design copy cannot establish wear. This driver does not expose `cycle_count`.
 
+## Android apps: Lite and legacy Android 10
+
+Start from **Settings → Android apps** with Wi-Fi and several GB of free space. Fresh SM-T295 installations download a matched ARM64 Vanilla and Mainline pair from the Waydroid OTA catalog. The default chooses the newest common build date for LineageOS 20 or later. The optional **Android 10 Super Lite (legacy)** switch pins both LineageOS 17.1 archives to 23 July 2022. That legacy image lacks current security patches and some modern apps require newer Android versions. The installer rejects an existing installation rather than overwriting apps or downgrading data.
+
+The installer checks the OTA SHA-256 before unpacking each image and uses Waydroid's preinstalled path to keep the pair together. Switching releases requires a separately backed-up clean installation. Automatic image upgrades are not available on the preinstalled path. No Android disk image is included in the Cheip release. Settings apply a 192 MB heap limit, 96 MB growth limit, two compiler threads and reduced effects. The software renderer fallback remains available.
+
+Waydroid runs in a Linux container. It cannot provide Samsung's hardware root of trust, lock the host bootloader, or guarantee Play Integrity, wallet or banking-app compatibility. No attestation status is synthesized. A successful download does not establish compatibility with the current Waydroid runtime: verify container boot, input, audio and app launches on the tablet before relying on the legacy image.
+
 ## Boot and performance
 
 The full image sets `quiet splash loglevel=3` and hides the framebuffer cursor in both normal extlinux panel entries. The SM-T295 initramfs inspected on 7.2.8 contains the Cheip Plymouth theme, but its init scripts skip Plymouth without `splash`. The `Cheip-Diagnostic` entry retains the standard DTB with verbose console output. It can be selected in a boot menu where available or set as the extlinux default from recovery. Updating only the shell does not rewrite boot partitions.

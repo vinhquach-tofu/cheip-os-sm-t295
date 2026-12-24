@@ -112,9 +112,12 @@ fn program(app: &str) -> Option<&'static str> {
 
 /// Android (Waydroid) is set up: its images are there
 pub fn android_ready() -> bool {
-    std::path::Path::new("/var/lib/waydroid/images/system.img").exists()
-        || std::path::Path::new("/usr/share/waydroid-extra/images/system.img").exists()
-        || std::path::Path::new("/etc/waydroid-extra/images/system.img").exists()
+    std::path::Path::new("/var/lib/waydroid/waydroid.cfg").is_file()
+        && ["/var/lib/waydroid/images", "/usr/share/waydroid-extra/images", "/etc/waydroid-extra/images"]
+            .iter().any(|dir| ["system.img", "vendor.img"].iter().all(|name| {
+                let p = std::path::Path::new(dir).join(name);
+                p.metadata().is_ok_and(|m| !m.is_file() || m.len() > 0)
+            }))
 }
 
 pub fn android_session() -> bool {
