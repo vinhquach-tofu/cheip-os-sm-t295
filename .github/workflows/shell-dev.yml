@@ -1,6 +1,6 @@
 name: Shell dev build (armv7 and aarch64, fast)
 
-# The shell alone, cross-compiled on the x86 runner against an Alpine edge
+# The shell alone, cross-compiled on the x86 runner against an Alpine v3.25
 # armv7 sysroot (minutes, not the 40 of a full release). Published as the
 # "shell-dev" prerelease: the phone fetches it over Wi-Fi and swaps the binary,
 # to measure a change on real hardware without a new system image.
@@ -22,11 +22,11 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Alpine edge armv7 sysroot
+      - name: Alpine v3.25 armv7 sysroot
         run: |
           set -e
           sudo apt-get update -qq && sudo apt-get install -y -qq clang lld llvm pkg-config
-          M=https://dl-cdn.alpinelinux.org/alpine/edge
+          M=https://dl-cdn.alpinelinux.org/alpine/v3.25
           curl -fsSL "$M/main/x86_64/" | grep -o 'apk-tools-static-[0-9][^"]*\.apk' | head -1 > /tmp/apkname
           curl -fsSL "$M/main/x86_64/$(cat /tmp/apkname)" | tar -xz -C /tmp sbin/apk.static 2>/dev/null || true
           S=$PWD/sysroot; mkdir -p $S
@@ -84,7 +84,7 @@ jobs:
     timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
-      - name: Alpine edge armv7 sysroot
+      - name: Alpine v3.25 armv7 sysroot
         run: sh scripts/cross-sysroot.sh "$PWD/sysroot"
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -119,7 +119,7 @@ jobs:
       CHEIP_ARCH: aarch64
     steps:
       - uses: actions/checkout@v4
-      - name: Alpine edge aarch64 sysroot
+      - name: Alpine v3.25 aarch64 sysroot
         run: sh scripts/cross-sysroot.sh "$PWD/sysroot"
       - uses: dtolnay/rust-toolchain@stable
         with:

@@ -1,12 +1,13 @@
 #!/bin/sh
-# Alpine edge sysroot for cross-compiling the shell (with Skia) on an x86 CI
+# Alpine v3.25 sysroot for cross-compiling the shell (with Skia) on an x86 CI
 # runner. Usage: cross-sysroot.sh DIR   (prints nothing on success)
 # CHEIP_ARCH=armv7 (default) or aarch64
+# v3.25 ships GCC 15.2.0; edge GCC 16 libstdc++ headers fail with runner clang
 set -e
 S=$1
 A=${CHEIP_ARCH:-armv7}
 sudo apt-get update -qq && sudo apt-get install -y -qq clang lld llvm libclang-dev pkg-config ninja-build python3 file
-M=https://dl-cdn.alpinelinux.org/alpine/edge
+M=https://dl-cdn.alpinelinux.org/alpine/v3.25
 curl -fsSL "$M/main/x86_64/" | grep -o 'apk-tools-static-[0-9][^"]*\.apk' | head -1 > /tmp/apkname
 curl -fsSL "$M/main/x86_64/$(cat /tmp/apkname)" | tar -xz -C /tmp sbin/apk.static 2>/dev/null || true
 mkdir -p "$S"
