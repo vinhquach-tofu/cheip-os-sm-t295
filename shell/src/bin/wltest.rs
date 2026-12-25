@@ -90,7 +90,7 @@ fn main() {
                 h.tx.send(ToWl::Presented).ok();
             }
             ToUi::Closed { id } => eprintln!("closed {id}"),
-            ToUi::Keyboard(on) => eprintln!("keyboard {on}"),
+            ToUi::Keyboard { on, resume } => eprintln!("keyboard {on} resume {resume}"),
             ToUi::Scene { id, layers } => {
                 frames += 1;
                 for l in &layers {
