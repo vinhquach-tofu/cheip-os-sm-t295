@@ -9,7 +9,16 @@ cd /tmp
 pkg=pipeline-4.1.0-r0.apk
 curl -fsSL --retry 4 "https://dl-cdn.alpinelinux.org/alpine/v3.25/community/aarch64/$pkg" -o "$pkg"
 echo "bc05429419850b3f8e5dcf8fd1599921638b2a606877ae8bf583e9f011ef60fc  $pkg" | sha256sum -c -
-apk verify "$pkg"
+# The x86_64 build container only trusts x86_64 keys by default, while the
+# aarch64 package is signed with Alpine's aarch64 key. Verify it against
+# the target keyring, with the container's aarch64 key directory as a
+# fallback.
+mkdir -p /tmp/apk-keys
+cp -L /target/etc/apk/keys/*.pub /tmp/apk-keys/ 2>/dev/null || true
+cp -L /target/usr/share/apk/keys/aarch64/*.pub /tmp/apk-keys/ 2>/dev/null || true
+cp -L /usr/share/apk/keys/aarch64/*.pub /tmp/apk-keys/ 2>/dev/null || true
+test -s /tmp/apk-keys/alpine-devel@lists.alpinelinux.org-616ae350.rsa.pub
+apk --keys-dir /tmp/apk-keys verify "$pkg"
 
 # Only add packages. Do not execute ARM scripts on the x86 host or upgrade
 # the base distribution while assembling a release. Rebuild GSettings below.
