@@ -125,47 +125,47 @@ jobs:
           tar --owner=0 --group=0 -czf gtolte-system-scripts.tar.gz -C pkgscripts .
           sha256sum gtolte-system-scripts.tar.gz > gtolte-system-scripts.tar.gz.sha256
           cat > gtolte-changelog.txt <<'EOF'
-Cheip OS for SM-T295 (samsung-gtolte) - gtolte-dev
+          Cheip OS for SM-T295 (samsung-gtolte) - gtolte-dev
 
-This update delivers the Skia shell, system scripts and changelog through
-Settings > System > Updates. The new Alpine media packages (Pipeline,
-mpv, yt-dlp, Clapper, gst-libav, py3-pillow) are preinstalled only in
-the complete ROM ZIPs; the small OTA does not add Alpine packages. The
-Android 10 Waydroid images are also delivered by the complete ROM ZIPs,
-or can be installed once through Settings > Android apps.
+          This update delivers the Skia shell, system scripts and changelog through
+          Settings > System > Updates. The new Alpine media packages (Pipeline,
+          mpv, yt-dlp, Clapper, gst-libav, py3-pillow) are preinstalled only in
+          the complete ROM ZIPs; the small OTA does not add Alpine packages. The
+          Android 10 Waydroid images are also delivered by the complete ROM ZIPs,
+          or can be installed once through Settings > Android apps.
 
-Fixes and improvements:
-- PC to tablet USB display: the USB NCM peer address is detected
-  dynamically, the mirror/PC hub starts on port 8081, and the tablet
-  receiver accepts acknowledged JPEG frames over TCP port 5600 from the
-  matching Windows or Linux sender. Selecting an existing monitor mirrors
-  it; extending the desktop needs a separately installed trusted signed
-  virtual display driver. Sustained frame rate and audio were not verified
-  on hardware.
-- Waydroid: stopping Android no longer restarts it behind your back, the
-  Android 10 image defaults to Lite (Full needs the explicit marker), and
-  waydroid_tmp is prepared so APK installs work for the desktop user.
-- USB HID: full keyboard with F1-F12 and sticky Ctrl/Shift/Alt/GUI
-  modifiers, plus a touchpad with drag, acceleration and sensitivity and
-  scroll sliders. The touchpad uses cached hidg handles and an ordered
-  worker.
-- Wi-Fi stays off after you turn it off: radio restarts and periodic sync
-  respect the saved preference and airplane mode instead of switching
-  Wi-Fi back on.
-- RAM and process cleanup: browser links now use the tracked app launcher,
-  SSH logins no longer start extra keyring daemons, and stale PC display
-  helper processes are removed.
+          Fixes and improvements:
+          - PC to tablet USB display: the USB NCM peer address is detected
+            dynamically, the mirror/PC hub starts on port 8081, and the tablet
+            receiver accepts acknowledged JPEG frames over TCP port 5600 from the
+            matching Windows or Linux sender. Selecting an existing monitor mirrors
+            it; extending the desktop needs a separately installed trusted signed
+            virtual display driver. Sustained frame rate and audio were not verified
+            on hardware.
+          - Waydroid: stopping Android no longer restarts it behind your back, the
+            Android 10 image defaults to Lite (Full needs the explicit marker), and
+            waydroid_tmp is prepared so APK installs work for the desktop user.
+          - USB HID: full keyboard with F1-F12 and sticky Ctrl/Shift/Alt/GUI
+            modifiers, plus a touchpad with drag, acceleration and sensitivity and
+            scroll sliders. The touchpad uses cached hidg handles and an ordered
+            worker.
+          - Wi-Fi stays off after you turn it off: radio restarts and periodic sync
+            respect the saved preference and airplane mode instead of switching
+            Wi-Fi back on.
+          - RAM and process cleanup: browser links now use the tracked app launcher,
+            SSH logins no longer start extra keyring daemons, and stale PC display
+            helper processes are removed.
 
-Notes:
-- Pipeline 4.1.0-r0, yt-dlp, mpv, Clapper and the Clapper yt-dlp enhancer
-  are installed natively on SM-T295. Pipeline uses Cairo and libav H.264
-  here; accelerated video decode is not claimed.
-- The Android 10 (LineageOS 17.1 VANILLA + MAINLINE) images are an explicit
-  legacy choice and need the full ROM ZIP or one-time setup. They lack
-  current security patches and do not provide Samsung hardware attestation.
-- Hardware Freedreno OpenGL ES remains the default renderer; CPU Vulkan
-  (Lavapipe) is never enabled.
-EOF
+          Notes:
+          - Pipeline 4.1.0-r0, yt-dlp, mpv, Clapper and the Clapper yt-dlp enhancer
+            are installed natively on SM-T295. Pipeline uses Cairo and libav H.264
+            here; accelerated video decode is not claimed.
+          - The Android 10 (LineageOS 17.1 VANILLA + MAINLINE) images are an explicit
+            legacy choice and need the full ROM ZIP or one-time setup. They lack
+            current security patches and do not provide Samsung hardware attestation.
+          - Hardware Freedreno OpenGL ES remains the default renderer; CPU Vulkan
+            (Lavapipe) is never enabled.
+          EOF
 
       - uses: actions/upload-artifact@v4
         with:
