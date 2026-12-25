@@ -256,6 +256,8 @@ export global Sys {
     in-out property <bool> recording: false;
     in property <string> rec-elapsed: "";
     in-out property <int> charge-limit: 0;
+    // Batch 12: alert when the battery is full (or at the charge limit)
+    in-out property <bool> charge-alert: true;
     in-out property <int> perf-profile: 1;
     in-out property <int> sleep-timer-min: 0;
     in-out property <bool> adblock-on: false;
@@ -291,6 +293,8 @@ export global Sys {
     in-out property <bool> mirror-on: false;
     in property <string> mirror-url: "";
     callback set-charge-limit(int);
+    // Batch 12: independent font size scale (85%..130%)
+    callback set-font-scale(float);
     callback set-perf-profile(int);
     callback set-sleep-timer(int);
     callback clean-ram();
@@ -332,6 +336,13 @@ export global Sys {
     in property <string> net-speed-text: "";
     in-out property <bool> edge-light-on: false;
     in-out property <int> edge-pulse: 0;
+    // Batch 12: navigation bar swap (Back on the right), App Lock prompt, Guest profile
+    in-out property <bool> nav-swap: false;
+    in-out property <bool> applock-open: false;
+    in property <string> applock-name: "";
+    callback applock-verified(string);
+    callback applock-cancelled();
+    in-out property <bool> guest-on: false;
 }
 
 export struct WlLayer { x: length, y: length, w: length, h: length, img: image }
@@ -1191,6 +1202,9 @@ export global Settings {
     callback wifi-connect(WifiRow, string);
     callback wifi-details(WifiRow);
     callback wifi-action(string);
+    // Batch 12: labels of the scheduled theme / wallpaper choices
+    in property <string> auto-theme-label: "Off";
+    in property <string> auto-wall-label: "Off";
     // Display > Frame rate: the choices this panel allows and the one in use
     in property <[string]> fps-choices: ["Dynamic (30 to 60 fps)", "30 fps", "60 fps"];
     in property <int> fps-cur: 0;

@@ -17,6 +17,23 @@ fn class_dirs(class: &str) -> Vec<PathBuf> {
     v
 }
 
+/// Mount point of the microSD card, if one is mounted (mmcblk1*)
+pub fn sd_mount() -> Option<PathBuf> {
+    let s = fs::read_to_string("/proc/mounts").ok()?;
+    for l in s.lines() {
+        let mut it = l.split_whitespace();
+        let dev = it.next().unwrap_or("");
+        let mp = it.next().unwrap_or("");
+        if dev.starts_with("/dev/mmcblk1") && !mp.is_empty() {
+            let p = PathBuf::from(mp.replace("\\040", " "));
+            if p.is_dir() {
+                return Some(p);
+            }
+        }
+    }
+    None
+}
+
 /// True when the kernel exposes a real hardware fuel gauge (`capacity` sysfs)
 /// such as pmi632-battery on SM-T295 (no voltage-curve rate-limiting needed).
 pub fn has_hw_fuel_gauge() -> bool {

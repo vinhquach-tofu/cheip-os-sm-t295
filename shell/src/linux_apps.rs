@@ -235,6 +235,65 @@ pub fn launch(id: &str) -> Option<(Vec<String>, Option<PathBuf>)> {
     }
 }
 
+/// Launch a Linux app with a file or link as its argument
+pub fn launch_with_arg(id: &str, arg: &str) -> Option<(Vec<String>, Option<PathBuf>)> {
+    let (mut argv, cwd) = launch(id)?;
+    if !arg.is_empty() {
+        argv.push(arg.to_string());
+    }
+    Some((argv, cwd))
+}
+
+/// Kinds of files and links that can be handed to a preferred Linux app
+pub const MIME_KINDS: &[&str] = &["web", "video", "audio", "image", "pdf"];
+
+fn mime_matches(mime: &str, kind: &str) -> bool {
+    let m = mime.trim().to_ascii_lowercase();
+    if m.is_empty() {
+        return false;
+    }
+    match kind {
+        "web" => m.starts_with("x-scheme-handler/http") || m == "text/html" || m == "application/xhtml+xml",
+        "video" => m.starts_with("video/"),
+        "audio" => m.starts_with("audio/"),
+        "image" => m.starts_with("image/"),
+        "pdf" => m == "application/pdf",
+        _ => false,
+    }
+}
+
+fn app_mimes(a: &App) -> String {
+    if a.desktop.is_empty() {
+        return String::new();
+    }
+    find_desktop(&a.desktop).and_then(|p| read_desktop_at(&p)).map(|d| d.mimes).unwrap_or_default()
+}
+
+/// Installed Linux apps that declare they can open files or links of `kind`
+pub fn handlers(kind: &str) -> Vec<(String, String)> {
+    let mut out: Vec<(String, String)> = Vec::new();
+    for a in apps() {
+        if !a.installed || a.hidden || a.cmd.is_empty() || a.desktop.is_empty() {
+            continue;
+        }
+        if app_mimes(&a).split(';').any(|m| mime_matches(m, kind)) {
+            out.push((a.id.clone(), a.name.clone()));
+        }
+    }
+    out.sort_by(|a, b| a.1.to_lowercase().cmp(&b.1.to_lowercase()));
+    out.dedup_by(|a, b| a.0 == b.0);
+    out
+}
+
+/// Can this app open files or links of `kind`?
+pub fn handler_ok(id: &str, kind: &str) -> bool {
+    let Some(a) = app(id) else { return false };
+    if !a.installed || a.hidden || a.cmd.is_empty() || a.desktop.is_empty() {
+        return false;
+    }
+    app_mimes(&a).split(';').any(|m| mime_matches(m, kind))
+}
+
 /// Installed, after looking again at the apk database and the desktop files
 pub fn is_installed(id: &str) -> bool {
     invalidate();
@@ -426,6 +485,7 @@ struct Desk {
     exec: String,
     path: String,
     categories: String,
+    mimes: String,
     try_exec: String,
     only_show_in: String,
     not_show_in: String,
@@ -466,6 +526,7 @@ fn parse_desktop(text: &str) -> Option<Desk> {
             "Exec" if d.exec.is_empty() => d.exec = v.to_string(),
             "Path" if d.path.is_empty() => d.path = v.to_string(),
             "Categories" => d.categories = v.to_string(),
+            "MimeType" => d.mimes = v.to_string(),
             "TryExec" if d.try_exec.is_empty() => d.try_exec = v.to_string(),
             "OnlyShowIn" => d.only_show_in = v.to_string(),
             "NotShowIn" => d.not_show_in = v.to_string(),

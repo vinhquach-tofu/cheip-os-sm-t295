@@ -191,11 +191,11 @@ export component DetoxApp inherits Rectangle {
             Rectangle { height: 20px; }
             Rectangle {
                 height: 52px;
-                Text { x: 0; text: @tr("Detox"); color: Theme.on-surface; font-family: Theme.display; font-weight: 500; font-size: 40px; vertical-alignment: center; }
+                Text { x: 0; text: @tr("Detox"); color: Theme.on-surface; font-family: Theme.display; font-weight: 500; font-size: (40px * Theme.font-scale); vertical-alignment: center; }
                 AppGear { x: parent.width - 44px; app: "detox"; }
             }
             Rectangle { height: 6px; }
-            Text { text: @tr("A quiet ") + Sys.dev + @tr(". One big clock, the apps you choose, calls and messages. Nothing else."); color: Theme.on-surface-variant; font-family: Theme.body; font-size: 15px; wrap: word-wrap; }
+            Text { text: @tr("A quiet ") + Sys.dev + @tr(". One big clock, the apps you choose, calls and messages. Nothing else."); color: Theme.on-surface-variant; font-family: Theme.body; font-size: (15px * Theme.font-scale); wrap: word-wrap; }
             Rectangle { height: 20px; }
             // live preview, as it will look (landscape: it is on the left)
             if !root.land: Rectangle {
@@ -207,7 +207,7 @@ export component DetoxApp inherits Rectangle {
                 DetoxClock { x: (parent.width - parent.cw) / 2; y: 28px; width: parent.cw; }
             }
             Rectangle { height: root.land ? 4px : 22px; }
-            Text { text: @tr("Clock"); color: Theme.primary; font-family: Theme.body; font-size: 14px; font-weight: 600; }
+            Text { text: @tr("Clock"); color: Theme.primary; font-family: Theme.body; font-size: (14px * Theme.font-scale); font-weight: 600; }
             Rectangle { height: 10px; }
             Flickable {
                 height: 148px;
@@ -223,17 +223,17 @@ export component DetoxApp inherits Rectangle {
                         animate border-radius { duration: 360ms; easing: spring(0.3); }
                         DetoxClock { x: 9px; y: (parent.height - self.height) / 2; width: 84px; style: i; }
                     }
-                    Text { y: 124px; width: 102px; text: name; color: DetoxG.style == i ? Theme.primary : Theme.on-surface-variant; font-family: Theme.body; font-size: 13px; font-weight: DetoxG.style == i ? 600 : 400; horizontal-alignment: center; }
+                    Text { y: 124px; width: 102px; text: name; color: DetoxG.style == i ? Theme.primary : Theme.on-surface-variant; font-family: Theme.body; font-size: (13px * Theme.font-scale); font-weight: DetoxG.style == i ? 600 : 400; horizontal-alignment: center; }
                     TouchArea { clicked => { DetoxG.set-style(i); } }
                 }
             }
             Rectangle { height: 14px; }
             HorizontalLayout {
-                Text { text: @tr("Apps"); color: Theme.primary; font-family: Theme.body; font-size: 14px; font-weight: 600; }
-                Text { text: root.count + @tr(" of 3"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: 14px; horizontal-alignment: right; }
+                Text { text: @tr("Apps"); color: Theme.primary; font-family: Theme.body; font-size: (14px * Theme.font-scale); font-weight: 600; }
+                Text { text: root.count + @tr(" of 3"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: (14px * Theme.font-scale); horizontal-alignment: right; }
             }
             Rectangle { height: 4px; }
-            Text { text: @tr("Phone and Messages are always there. Add up to three more apps."); color: Theme.on-surface-variant; font-family: Theme.body; font-size: 13px; wrap: word-wrap; }
+            Text { text: @tr("Phone and Messages are always there. Add up to three more apps."); color: Theme.on-surface-variant; font-family: Theme.body; font-size: (13px * Theme.font-scale); wrap: word-wrap; }
             Rectangle { height: 12px; }
             // the chosen ones, three slots; the full list opens in a sheet so
             // the page stays short and smooth
@@ -249,7 +249,7 @@ export component DetoxApp inherits Rectangle {
                             x: (parent.width - 40px) / 2; y: 14px; width: 40px; height: 40px; border-radius: 20px; background: Theme.primary;
                             Icon { d: DetoxG.chosen[k].glyph != "" ? DetoxG.chosen[k].glyph : Icons.android-f; size: 22px; tint: Theme.on-primary; }
                         }
-                        Text { x: 6px; y: 62px; width: parent.width - 12px; text: DetoxG.chosen[k].name; color: Theme.on-primary-container; font-family: Theme.body; font-size: 13px; horizontal-alignment: center; overflow: elide; }
+                        Text { x: 6px; y: 62px; width: parent.width - 12px; text: DetoxG.chosen[k].name; color: Theme.on-primary-container; font-family: Theme.body; font-size: (13px * Theme.font-scale); horizontal-alignment: center; overflow: elide; }
                     }
                     if !slot.has: Icon { d: Icons.plus; size: 26px; tint: Theme.on-surface-variant; }
                     TouchArea { clicked => { DetoxG.picking = true; } }
@@ -262,7 +262,7 @@ export component DetoxApp inherits Rectangle {
                 HorizontalLayout {
                     alignment: center; spacing: 8px;
                     Icon { d: Icons.edit; size: 20px; tint: Theme.primary; y: 16px; }
-                    Text { text: @tr("Choose apps"); color: Theme.primary; font-family: Theme.body; font-size: 15px; font-weight: 600; vertical-alignment: center; }
+                    Text { text: @tr("Choose apps"); color: Theme.primary; font-family: Theme.body; font-size: (15px * Theme.font-scale); font-weight: 600; vertical-alignment: center; }
                 }
                 ch := TouchArea { clicked => { DetoxG.picking = true; } }
             }
@@ -275,8 +275,8 @@ export component DetoxApp inherits Rectangle {
                 }
                 VerticalLayout {
                     x: 74px; width: parent.width - 74px - 84px; alignment: center; spacing: 2px;
-                    Text { text: @tr("Night clock"); color: Theme.on-surface; font-family: Theme.body; font-size: 16px; }
-                    Text { text: @tr("Dim and moving on black, after a minute untouched"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: 13px; wrap: word-wrap; }
+                    Text { text: @tr("Night clock"); color: Theme.on-surface; font-family: Theme.body; font-size: (16px * Theme.font-scale); }
+                    Text { text: @tr("Dim and moving on black, after a minute untouched"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: (13px * Theme.font-scale); wrap: word-wrap; }
                 }
                 Switch { x: parent.width - 68px; on: DetoxG.night-auto; toggled(v) => { DetoxG.night-auto = v; Sys.pref("detox_night", v ? 1 : 0); } }
             }
@@ -289,8 +289,8 @@ export component DetoxApp inherits Rectangle {
                 }
                 VerticalLayout {
                     x: 74px; width: parent.width - 74px - 84px; alignment: center; spacing: 2px;
-                    Text { text: @tr("Bedside clock"); color: Theme.on-surface; font-family: Theme.body; font-size: 16px; }
-                    Text { text: @tr("The night clock sideways, for the ") + Sys.dev + @tr(" lying on its charger"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: 13px; wrap: word-wrap; }
+                    Text { text: @tr("Bedside clock"); color: Theme.on-surface; font-family: Theme.body; font-size: (16px * Theme.font-scale); }
+                    Text { text: @tr("The night clock sideways, for the ") + Sys.dev + @tr(" lying on its charger"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: (13px * Theme.font-scale); wrap: word-wrap; }
                 }
                 Switch { x: parent.width - 68px; on: DetoxG.landscape; toggled(v) => { DetoxG.set-landscape(v); } }
             }
@@ -303,7 +303,7 @@ export component DetoxApp inherits Rectangle {
         HorizontalLayout {
             alignment: center; spacing: 10px;
             Icon { d: Icons.leaf-f; size: 22px; tint: Theme.on-primary; y: 19px; }
-            Text { text: @tr("Start Detox"); color: Theme.on-primary; font-family: Theme.body; font-size: 18px; font-weight: 600; vertical-alignment: center; }
+            Text { text: @tr("Start Detox"); color: Theme.on-primary; font-family: Theme.body; font-size: (18px * Theme.font-scale); font-weight: 600; vertical-alignment: center; }
         }
         st := TouchArea { clicked => { DetoxG.start(); } }
     }
@@ -319,8 +319,8 @@ export component DetoxApp inherits Rectangle {
         open: DetoxG.picking;
         sheet-height: root.height * 0.72;
         closed => { DetoxG.picking = false; }
-        Text { x: 24px; y: 26px; text: @tr("Apps in Detox"); color: Theme.on-surface; font-family: Theme.display; font-size: 24px; font-weight: 500; }
-        Text { x: parent.width - 24px - 80px; width: 80px; y: 32px; text: root.count + @tr(" of 3"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: 14px; horizontal-alignment: right; }
+        Text { x: 24px; y: 26px; text: @tr("Apps in Detox"); color: Theme.on-surface; font-family: Theme.display; font-size: (24px * Theme.font-scale); font-weight: 500; }
+        Text { x: parent.width - 24px - 80px; width: 80px; y: 32px; text: root.count + @tr(" of 3"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: (14px * Theme.font-scale); horizontal-alignment: right; }
         // a plain list with room at the end: the last app was cut off by
         // the Done button (04/12)
         Flickable {
@@ -336,7 +336,7 @@ export component DetoxApp inherits Rectangle {
                     background: a.on ? Theme.primary : Theme.container-highest;
                     Icon { d: a.glyph != "" ? a.glyph : Icons.android-f; size: 22px; tint: a.on ? Theme.on-primary : Theme.on-surface-variant; }
                 }
-                Text { x: 76px; width: parent.width - 76px - 84px; text: a.name; color: Theme.on-surface; font-family: Theme.body; font-size: 16px; vertical-alignment: center; overflow: elide; }
+                Text { x: 76px; width: parent.width - 76px - 84px; text: a.name; color: Theme.on-surface; font-family: Theme.body; font-size: (16px * Theme.font-scale); vertical-alignment: center; overflow: elide; }
                 Rectangle {
                     x: parent.width - 52px; width: 26px; height: 26px; border-radius: 13px;
                     background: a.on ? Theme.primary : transparent;
@@ -349,7 +349,7 @@ export component DetoxApp inherits Rectangle {
         Rectangle {
             x: 20px; y: sheet.panel-h - 80px; width: parent.width - 40px; height: 52px; border-radius: 26px;
             background: dn.pressed ? Theme.primary.darker(0.15) : Theme.primary;
-            Text { text: @tr("Done"); color: Theme.on-primary; font-family: Theme.body; font-size: 16px; font-weight: 600; }
+            Text { text: @tr("Done"); color: Theme.on-primary; font-family: Theme.body; font-size: (16px * Theme.font-scale); font-weight: 600; }
             dn := TouchArea { clicked => { DetoxG.picking = false; } }
         }
     }
@@ -386,7 +386,7 @@ component DetoxIntro inherits Rectangle {
     }
     Text {
         y: root.height / 2 + 120px; width: root.width;
-        text: @tr("Detox"); color: root.acc.mix(#ffffff, 0.4); font-family: Theme.display; font-weight: 600; font-size: 30px;
+        text: @tr("Detox"); color: root.acc.mix(#ffffff, 0.4); font-family: Theme.display; font-weight: 600; font-size: (30px * Theme.font-scale);
         horizontal-alignment: center; opacity: min(1, root.t * 2);
     }
 }
@@ -398,14 +398,14 @@ export component DetoxHome inherits Rectangle {
     TouchArea { clicked => { if (DetoxG.night) { DetoxG.night = false; } } }
     if !root.night: Rectangle {
         StatusBar { y: 0; width: parent.width; }
-        Text { x: 24px; y: 40px; width: parent.width - 48px; text: DetoxG.since; color: Theme.on-surface-variant.with-alpha(0.7); font-family: Theme.body; font-size: 13px; horizontal-alignment: center; }
+        Text { x: 24px; y: 40px; width: parent.width - 48px; text: DetoxG.since; color: Theme.on-surface-variant.with-alpha(0.7); font-family: Theme.body; font-size: (13px * Theme.font-scale); horizontal-alignment: center; }
         // the clock takes all the room the apps leave, never under them
         property <int> rows: floor((DetoxG.fixed.length + DetoxG.chosen.length + 1) / 2);
         property <length> apps-top: root.height - 150px - self.rows * 60px;
         property <length> room: self.apps-top - 70px - 44px;
         property <length> cw: min(root.width * 0.84, self.room / 1.1);
         clock := DetoxClock { x: (root.width - self.width) / 2; y: 66px + (parent.room - self.height) / 2; width: parent.cw; }
-        Text { y: clock.y + clock.height + 2px; width: root.width; text: Sys.date; color: Theme.on-surface-variant; font-family: Theme.body; font-size: 16px; horizontal-alignment: center; }
+        Text { y: clock.y + clock.height + 2px; width: root.width; text: Sys.date; color: Theme.on-surface-variant; font-family: Theme.body; font-size: (16px * Theme.font-scale); horizontal-alignment: center; }
         // Phone, Messages and the chosen apps: one grid, two per row, all
         // the same size (big quiet words, no cards)
         Rectangle {
@@ -417,7 +417,7 @@ export component DetoxHome inherits Rectangle {
                 background: ft.pressed ? #161616 : transparent;
                 animate background { duration: Theme.fast; }
                 Icon { x: 10px; d: a.glyph; size: 24px; tint: Theme.primary; }
-                Text { x: 46px; width: parent.width - 52px; text: a.name; color: Theme.on-surface; font-family: Theme.display; font-size: 22px; font-weight: 500; vertical-alignment: center; overflow: elide; }
+                Text { x: 46px; width: parent.width - 52px; text: a.name; color: Theme.on-surface; font-family: Theme.display; font-size: (22px * Theme.font-scale); font-weight: 500; vertical-alignment: center; overflow: elide; }
                 ft := TouchArea { clicked => { DetoxG.open(a.id); } }
             }
             for a[i] in DetoxG.chosen: Rectangle {
@@ -426,7 +426,7 @@ export component DetoxHome inherits Rectangle {
                 background: at.pressed ? #161616 : transparent;
                 animate background { duration: Theme.fast; }
                 Icon { x: 10px; d: a.glyph != "" ? a.glyph : Icons.android-f; size: 24px; tint: Theme.primary; }
-                Text { x: 46px; width: parent.width - 52px; text: a.name; color: Theme.on-surface; font-family: Theme.display; font-size: 22px; font-weight: 500; vertical-alignment: center; overflow: elide; }
+                Text { x: 46px; width: parent.width - 52px; text: a.name; color: Theme.on-surface; font-family: Theme.display; font-size: (22px * Theme.font-scale); font-weight: 500; vertical-alignment: center; overflow: elide; }
                 at := TouchArea { clicked => { DetoxG.open(a.id); } }
             }
         }
@@ -437,7 +437,7 @@ export component DetoxHome inherits Rectangle {
         Text {
             y: root.height - 132px; width: root.width;
             text: mn.pressed ? @tr("Keep holding to leave") : @tr("Tap for the night clock, hold to leave");
-            color: Theme.on-surface-variant; font-family: Theme.body; font-size: 14px; horizontal-alignment: center;
+            color: Theme.on-surface-variant; font-family: Theme.body; font-size: (14px * Theme.font-scale); horizontal-alignment: center;
             opacity: mn.pressed ? 1 : parent.hint ? 0.35 + 0.65 * abs(sin(animation-tick() / 1s * 180deg)) : 0;
             animate opacity { duration: 120ms; }
         }
@@ -474,11 +474,11 @@ export component DetoxHome inherits Rectangle {
             y: (root.height - self.height) * DetoxG.drift-y;
             animate x, y { duration: 4s; easing: ease-in-out; }
             nclock := DetoxClock { dim: true; style: DetoxG.style == 4 || DetoxG.style == 7 ? 2 : DetoxG.style; width: parent.width; }
-            Text { y: nclock.height + 4px; width: parent.width; text: Sys.date; color: #6a6a6a; font-family: Theme.body; font-size: 15px; horizontal-alignment: center; }
+            Text { y: nclock.height + 4px; width: parent.width; text: Sys.date; color: #6a6a6a; font-family: Theme.body; font-size: (15px * Theme.font-scale); horizontal-alignment: center; }
             if Clock.next-alarm != "": HorizontalLayout {
                 y: nclock.height + 28px; height: 20px; alignment: center; spacing: 6px;
                 Icon { d: Icons.alarm-f; size: 15px; tint: #5a5a5a; y: 3px; }
-                Text { text: Clock.next-alarm; color: #5a5a5a; font-family: Theme.body; font-size: 14px; vertical-alignment: center; }
+                Text { text: Clock.next-alarm; color: #5a5a5a; font-family: Theme.body; font-size: (14px * Theme.font-scale); vertical-alignment: center; }
             }
         }
     }
@@ -492,13 +492,13 @@ export component DetoxHome inherits Rectangle {
         Text {
             width: 420px; height: 150px; x: bed.cx - self.width / 2 + 34px; y: bed.cy - self.height / 2;
             text: Sys.hours + ":" + Sys.minutes; color: bed.acc.mix(#000000, 0.45);
-            font-family: Theme.display; font-weight: 500; font-size: 132px; horizontal-alignment: center; vertical-alignment: center;
+            font-family: Theme.display; font-weight: 500; font-size: (132px * Theme.font-scale); horizontal-alignment: center; vertical-alignment: center;
             transform-rotation: 90deg;
         }
         Text {
             width: 420px; height: 30px; x: bed.cx - self.width / 2 - 72px; y: bed.cy - self.height / 2;
             text: Sys.date + (Clock.next-alarm != "" ? "    ⏰ " + Clock.next-alarm : ""); color: #5a5a5a;
-            font-family: Theme.body; font-size: 18px; horizontal-alignment: center; vertical-alignment: center;
+            font-family: Theme.body; font-size: (18px * Theme.font-scale); horizontal-alignment: center; vertical-alignment: center;
             transform-rotation: 90deg;
         }
     }

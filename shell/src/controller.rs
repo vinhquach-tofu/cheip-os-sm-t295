@@ -88,6 +88,8 @@ pub struct State {
     pub msg_sel: Vec<String>,
     pub msg_pick: Vec<crate::store::Message>,
     pub notifs: Vec<NotifItem>,
+    /// Notification history: last 50 posted, newest first (Settings > Notification history)
+    pub hist: std::collections::VecDeque<NotifItem>,
     pub next_notif: i32,
     /// work in progress -> its notification id (see work_notif)
     pub work: std::collections::HashMap<String, i32>,
@@ -110,6 +112,10 @@ pub type Shared = Rc<RefCell<State>>;
 
 thread_local! {
     static STATE: RefCell<Option<Shared>> = const { RefCell::new(None) };
+    /// App Lock: the app waiting for the PIN / pattern (id, x, y, size)
+    static APPLOCK_PENDING: RefCell<Option<(String, f32, f32, f32)>> = const { RefCell::new(None) };
+    /// App Lock: the next open of this id skips the prompt (one shot)
+    static APPLOCK_BYPASS: RefCell<Option<String>> = const { RefCell::new(None) };
 }
 
 /// Stato condiviso dal thread della UI, per le risposte dei thread di lavoro
@@ -376,6 +382,7 @@ impl State {
             msg_sel: Vec::new(),
             msg_pick: Vec::new(),
             notifs: Vec::new(),
+            hist: std::collections::VecDeque::new(),
             next_notif: 1,
             work: Default::default(),
             ring_timer: None,
@@ -417,6 +424,8 @@ impl State {
         self.notifs.retain(|n| !(n.app_id == item.app_id && n.app == item.app));
         self.notifs.insert(0, item.clone());
         self.notifs.truncate(8);
+        self.hist.push_front(item.clone());
+        self.hist.truncate(50);
         item
     }
 }
@@ -1130,6 +1139,7 @@ pub fn on_key(k: crate::keys::Key) {
                 stop_ring(&mut s);
                 return;
             }
+            let was_off = s.screen_off;
             if s.screen_off {
                 s.screen_off = false;
                 crate::keys::SCREEN_IS_OFF.store(false, std::sync::atomic::Ordering::SeqCst);
@@ -1137,7 +1147,60 @@ pub fn on_key(k: crate::keys::Key) {
                 exit_aod(&ui);
                 wake_backlight_after_frame(&ui, s.live);
             }
-            ui.global::<Shell>().set_power_menu(true);
+            let action = s.store.data.prefs.get("powerlong").cloned().unwrap_or_else(|| "menu".into());
+            match action.as_str() {
+                "torch" => {
+                    let live = s.live;
+                    drop(s);
+                    crate::feedback::vibrate(30);
+                    if live {
+                        std::thread::spawn(|| { sys::helper(&["ui", "on"]); });
+                    }
+                    ui.global::<Sys>().invoke_toggle("torcia".into());
+                }
+                "camera" => {
+                    let live = s.live;
+                    drop(s);
+                    crate::feedback::vibrate(30);
+                    if live {
+                        std::thread::spawn(|| { sys::helper(&["ui", "on"]); });
+                    }
+                    let g = ui.global::<Shell>();
+                    g.invoke_unlock();
+                    let w = ui.window().size().to_logical(ui.window().scale_factor());
+                    g.invoke_open_app("camera".into(), w.width / 2.0 - 28.0, w.height / 2.0 - 28.0, 56.0);
+                }
+                "screenoff" => {
+                    // long press while awake: same path as a short press
+                    if !was_off {
+                        s.screen_off = true;
+                        crate::keys::SCREEN_IS_OFF.store(true, std::sync::atomic::Ordering::SeqCst);
+                        ui.global::<Sys>().set_caffeine(false);
+                        let live_now = s.live;
+                        let g = ui.global::<Shell>();
+                        crate::ctl_rec::stop(&ui);
+                        crate::ctl_settings::hide_wifi_private(&ui);
+                        g.set_controls_open(false);
+                        g.set_screen(ScreenId::Lock);
+                        g.set_power_menu(false);
+                        g.set_screen_off(true);
+                        if ui.global::<Sys>().get_snd_lock() && ui.global::<Sys>().get_ringer() == 0 {
+                            play_system(crate::feedback::Sound::Lock, 0.4);
+                        }
+                        #[cfg(feature = "native")]
+                        crate::ctl_wl::screen(&ui, false);
+                        if live_now {
+                            sys::set_screen(false);
+                        }
+                        std::thread::spawn(move || {
+                            sys::helper(&["ui", "off"]);
+                        });
+                    }
+                }
+                _ => {
+                    ui.global::<Shell>().set_power_menu(true);
+                }
+            }
         }
         crate::keys::Key::Power => {
             // Durante uno squillo il tasto accensione silenzia, come sui telefoni veri
@@ -1887,6 +1950,7 @@ pub fn start_hw_thread() {
 thread_local! {
     static PREV_CHARGING: std::cell::Cell<Option<bool>> = const { std::cell::Cell::new(None) };
     static LOW_WARNED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static BAT_FULL_WARNED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     static CHARGE_TIMER: RefCell<Option<slint::Timer>> = const { RefCell::new(None) };
     pub static HAS_AUDIO: std::cell::Cell<bool> = const { std::cell::Cell::new(true) };
 }
@@ -2001,6 +2065,7 @@ fn plug_changed(ui: &AppWindow, ch: bool) {
         // Charger plugged in: short rising sound
         let prev = PREV_CHARGING.with(|p| p.get());
         if prev == Some(true) && !ch {
+            BAT_FULL_WARNED.with(|w| w.set(false));
             crate::ctl_battery::unplugged();
             if s.get_snd_charge() && s.get_ringer() == 0 && HAS_AUDIO.with(|a| a.get()) {
                 play_system(crate::feedback::Sound::Unplug, s.get_volume().max(0.3));
@@ -2225,6 +2290,18 @@ fn push_hw(ui: &AppWindow) {
                 if let Ok(mut st) = st.try_borrow_mut() {
                     let snd = if s.get_snd_lowbat() { crate::feedback::Sound::LowBattery } else { crate::feedback::Sound::Notification };
                     post(ui, &mut st, "settings", "Battery low", &format!("{level}% left. Connect the charger."), snd);
+                }
+            }
+        }
+        if ch && s.get_charge_alert() {
+            let lim = s.get_charge_limit();
+            let target = if lim > 0 { lim } else { 100 };
+            if level >= target && !BAT_FULL_WARNED.with(|w| w.replace(true)) {
+                let msg = if lim > 0 { format!("Reached the {lim}% charge limit. Unplug the charger to protect the battery.") } else { "Charged to 100%. Unplug the charger to protect the battery.".to_string() };
+                if let Some(st) = shared() {
+                    if let Ok(mut st) = st.try_borrow_mut() {
+                        post(ui, &mut st, "settings", "Battery full", &msg, crate::feedback::Sound::Notification);
+                    }
                 }
             }
         }
@@ -2618,12 +2695,20 @@ fn folder_name(a: &str, b: &str) -> String {
     }
 }
 
+/// True when the Guest / Kids profile is on and this app is hidden in it
+pub fn guest_hidden(st: &State, id: &str) -> bool {
+    if st.store.data.prefs.get("guest_on").map(|v| v != "1").unwrap_or(true) {
+        return false;
+    }
+    st.store.data.prefs.get("guest_hide").map(|v| v.split(',').any(|x| x == id)).unwrap_or(false)
+}
+
 pub fn grid_apps(st: &State) -> Vec<(String, String, bool, Option<PathBuf>)> {
     let cat = catalog();
     let folders = live_folders(st, &cat);
     let mut all: Vec<_> = cat
         .into_iter()
-        .filter(|(id, _, _, _)| !st.store.data.dock.contains(id) && !folders.iter().any(|f| f.apps.contains(id)))
+        .filter(|(id, _, _, _)| !st.store.data.dock.contains(id) && !folders.iter().any(|f| f.apps.contains(id)) && !guest_hidden(st, id))
         .collect();
     for f in &folders {
         all.push((f.id.clone(), f.name.clone(), false, None));
@@ -2638,7 +2723,7 @@ pub fn push_apps(ui: &AppWindow, st: &State) {
     let grid: Vec<AppEntry> = if q.is_empty() {
         grid_apps(st).into_iter().map(|(id, n, a, icon)| entry(ui, st, &id, &n, a, icon)).collect()
     } else {
-        catalog().into_iter().filter(|(_, n, _, _)| n.to_lowercase().contains(&q)).map(|(id, n, a, icon)| entry(ui, st, &id, &n, a, icon)).collect()
+        catalog().into_iter().filter(|(id, n, _, _)| n.to_lowercase().contains(&q) && !guest_hidden(st, id)).map(|(id, n, a, icon)| entry(ui, st, &id, &n, a, icon)).collect()
     };
     let cat = catalog();
     let dock = st
@@ -2646,7 +2731,7 @@ pub fn push_apps(ui: &AppWindow, st: &State) {
         .data
         .dock
         .iter()
-        .filter_map(|id| cat.iter().find(|(c, _, _, _)| c == id))
+        .filter_map(|id| cat.iter().find(|(c, _, _, _)| c == id && !guest_hidden(st, c)))
         .map(|(id, n, a, icon)| entry(ui, st, id, n, *a, icon.clone()))
         .collect::<Vec<_>>();
     let g = ui.global::<Shell>();
@@ -3051,8 +3136,19 @@ pub fn update_night(ui: &AppWindow) {
         .and_then(|(la, lo)| crate::night::sun_times(la, lo, now.ordinal(), now.offset().local_minus_utc() / 60));
     let on = crate::night::active(manual, &sched, mins, sun);
     let bedtime_min = if BEDTIME_ACTIVE.with(|b| b.get()) { 0.09 } else { 0.0 };
+    // Night reading: full-screen grayscale + a strong blue-light cut
+    let reading = p.get("night_reading").map(|v| v == "1").unwrap_or(false);
+    if reading {
+        ui.global::<Sys>().set_reading_mode(true);
+    }
     // a light warm veil: 0.08..0.35 was far too yellow even at the minimum
-    let alpha = if on { (0.025 + 0.125 * level.clamp(0.0, 1.0)).max(bedtime_min) } else { bedtime_min };
+    let alpha = if reading {
+        (0.55 + 0.3 * level.clamp(0.0, 1.0)).max(bedtime_min)
+    } else if on {
+        (0.025 + 0.125 * level.clamp(0.0, 1.0)).max(bedtime_min)
+    } else {
+        bedtime_min
+    };
     ui.global::<Sys>().set_night_alpha(alpha);
 }
 
@@ -3707,6 +3803,20 @@ pub fn wire(ui: &AppWindow, store: Store, now: NaiveDateTime, live: bool) -> Sha
             }
             display_size_picked(&ui, i);
         });
+        // Independent font size scale (85%..130%), separate from Display size / DPI
+        let w = ui.as_weak();
+        ui.global::<Sys>().on_set_font_scale(move |v| {
+            let Some(ui) = w.upgrade() else { return };
+            let sc = v.clamp(0.85, 1.30);
+            ui.global::<Style>().set_font_scale(sc);
+            ui.global::<Theme>().set_font_scale(sc);
+            if let Some(st) = shared() {
+                if let Ok(mut s) = st.try_borrow_mut() {
+                    s.store.data.prefs.insert("font_scale".into(), format!("{sc:.2}"));
+                    s.store.save();
+                }
+            }
+        });
         let w = ui.as_weak();
         ui.global::<Sys>().on_set_screen_timeout(move |i| {
             let Some(ui) = w.upgrade() else { return };
@@ -3748,6 +3858,56 @@ pub fn wire(ui: &AppWindow, store: Store, now: NaiveDateTime, live: bool) -> Sha
             if let Some(ui) = w.upgrade() {
                 ui.global::<Kbd>().invoke_key(t);
             }
+        });
+        // Pinned clipboard snippets (kept in prefs) and one-tap history clear
+        let w = ui.as_weak();
+        ui.global::<Kbd>().on_pin_latest(move || {
+            let Some(ui) = w.upgrade() else { return };
+            let Some(t) = clip_latest() else {
+                toast(&ui, "Nothing to pin: copy some text first");
+                return;
+            };
+            let list = PINS.with(|p| {
+                let mut p = p.borrow_mut();
+                p.retain(|x| *x != t);
+                p.insert(0, t.clone());
+                p.truncate(20);
+                p.clone()
+            });
+            if let Some(st) = shared() {
+                if let Ok(mut s) = st.try_borrow_mut() {
+                    s.store.data.prefs.insert("clip_pins".into(), list.join("\n"));
+                    s.store.save();
+                }
+            }
+            let v: Vec<slint::SharedString> = list.iter().map(|s| s.as_str().into()).collect();
+            ui.global::<Kbd>().set_pin_clips(slint::ModelRc::new(slint::VecModel::from(v)));
+            toast(&ui, "Clipboard snippet pinned");
+        });
+        let w = ui.as_weak();
+        ui.global::<Kbd>().on_clear_clips(move || {
+            let Some(ui) = w.upgrade() else { return };
+            CLIPS.with(|c| c.borrow_mut().clear());
+            ui.global::<Kbd>().set_clips(slint::ModelRc::new(slint::VecModel::from(Vec::<slint::SharedString>::new())));
+            toast(&ui, "Clipboard history cleared");
+        });
+        let w = ui.as_weak();
+        ui.global::<Kbd>().on_unpin_clip(move |c| {
+            let Some(ui) = w.upgrade() else { return };
+            let c = c.to_string();
+            let list = PINS.with(|p| {
+                let mut p = p.borrow_mut();
+                p.retain(|x| *x != c);
+                p.clone()
+            });
+            if let Some(st) = shared() {
+                if let Ok(mut s) = st.try_borrow_mut() {
+                    s.store.data.prefs.insert("clip_pins".into(), list.join("\n"));
+                    s.store.save();
+                }
+            }
+            let v: Vec<slint::SharedString> = list.iter().map(|s| s.as_str().into()).collect();
+            ui.global::<Kbd>().set_pin_clips(slint::ModelRc::new(slint::VecModel::from(v)));
         });
         // On-screen keyboard: Android/Gboard-style multi-language layouts & IMEs
         // (English, Vietnamese Telex/VNI, French AZERTY, German QWERTZ, Spanish,
@@ -4359,9 +4519,47 @@ pub fn wire(ui: &AppWindow, store: Store, now: NaiveDateTime, live: bool) -> Sha
         });
     }));
 
+    // App Lock overlay: code accepted (LockAuth already checked it) or cancelled
+    ui.global::<Sys>().on_applock_verified({
+        let w = ui.as_weak();
+        move |code| {
+            let Some(ui) = w.upgrade() else { return };
+            let ok = crate::ctl_settings::verify_lock_code(code.as_str());
+            let pending = APPLOCK_PENDING.with(|p| p.borrow_mut().take());
+            ui.global::<Sys>().set_applock_open(false);
+            if !ok {
+                return;
+            }
+            let Some((id, x, y, size)) = pending else { return };
+            APPLOCK_BYPASS.with(|b| *b.borrow_mut() = Some(id.clone()));
+            ui.global::<Shell>().invoke_open_app(id.into(), x, y, size);
+        }
+    });
+    ui.global::<Sys>().on_applock_cancelled(|| {
+        APPLOCK_PENDING.with(|p| p.borrow_mut().take());
+        APPLOCK_BYPASS.with(|b| b.borrow_mut().take());
+    });
+
     // Shell
     let shell = ui.global::<Shell>();
     shell.on_open_app(with!(ui, st, |ui, s, id, x, y, size| {
+        // Guest / Kids profile: hidden apps do not open from anywhere
+        if guest_hidden(&s, id.as_str()) {
+            drop(s);
+            toast(&ui, "Hidden in the Guest / Kids profile");
+            return;
+        }
+        // App Lock: ask for the screen PIN / pattern before opening chosen apps
+        if APPLOCK_BYPASS.with(|b| b.borrow_mut().take().as_deref() == Some(id.as_str())) {
+            // just unlocked for this open
+        } else if let Some((_, name)) = applock_target(&s, id.as_str()) {
+            drop(s);
+            APPLOCK_PENDING.with(|p| *p.borrow_mut() = Some((id.to_string(), x, y, size)));
+            let sysg = ui.global::<Sys>();
+            sysg.set_applock_name(name.into());
+            sysg.set_applock_open(true);
+            return;
+        }
         // a website from the home: the browser on that page
         if let Some(url) = crate::ctl_browser::shortcut_url(id.as_str()) {
             drop(s);
@@ -5409,7 +5607,9 @@ pub fn wire(ui: &AppWindow, store: Store, now: NaiveDateTime, live: bool) -> Sha
         sysg.set_net_speed_on(pf("net_speed").map(|v| v > 0.5).unwrap_or(false));
         sysg.set_edge_light_on(pf("edge_light").map(|v| v > 0.5).unwrap_or(false));
         if let Some(fs) = pf("font_scale") {
-            ui.global::<Style>().set_font_scale(fs.clamp(0.8, 1.4));
+            let fs = fs.clamp(0.85, 1.30);
+            ui.global::<Style>().set_font_scale(fs);
+            ui.global::<Theme>().set_font_scale(fs);
         }
         ui.global::<Style>().set_bold_text(pf("bold_text").map(|v| v > 0.5).unwrap_or(false));
         sysg.set_bedtime_on(pf("bedtime").map(|v| v > 0.5).unwrap_or(false));
@@ -5461,6 +5661,17 @@ pub fn wire(ui: &AppWindow, store: Store, now: NaiveDateTime, live: bool) -> Sha
             .iter()
             .filter_map(|t| s.store.data.prefs.get(&format!("t_{t}")).map(|v| (t.to_string(), v == "1")))
             .collect();
+        sysg.set_charge_alert(pf("charge_alert").map(|v| v > 0.5).unwrap_or(true));
+        sysg.set_guest_on(pf("guest_on").map(|v| v > 0.5).unwrap_or(false));
+        sysg.set_nav_swap(pf("nav_swap").map(|v| v > 0.5).unwrap_or(false));
+        let sd_default = pf("sd_default").map(|v| v > 0.5).unwrap_or(false);
+        let sd_m = if sd_default { sys::sd_mount() } else { None };
+        crate::camera::set_sd_dir(sd_m.clone());
+        crate::files::set_downloads_base(sd_m.map(|m| m.join("Cheip")));
+        let pins: Vec<String> = s.store.data.prefs.get("clip_pins").cloned().unwrap_or_default().lines().filter(|x| !x.trim().is_empty()).map(String::from).collect();
+        PINS.with(|p| *p.borrow_mut() = pins.clone());
+        let pin_list: Vec<slint::SharedString> = pins.iter().map(|s| s.as_str().into()).collect();
+        ui.global::<Kbd>().set_pin_clips(model(pin_list));
         let live = s.live;
         drop(s);
         apply_kbd_lang(ui, &init_lang, false);
@@ -5535,6 +5746,89 @@ fn fmt_rate(bytes_per_sec: f64) -> String {
     }
 }
 
+/// App Lock: (lock kind, app name) when this app must ask for the code first
+fn applock_target(s: &State, id: &str) -> Option<(i32, String)> {
+    let kind = crate::ctl_settings::lock_type(s);
+    if kind == 0 {
+        return None;
+    }
+    let list = s.store.data.prefs.get("applock").cloned().unwrap_or_default();
+    if !list.split(',').any(|x| x == id) {
+        return None;
+    }
+    let name = catalog().into_iter().find(|(a, _, _, _)| a == id).map(|(_, n, _, _)| n).unwrap_or_else(|| id.to_string());
+    Some((kind, name))
+}
+
+/// Guest / Kids profile: end the session when its time limit is reached
+fn guest_tick(ui: &AppWindow) {
+    let Some(st) = shared() else { return };
+    let ended = {
+        let Ok(s) = st.try_borrow() else { return };
+        let p = &s.store.data.prefs;
+        if p.get("guest_on").map(|v| v != "1").unwrap_or(true) {
+            return;
+        }
+        let limit: i64 = p.get("guest_limit").and_then(|v| v.parse().ok()).unwrap_or(0);
+        if limit <= 0 {
+            return;
+        }
+        let started: i64 = p.get("guest_started").and_then(|v| v.parse().ok()).unwrap_or(0);
+        started > 0 && chrono::Local::now().timestamp() - started >= limit * 60
+    };
+    if !ended {
+        return;
+    }
+    if let Ok(mut s) = st.try_borrow_mut() {
+        s.store.data.prefs.insert("guest_on".into(), "0".into());
+        s.store.data.prefs.remove("guest_started");
+        s.store.save();
+    }
+    let sysg = ui.global::<Sys>();
+    sysg.set_guest_on(false);
+    let g = ui.global::<Shell>();
+    if g.get_app_open() {
+        g.invoke_close_app();
+    }
+    g.set_screen(ScreenId::Lock);
+    crate::ctl_settings::refresh(ui);
+    if let Ok(mut s) = st.try_borrow_mut() {
+        post(ui, &mut s, "settings", "Guest session ended", "The time limit for the Guest / Kids profile was reached", crate::feedback::Sound::Notification);
+    };
+}
+
+/// Scheduled restart / shutdown: fires once a day at the chosen HH:MM
+fn sched_power_tick(ui: &AppWindow) {
+    let Some(st) = shared() else { return };
+    let now = Local::now();
+    let today = now.format("%Y-%m-%d").to_string();
+    let hhmm = now.format("%H:%M").to_string();
+    let action = {
+        let Ok(s) = st.try_borrow() else { return };
+        let p = &s.store.data.prefs;
+        let act = p.get("sched_power").cloned().unwrap_or_else(|| "off".into());
+        if act != "restart" && act != "shutdown" {
+            return;
+        }
+        let at = p.get("sched_time").cloned().unwrap_or_else(|| "03:00".into());
+        if at != hhmm || p.get("sched_last").map(|d| *d == today).unwrap_or(false) {
+            return;
+        }
+        act
+    };
+    if let Ok(mut s) = st.try_borrow_mut() {
+        s.store.data.prefs.insert("sched_last".into(), today);
+        s.store.save();
+    }
+    let what = if action == "restart" { "Restarting" } else { "Shutting down" };
+    toast(ui, &format!("{what} now (scheduled)"));
+    let arg = if action == "restart" { "reboot" } else { "off" };
+    crate::bg(move || {
+        std::thread::sleep(std::time::Duration::from_secs(2));
+        let _ = sys::helper(&["power", arg]);
+    });
+}
+
 /// Timer di sistema: orologio ogni secondo, hardware ogni 5, modem in ctl_comm
 pub fn start_timers(ui: &AppWindow, st: &Shared) -> Vec<slint::Timer> {
     let clock = slint::Timer::default();
@@ -5556,6 +5850,8 @@ pub fn start_timers(ui: &AppWindow, st: &Shared) -> Vec<slint::Timer> {
                 // SM-T295: follow the 3.5 mm jack so the codec switches between
                 // the speaker (RX3 / SPK DAC) and headphone (HPHL/HPHR) paths
                 sys::sm_t295_jack_tick();
+                // Scheduled restart / shutdown at the chosen time
+                sched_power_tick(&ui);
                 // calendar reminders: twice a minute is on time and costs nothing
                 thread_local! { static TICK: std::cell::Cell<u32> = const { std::cell::Cell::new(0) }; }
                 if TICK.with(|t| { let n = t.get().wrapping_add(1); t.set(n); n % 20 == 1 }) || ui.global::<Shell>().get_screen_off() {
@@ -5610,6 +5906,8 @@ pub fn start_timers(ui: &AppWindow, st: &Shared) -> Vec<slint::Timer> {
             if NL.with(|t| { let n = t.get().wrapping_add(1); t.set(n); n % 30 == 1 }) {
                 update_night(&ui);
                 update_bedtime(&ui);
+                guest_tick(&ui);
+                crate::ctl_style::auto_tick(&ui);
             }
             // frame rate overlay: the renderer's own rolling measure (every 40
             // frames), honest about staleness, worst frame and dropped frames
@@ -5726,6 +6024,7 @@ pub fn start_timers(ui: &AppWindow, st: &Shared) -> Vec<slint::Timer> {
 
 thread_local! {
     static CLIPS: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
+    static PINS: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
 /// The newest text of the keyboard's clipboard

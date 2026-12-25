@@ -33,6 +33,11 @@ export global Kbd {
     in-out property <bool> preview: true;
     // the last texts copied, newest first (at most 5)
     in property <[string]> clips;
+    // snippets the user pinned, kept across restarts (prefs "clip_pins")
+    in property <[string]> pin-clips;
+    callback pin-latest();
+    callback clear-clips();
+    callback unpin-clip(string);
     // after Select all: Copy and Cut show until the next key
     in-out property <bool> selecting: false;
     // the list of copied texts in place of the keys
@@ -73,7 +78,7 @@ component EditKey inherits Rectangle {
     lt := Text {
         visible: root.label != "";
         x: root.icon == "" ? 12px : 34px; text: root.label;
-        color: root.on ? Theme.on-primary-container : Theme.on-surface; font-family: Theme.body; font-size: 13px; font-weight: 600; vertical-alignment: center;
+        color: root.on ? Theme.on-primary-container : Theme.on-surface; font-family: Theme.body; font-size: (13px * Theme.font-scale); font-weight: 600; vertical-alignment: center;
     }
     et := TouchArea {
         pointer-event(e) => { if (e.kind == PointerEventKind.down) { Kbd.click(); } }
@@ -145,7 +150,7 @@ component KeyCap inherits Rectangle {
             background: i == root.pick ? Theme.primary : transparent;
             Text {
                 text: a; color: i == root.pick ? Theme.on-primary : Theme.on-surface;
-                font-family: Theme.body; font-size: 22px; font-weight: 500;
+                font-family: Theme.body; font-size: (22px * Theme.font-scale); font-weight: 500;
                 horizontal-alignment: center; vertical-alignment: center;
             }
         }
@@ -161,7 +166,7 @@ component KeyCap inherits Rectangle {
         background: Theme.primary;
         Text {
             text: root.label; color: Theme.on-primary;
-            font-family: Theme.body; font-size: 30px; font-weight: 500;
+            font-family: Theme.body; font-size: (30px * Theme.font-scale); font-weight: 500;
             horizontal-alignment: center; vertical-alignment: center;
         }
     }
@@ -307,7 +312,7 @@ export component Keyboard inherits Rectangle {
                     spacing: 6px; alignment: start; padding-left: 4px; padding-right: 4px;
                     Text {
                         text: @tr("Choose keyboard language (swipe spacebar to switch)");
-                        color: Theme.on-surface-variant; font-family: Theme.body; font-size: 12px;
+                        color: Theme.on-surface-variant; font-family: Theme.body; font-size: (12px * Theme.font-scale);
                     }
                     for lg in Kbd.active-langs: Rectangle {
                         height: 44px; border-radius: 14px;
@@ -316,11 +321,11 @@ export component Keyboard inherits Rectangle {
                             padding-left: 14px; padding-right: 14px; spacing: 8px;
                             Text {
                                 text: lg.name; color: lg.active ? Theme.on-primary-container : Theme.on-surface;
-                                font-family: Theme.body; font-size: 15px; font-weight: 600; vertical-alignment: center; horizontal-stretch: 1;
+                                font-family: Theme.body; font-size: (15px * Theme.font-scale); font-weight: 600; vertical-alignment: center; horizontal-stretch: 1;
                             }
                             Text {
                                 text: lg.sub; color: lg.active ? Theme.on-primary-container : Theme.on-surface-variant;
-                                font-family: Theme.body; font-size: 12px; vertical-alignment: center;
+                                font-family: Theme.body; font-size: (12px * Theme.font-scale); vertical-alignment: center;
                             }
                         }
                         lt2 := TouchArea {
@@ -332,21 +337,62 @@ export component Keyboard inherits Rectangle {
             }
         }
 
-        // The clipboard: the last copied texts, tap one to type it
+        // The clipboard: pinned snippets first, then the last copied texts; tap one to type it
         if Kbd.clip-open && !Kbd.lang-picker: Rectangle {
             height: root.keys-h;
             VerticalLayout {
                 spacing: 6px; alignment: start;
-                for c in Kbd.clips: Rectangle {
-                    height: (root.keys-h - 4 * 6px) / 5; border-radius: 14px;
-                    background: ct.pressed ? Theme.primary-container : Theme.container-high;
-                    Text {
-                        x: 14px; width: parent.width - 28px; text: c; overflow: elide;
-                        color: Theme.on-surface; font-family: Theme.body; font-size: 15px; vertical-alignment: center;
-                    }
-                    ct := TouchArea {
-                        pointer-event(e) => { if (e.kind == PointerEventKind.down) { Kbd.click(); } }
-                        clicked => { Kbd.paste-clip(c); Kbd.clip-open = false; }
+                HorizontalLayout {
+                    height: 36px; spacing: 6px;
+                    EditKey { icon: Icons.pin-f; label: @tr("Pin latest"); tap => { Kbd.pin-latest(); } }
+                    EditKey { icon: Icons.trash-f; label: @tr("Clear history"); tap => { Kbd.clear-clips(); } }
+                }
+                Flickable {
+                    width: parent.width; height: parent.height - 42px;
+                    content-height: cl.preferred-height + 4px;
+                    cl := VerticalLayout {
+                        spacing: 6px; alignment: start;
+                        if Kbd.pin-clips.length == 0 && Kbd.clips.length == 0: Text {
+                            text: @tr("Nothing copied yet");
+                            color: Theme.on-surface-variant; font-family: Theme.body; font-size: (14px * Theme.font-scale);
+                        }
+                        for c in Kbd.pin-clips: Rectangle {
+                            height: 44px; border-radius: 14px;
+                            background: ct.pressed ? Theme.primary-container : Theme.secondary-container;
+                            ct := TouchArea {
+                                pointer-event(e) => { if (e.kind == PointerEventKind.down) { Kbd.click(); } }
+                                clicked => { Kbd.paste-clip(c); Kbd.clip-open = false; }
+                            }
+                            HorizontalLayout {
+                                padding-left: 12px; padding-right: 4px; spacing: 6px;
+                                Icon { d: Icons.pin-f; size: 16px; tint: Theme.on-secondary-container; }
+                                Text {
+                                    text: c; overflow: elide; horizontal-stretch: 1;
+                                    color: Theme.on-secondary-container; font-family: Theme.body; font-size: (15px * Theme.font-scale); vertical-alignment: center;
+                                }
+                                Rectangle {
+                                    width: 36px; height: 36px; border-radius: 18px;
+                                    background: ut.pressed ? Theme.container-highest : transparent;
+                                    Icon { d: Icons.close; size: 18px; tint: Theme.on-secondary-container; }
+                                    ut := TouchArea {
+                                        pointer-event(e) => { if (e.kind == PointerEventKind.down) { Kbd.click(); } }
+                                        clicked => { Kbd.unpin-clip(c); }
+                                    }
+                                }
+                            }
+                        }
+                        for c in Kbd.clips: Rectangle {
+                            height: 44px; border-radius: 14px;
+                            background: ct2.pressed ? Theme.primary-container : Theme.container-high;
+                            Text {
+                                x: 14px; width: parent.width - 28px; text: c; overflow: elide;
+                                color: Theme.on-surface; font-family: Theme.body; font-size: (15px * Theme.font-scale); vertical-alignment: center;
+                            }
+                            ct2 := TouchArea {
+                                pointer-event(e) => { if (e.kind == PointerEventKind.down) { Kbd.click(); } }
+                                clicked => { Kbd.paste-clip(c); Kbd.clip-open = false; }
+                            }
+                        }
                     }
                 }
             }
@@ -363,7 +409,7 @@ export component Keyboard inherits Rectangle {
                     for c in [{ k: "smileys", t: @tr("Smileys") }, { k: "hearts", t: @tr("Hearts") }, { k: "objects", t: @tr("Reactions") }, { k: "animals", t: @tr("Animals") }]: Rectangle {
                         horizontal-stretch: 1; min-width: 50px; border-radius: 12px;
                         background: root.ecat == c.k ? Theme.primary : (cat.pressed ? Theme.container-highest : Theme.container-high);
-                        Text { text: c.t; color: root.ecat == c.k ? Theme.on-primary : Theme.on-surface; font-family: Theme.body; font-size: 12px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
+                        Text { text: c.t; color: root.ecat == c.k ? Theme.on-primary : Theme.on-surface; font-family: Theme.body; font-size: (12px * Theme.font-scale); font-weight: 600; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
                         cat := TouchArea { clicked => { root.ecat = c.k; Kbd.click(); } }
                     }
                 }
@@ -376,7 +422,7 @@ export component Keyboard inherits Rectangle {
                         for e in (root.ecat == "hearts" ? ["❤️","🧡","💛","💚","💙","💜","🖤","🤍","💕","💞","💓","💗","💖","💘","💝","😍","🥰","😘","😻","💔","❣️","💋","👋","👍","👎","👏","🙏","🙌","👌","✌️","🤞","🤟"] : root.ecat == "objects" ? ["🔥","⭐","✨","🎉","🎊","🎁","💯","✅","❌","⚡","💡","🎵","🎶","📷","📱","💻","⏰","☕","🍕","🍔","⚽","🎮","🏆","🚀","🌈","☀️","🌙","💤","💬","📌","🔔","❤"] : root.ecat == "animals" ? ["🐶","🐱","🐭","🐹","🐰","🦊","🐻","🐼","🐨","🐯","🦁","🐮","🐷","🐸","🐵","🐔","🐧","🐦","🐤","🦄","🐝","🦋","🐌","🐢","🐍","🐙","🐬","🐳","🐟","🌸","🌹","🌻"] : ["😀","😃","😄","😁","😆","😅","😂","🤣","😊","😇","🙂","🙃","😉","😌","😍","🥰","😘","😗","😙","😚","😋","😛","😝","😜","🤪","🤨","🧐","🤓","😎","🤩","🥳","😏","😒","😞","😔","😟","😕","🙁","☹️","😣","😖","😫","😩","🥺","😢","😭","😤","😠","😡","🤬","🤯","😳","🥵","🥶","😱","😨","😰","😥","😓","🤗","🤔","🤭","🤫","🤥","😶","😐","😑","😬","🙄","😯","😦","😧","😮","😲","🥱","😴","🤤","😪","😵","🤐","🥴","🤢","🤮","🤧","😷","🤒","🤕"]): Rectangle {
                             height: 42px; border-radius: 12px;
                             background: et.pressed ? Theme.primary-container : Theme.container-high;
-                            Text { text: e; font-size: 23px; font-family: "Noto Color Emoji"; horizontal-alignment: center; vertical-alignment: center; }
+                            Text { text: e; font-size: (23px * Theme.font-scale); font-family: "Noto Color Emoji"; horizontal-alignment: center; vertical-alignment: center; }
                             et := TouchArea {
                                 pointer-event(ev) => { if (ev.kind == PointerEventKind.down) { Kbd.click(); } }
                                 clicked => { Kbd.key(e); }

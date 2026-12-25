@@ -22,26 +22,26 @@ component MailItem inherits Rectangle {
     wt := Text {
         x: root.width - self.width - 16px; y: 14px;
         text: root.m.when; color: root.m.unread ? Theme.primary : Theme.on-surface-variant;
-        font-family: Theme.body; font-size: 12px; font-weight: root.m.unread ? 700 : 400;
+        font-family: Theme.body; font-size: (12px * Theme.font-scale); font-weight: root.m.unread ? 700 : 400;
     }
     Text {
         x: 70px; y: 12px; width: root.width - 70px - wt.width - 24px;
         text: root.m.from; overflow: elide;
         color: Theme.on-surface;
-        font-family: Theme.body; font-size: 15px; font-weight: root.m.unread ? 700 : 500;
+        font-family: Theme.body; font-size: (15px * Theme.font-scale); font-weight: root.m.unread ? 700 : 500;
     }
     Text {
         x: 70px; y: 35px; width: root.width - 70px - (root.m.attach ? 40px : 16px);
         text: root.m.subject == "" ? @tr("(no subject)") : root.m.subject; overflow: elide;
         color: root.m.unread ? Theme.on-surface : Theme.on-surface-variant;
-        font-family: Theme.body; font-size: 14px; font-weight: root.m.unread ? 600 : 400;
+        font-family: Theme.body; font-size: (14px * Theme.font-scale); font-weight: root.m.unread ? 600 : 400;
     }
     if root.m.attach: Icon { x: root.width - 36px; y: 35px; d: Icons.attach; size: 18px; tint: Theme.on-surface-variant; }
     Text {
         x: 70px; y: 57px; width: root.width - 70px - (root.m.flag ? 58px : 34px);
         text: root.m.snippet; overflow: elide;
         color: Theme.on-surface-variant.with-alpha(0.85);
-        font-family: Theme.body; font-size: 13px;
+        font-family: Theme.body; font-size: (13px * Theme.font-scale);
     }
     if root.m.unread: Rectangle { x: root.width - 24px; y: 62px; width: 10px; height: 10px; border-radius: 5px; background: Theme.primary; }
     if root.m.flag: Icon { x: root.width - (root.m.unread ? 50px : 32px); y: 57px; d: Icons.star-f; size: 18px; tint: Theme.tertiary; }
@@ -73,10 +73,10 @@ component MailSetup inherits Rectangle {
                     Icon { d: Icons.app-mail; size: 38px; tint: Theme.on-primary-container; }
                 }
             }
-            Text { text: @tr("Mail"); color: Theme.on-surface; font-family: Theme.display; font-size: 32px; font-weight: 500; }
+            Text { text: @tr("Mail"); color: Theme.on-surface; font-family: Theme.display; font-size: (32px * Theme.font-scale); font-weight: 500; }
             Text {
                 text: @tr("Gmail, iCloud, Libero, Yahoo, Aruba and any mailbox with IMAP.");
-                color: Theme.on-surface-variant; font-family: Theme.body; font-size: 15px; wrap: word-wrap;
+                color: Theme.on-surface-variant; font-family: Theme.body; font-size: (15px * Theme.font-scale); wrap: word-wrap;
             }
             Rectangle { height: 4px; }
             Field {
@@ -92,7 +92,7 @@ component MailSetup inherits Rectangle {
                 border-radius: 16px; background: Theme.secondary-container;
                 hint := Text {
                     x: 16px; width: parent.width - 32px;
-                    text: MailG.s-hint; color: Theme.on-secondary-container; font-family: Theme.body; font-size: 13px; wrap: word-wrap;
+                    text: MailG.s-hint; color: Theme.on-secondary-container; font-family: Theme.body; font-size: (13px * Theme.font-scale); wrap: word-wrap;
                 }
             }
             Field {
@@ -103,7 +103,7 @@ component MailSetup inherits Rectangle {
                 height: 36px;
                 Text {
                     x: 0; text: MailG.s-advanced ? @tr("Hide server settings") : @tr("Server settings");
-                    color: Theme.primary; font-family: Theme.body; font-size: 14px; font-weight: 600; vertical-alignment: center; height: parent.height;
+                    color: Theme.primary; font-family: Theme.body; font-size: (14px * Theme.font-scale); font-weight: 600; vertical-alignment: center; height: parent.height;
                 }
                 TouchArea { clicked => { MailG.s-advanced = !MailG.s-advanced; } }
             }
@@ -116,7 +116,7 @@ component MailSetup inherits Rectangle {
                 edited(t) => { root.smtp = t; }
             }
             if MailG.s-error != "": Text {
-                text: MailG.s-error; color: Theme.error; font-family: Theme.body; font-size: 14px; wrap: word-wrap;
+                text: MailG.s-error; color: Theme.error; font-family: Theme.body; font-size: (14px * Theme.font-scale); wrap: word-wrap;
             }
             Rectangle {
                 height: 56px;
@@ -129,7 +129,7 @@ component MailSetup inherits Rectangle {
             }
             Text {
                 text: @tr("The password stays on this ") + Sys.dev + @tr(". Mail talks only to your mail server, and only while the app is open.");
-                color: Theme.on-surface-variant.with-alpha(0.7); font-family: Theme.body; font-size: 12px; wrap: word-wrap;
+                color: Theme.on-surface-variant.with-alpha(0.7); font-family: Theme.body; font-size: (12px * Theme.font-scale); wrap: word-wrap;
             }
         }
     }
@@ -157,7 +157,7 @@ component MailCompose inherits Rectangle {
         }
         Text {
             x: 64px; y: 34px; height: 44px; vertical-alignment: center;
-            text: @tr("New mail"); color: Theme.on-surface; font-family: Theme.display; font-size: 22px; font-weight: 500;
+            text: @tr("New mail"); color: Theme.on-surface; font-family: Theme.display; font-size: (22px * Theme.font-scale); font-weight: 500;
         }
         if !MailG.sending: PillButton {
             x: parent.width - self.width - 16px; y: 36px;
@@ -169,7 +169,7 @@ component MailCompose inherits Rectangle {
         Rectangle {
             x: parent.width - 68px; y: 90px; width: 52px; height: 52px; border-radius: 26px;
             background: mt.pressed ? Theme.state-pressed : transparent;
-            Text { text: @tr("Cc"); color: Theme.primary; font-family: Theme.body; font-size: 14px; font-weight: 600; }
+            Text { text: @tr("Cc"); color: Theme.primary; font-family: Theme.body; font-size: (14px * Theme.font-scale); font-weight: 600; }
             Icon { x: 34px; d: root.more ? Icons.expand-less : Icons.expand-more; size: 16px; tint: Theme.primary; }
             mt := TouchArea { clicked => { root.more = !root.more; } }
         }
@@ -183,7 +183,7 @@ component MailCompose inherits Rectangle {
         if MailG.toast != "": Rectangle {
             x: 16px; y: parent.height - 70px; width: parent.width - 32px; height: 52px; border-radius: 16px;
             background: Theme.inverse-surface;
-            Text { x: 16px; width: parent.width - 32px; text: MailG.toast; color: Theme.inverse-on-surface; font-family: Theme.body; font-size: 14px; overflow: elide; vertical-alignment: center; }
+            Text { x: 16px; width: parent.width - 32px; text: MailG.toast; color: Theme.inverse-on-surface; font-family: Theme.body; font-size: (14px * Theme.font-scale); overflow: elide; vertical-alignment: center; }
         }
     }
 }
@@ -200,12 +200,12 @@ export component MailApp inherits Rectangle {
         if !MailG.searching: Text {
             x: 60px; y: 36px; width: parent.width - 60px - 160px; overflow: elide;
             text: MailG.box-label;
-            color: Theme.on-surface; font-family: Theme.display; font-size: 28px; font-weight: 500;
+            color: Theme.on-surface; font-family: Theme.display; font-size: (28px * Theme.font-scale); font-weight: 500;
         }
         if !MailG.searching: Text {
             x: 62px; y: 72px; width: parent.width - 62px - 160px; overflow: elide;
             text: MailG.account;
-            color: Theme.on-surface-variant; font-family: Theme.body; font-size: 12px;
+            color: Theme.on-surface-variant; font-family: Theme.body; font-size: (12px * Theme.font-scale);
         }
         if !MailG.searching: RoundButton { x: parent.width - 156px; y: 38px; icon: Icons.search; clicked => { MailG.searching = true; } }
         if !MailG.loading && !MailG.searching: RoundButton { x: parent.width - 108px; y: 38px; icon: Icons.refresh; clicked => { MailG.refresh(); } }
@@ -222,7 +222,7 @@ export component MailApp inherits Rectangle {
         if MailG.error != "": Rectangle {
             x: 16px; y: 96px; width: parent.width - 32px; height: et.preferred-height + 24px; border-radius: 16px;
             background: Theme.error-container;
-            et := Text { x: 16px; width: parent.width - 32px; text: MailG.error; color: Theme.on-error-container; font-family: Theme.body; font-size: 13px; wrap: word-wrap; }
+            et := Text { x: 16px; width: parent.width - 32px; text: MailG.error; color: Theme.on-error-container; font-family: Theme.body; font-size: (13px * Theme.font-scale); wrap: word-wrap; }
             TouchArea { clicked => { MailG.refresh(); } }
         }
         property <length> top: MailG.error != "" ? 170px : 100px;
@@ -278,14 +278,14 @@ export component MailApp inherits Rectangle {
                 spacing: 14px;
                 Text {
                     text: MailG.r-subject == "" ? @tr("(no subject)") : MailG.r-subject;
-                    color: Theme.on-surface; font-family: Theme.display; font-size: 24px; font-weight: 500; wrap: word-wrap;
+                    color: Theme.on-surface; font-family: Theme.display; font-size: (24px * Theme.font-scale); font-weight: 500; wrap: word-wrap;
                 }
                 Rectangle {
                     height: 52px;
                     Avatar { x: 0; y: 4px; initial: MailG.r-initial; size: 44px; hue: 0; }
-                    Text { x: 56px; y: 4px; width: parent.width - 56px - rw.width - 8px; text: MailG.r-from; color: Theme.on-surface; font-family: Theme.body; font-size: 15px; font-weight: 600; overflow: elide; }
-                    rw := Text { x: parent.width - self.width; y: 6px; text: MailG.r-when; color: Theme.on-surface-variant; font-family: Theme.body; font-size: 12px; }
-                    Text { x: 56px; y: 26px; width: parent.width - 56px; text: MailG.r-addr + (MailG.r-to != "" ? @tr("  to ") + MailG.r-to : ""); color: Theme.on-surface-variant; font-family: Theme.body; font-size: 12px; overflow: elide; }
+                    Text { x: 56px; y: 4px; width: parent.width - 56px - rw.width - 8px; text: MailG.r-from; color: Theme.on-surface; font-family: Theme.body; font-size: (15px * Theme.font-scale); font-weight: 600; overflow: elide; }
+                    rw := Text { x: parent.width - self.width; y: 6px; text: MailG.r-when; color: Theme.on-surface-variant; font-family: Theme.body; font-size: (12px * Theme.font-scale); }
+                    Text { x: 56px; y: 26px; width: parent.width - 56px; text: MailG.r-addr + (MailG.r-to != "" ? @tr("  to ") + MailG.r-to : ""); color: Theme.on-surface-variant; font-family: Theme.body; font-size: (12px * Theme.font-scale); overflow: elide; }
                 }
                 if MailG.r-atts.length > 0: VerticalLayout {
                     spacing: 8px;
@@ -293,8 +293,8 @@ export component MailApp inherits Rectangle {
                         height: 48px; border-radius: 16px;
                         background: at.pressed ? Theme.container-highest : Theme.container-high;
                         Icon { x: 14px; d: Icons.attach; size: 20px; tint: Theme.primary; }
-                        Text { x: 44px; width: parent.width - 44px - 100px; text: a.name; color: Theme.on-surface; font-family: Theme.body; font-size: 14px; overflow: elide; vertical-alignment: center; }
-                        Text { x: parent.width - 96px; width: 40px; text: a.size; color: Theme.on-surface-variant; font-family: Theme.body; font-size: 12px; vertical-alignment: center; horizontal-alignment: right; }
+                        Text { x: 44px; width: parent.width - 44px - 100px; text: a.name; color: Theme.on-surface; font-family: Theme.body; font-size: (14px * Theme.font-scale); overflow: elide; vertical-alignment: center; }
+                        Text { x: parent.width - 96px; width: 40px; text: a.size; color: Theme.on-surface-variant; font-family: Theme.body; font-size: (12px * Theme.font-scale); vertical-alignment: center; horizontal-alignment: right; }
                         Icon { x: parent.width - 44px; d: Icons.download; size: 20px; tint: Theme.on-surface-variant; }
                         at := TouchArea { clicked => { MailG.save-att(i); } }
                     }
@@ -302,7 +302,7 @@ export component MailApp inherits Rectangle {
                 if MailG.r-loading: Rectangle { height: 80px; CheipLoader { size: 40px; } }
                 if !MailG.r-loading: Text {
                     text: MailG.r-body;
-                    color: Theme.on-surface; font-family: Theme.body; font-size: 15px; wrap: word-wrap;
+                    color: Theme.on-surface; font-family: Theme.body; font-size: (15px * Theme.font-scale); wrap: word-wrap;
                 }
                 if MailG.r-html && !MailG.r-loading: Rectangle {
                     height: 48px;
@@ -332,7 +332,7 @@ export component MailApp inherits Rectangle {
         VerticalLayout {
             padding-top: 28px;
             if MailG.moving: Text {
-                height: 36px; text: @tr("      Move to"); color: Theme.primary; font-family: Theme.body; font-size: 13px; font-weight: 600; vertical-alignment: center;
+                height: 36px; text: @tr("      Move to"); color: Theme.primary; font-family: Theme.body; font-size: (13px * Theme.font-scale); font-weight: 600; vertical-alignment: center;
             }
             for b[i] in MailG.boxes: Rectangle {
                 height: 56px;
@@ -345,7 +345,7 @@ export component MailApp inherits Rectangle {
                         d: b.kind == "inbox" ? Icons.inbox : b.kind == "sent" ? Icons.send : b.kind == "trash" ? Icons.trash : b.kind == "junk" ? Icons.flag : b.kind == "drafts" ? Icons.edit : Icons.folder;
                         size: 22px; tint: i == MailG.box ? Theme.on-secondary-container : Theme.on-surface-variant;
                     }
-                    Text { x: 56px; width: parent.width - 72px; text: b.label; color: i == MailG.box ? Theme.on-secondary-container : Theme.on-surface; font-family: Theme.body; font-size: 15px; font-weight: 500; overflow: elide; vertical-alignment: center; }
+                    Text { x: 56px; width: parent.width - 72px; text: b.label; color: i == MailG.box ? Theme.on-secondary-container : Theme.on-surface; font-family: Theme.body; font-size: (15px * Theme.font-scale); font-weight: 500; overflow: elide; vertical-alignment: center; }
                     bt := TouchArea {
                         clicked => {
                             MailG.drawer = false;
@@ -364,6 +364,6 @@ export component MailApp inherits Rectangle {
     if MailG.toast != "" && !MailG.composing: Rectangle {
         x: 16px; y: parent.height - 160px; width: parent.width - 32px; height: 52px; border-radius: 16px;
         background: Theme.inverse-surface;
-        Text { x: 16px; width: parent.width - 32px; text: MailG.toast; color: Theme.inverse-on-surface; font-family: Theme.body; font-size: 14px; overflow: elide; vertical-alignment: center; }
+        Text { x: 16px; width: parent.width - 32px; text: MailG.toast; color: Theme.inverse-on-surface; font-family: Theme.body; font-size: (14px * Theme.font-scale); overflow: elide; vertical-alignment: center; }
     }
 }

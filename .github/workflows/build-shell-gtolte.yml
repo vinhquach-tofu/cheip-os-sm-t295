@@ -131,71 +131,54 @@ jobs:
 
           This update delivers the Skia shell, system scripts and changelog through
           Settings > System > Updates. The Alpine media packages (Pipeline, mpv,
-          yt-dlp, Clapper, gst-libav, py3-pillow) and the new printing and emoji
-          packages (CUPS, cups-client, cups-filters, cups-openrc, avahi,
-          avahi-tools, avahi-openrc, font-noto-emoji) are preinstalled only in
-          the complete ROM ZIPs; the small OTA does not add Alpine packages. The
-          Android 10 Waydroid images are also delivered by the complete ROM ZIPs,
-          or can be installed once through Settings > Android apps.
+          yt-dlp, Clapper, gst-libav, py3-pillow) and the printing and emoji packages
+          (CUPS, cups-client, cups-filters, cups-openrc, avahi, avahi-tools,
+          avahi-openrc, font-noto-emoji) are preinstalled only in the complete ROM
+          ZIPs; the small OTA does not add Alpine packages. The Android 10 Waydroid
+          images are also delivered by the complete ROM ZIPs, or can be installed once
+          through Settings > Android apps.
 
-          Fixes and improvements:
-          - Audio on SM-T295: the speaker was silent because RX3 was left at ZERO
-            and the speaker DAC was off. The shell and boot script now always route
-            the speaker (RX3 fed by RX1/RX2, SPK DAC on, amp in Speaker mode, 0 dB
-            = 84 reference top) and switch cleanly to headphones when the 3.5 mm
-            jack is plugged; an ALSA UCM2 profile is shipped for gtowifi too.
-          - Volume: the bottom volume HUD buttons are wired, taps inside the cards
-            no longer fall through, the fill no longer animates while dragging,
-            pointer down is handled at once, the shadow is removed during drags
-            and the slider follows the finger without lag.
-          - Code app: tapping empty space dismisses the keyboard while cursor and
-            typing taps keep working.
-          - Pipeline and GTK4/libadwaita search bars: tapping Search keeps the
-            keyboard open; it closes only for non-typing menus or the dismiss key.
-          - Lock screen: full notification cards are shown with a persistent
-            "Notification style" setting (Full list (cards), Icons only, Hide
-            sensitive content, Don't show notifications).
-          - Performance HUD: the frame rate now reflects recent rolling frames and
-            the worst/dropped frame time, with staleness handling and parseable
-            "cpu X ms" / "interval X ms" tokens; scrolling panels got clip and
-            render-cost fixes.
-          - USSD: interactive Reply/Cancel in the dialog, cancel lingering sessions
-            after non-interactive replies or closing, cancel stale active sessions
-            before a new code, and no blind retries of failed or timed-out requests.
-          - Printing: lightweight driverless IPP/AirPrint printing via CUPS (cupsd
-            stays off on boot and starts on demand), with Settings > Connected
-            devices > Printing to toggle the service, discover LAN IPP/AirPrint
-            printers, add by IP/IPP URL, list or cancel jobs and print a test page,
-            plus Print in Files for PDFs, images and plain text. Non-IPP and USB
-            legacy printers need proprietary vendor drivers that are not shipped.
-          - Emoji: the picker appears only in messaging apps (Messages, Novagram),
-            hidden in Code, with Smileys, Hearts/Gestures, Reactions/Objects and
-            Animals/Food categories plus Backspace and ABC; the open-source
-            font-noto-emoji 2.051-r0 font is installed.
-          - Custom ringtone and notification sounds: pick .wav, .ogg, .mp3, .m4a or
-            .flac files from Files (Set ringtone / Notification) or the Sound page,
-            stored under ~/.local/share/cheip/sounds, previewed, reset to built-in,
-            and used for calls (looped and stopped on answer/reject) and
-            notifications with graceful fallback.
-          - NevaOS features: optional realtime network speed indicator in the status
-            bar, music keeps playing when opening Camera (paused only for video
-            recording with mic), optional Edge Lighting pulse on notifications (off
-            in Lite/reduced-motion mode), heavy blur off by default and idle/cached
-            app trimming kept for 1.86 GB RAM.
-          - SIM and mobile network page: preferred network mode, manual carrier scan
-            and registration, data roaming toggle, APN viewer/editor with VN
-            fallbacks, SIM and signal details (including UCS-2 carrier name
-            decoding), SIM PIN management, mobile data usage counter with reset and
-            a USSD shortcut. Wi-Fi hotspot is not available because AP mode fails on
-            this tablet's wcn36xx Wi-Fi; use USB tethering.
-          - Developer options: stay awake while charging, Show taps / pointer
-            location overlay, running processes viewer with RSS and safe stop/kill,
-            GPU (Skia OpenGL) vs Software renderer toggle, clear app/thumbnail/
-            shader caches with freed space, USB debugging row no longer shows a
-            hardcoded password, and duplicate shortcuts were trimmed.
-          - Settings cleanup: one canonical home per setting, one Always-On Display
-            entry, one Android apps entry, Remove animations synced with anim_scale,
-            and duplicate Mobile data keys fixed.
+          New in this update:
+          - Notification history: the last 50 notifications are kept in Settings >
+            Notifications > Notification history and can be cleared there.
+          - Default apps: choose Built-in or any installed Linux app that can open
+            web links, video, audio, images and PDF documents; links and files then
+            open in the chosen handler.
+          - Private DNS (DNS-over-TLS): Off, Automatic (opportunistic) or a custom
+            provider hostname under Settings > Network. It is applied through
+            systemd-resolved when present; this image has no systemd-resolved, so the
+            page states plainly that Private DNS is unavailable here.
+          - Independent font size: a Text size slider (85% to 130%) on Display scales
+            only text, separately from Display size / DPI.
+          - Backup & restore: export Cheip OS preferences to a cheip-backup file in
+            ~/Downloads and restore the newest backup. Backups never include saved
+            passwords, the screen lock PIN or pattern, the password vault, secret
+            keys, API tokens or the clipboard.
+          - Privacy & app permissions: one dashboard for Camera, Microphone, Location
+            and Notification permissions with quick revoke switches.
+          - App Lock: require the screen PIN or pattern before opening chosen apps
+            such as Messages, Mail or Files.
+          - Navigation bar and Power button: swap Back and Recents, and choose what
+            a long press of Power does (power menu, flashlight, camera, screen off).
+          - Battery: Full-charge alert toggle that notifies when the battery is full
+            or reaches the charge limit (80% / 85% real charge-stop is kept).
+          - Scheduled restart or shutdown at a chosen 24-hour time, once a day.
+          - Call & SMS blocklist: blocked numbers are rejected on incoming calls and
+            their messages are dropped (exact number or same last 7 digits).
+          - Cleanup of old Downloads: removes files in ~/Downloads older than 30 days
+            on demand and reports how many were removed and the space freed; a
+            microSD card is never touched.
+          - Clipboard manager: pin favourite snippets across restarts, unpin them or
+            clear the clipboard history in one tap.
+          - Night reading: a grayscale plus strong blue-light cut toggle in Night
+            Light, separate from the normal warm filter.
+          - Automatic dark/light theme (off, time of day or sunset to sunrise) and an
+            automatic wallpaper for the night period under Wallpaper & home.
+          - Guest / Kids profile: hides chosen apps and can end the session after a
+            time limit, without creating a second Linux user or background service.
+          - microSD helpers (shown only while a card is mounted): read/write speed
+            check with a 16 MB test file and a switch to save Camera photos and
+            Downloads to the card.
 
           Notes:
           - Pipeline 4.1.0-r0, yt-dlp, mpv, Clapper and the Clapper yt-dlp enhancer

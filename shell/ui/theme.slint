@@ -10,6 +10,8 @@ import "../fonts/GoogleSansRounded-Bold.ttf";
 // material-color-utilities, spec 2025) e cambiano con sfondo, accento e tema.
 export global Theme {
     in-out property <bool> dark: true;
+    // Independent font size scale (85%..130%), separate from display size / DPI
+    in-out property <float> font-scale: 1.0;
 
     in-out property <color> primary: #a8c7fa;
     in-out property <color> on-primary: #062e6f;

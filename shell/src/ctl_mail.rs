@@ -652,8 +652,7 @@ fn send(ui: &AppWindow, to: String, cc: String, bcc: String, subject: String, bo
 }
 
 fn downloads() -> Option<std::path::PathBuf> {
-    let home = std::env::var_os("HOME")?;
-    let d = std::path::PathBuf::from(home).join("Downloads");
+    let d = crate::files::downloads();
     std::fs::create_dir_all(&d).ok()?;
     Some(d)
 }

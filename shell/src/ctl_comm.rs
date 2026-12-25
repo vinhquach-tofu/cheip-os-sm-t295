@@ -20,6 +20,40 @@ fn name_or_number(st: &State, number: &str) -> String {
     st.store.contact_name(number).unwrap_or_else(|| number.to_string())
 }
 
+/// Only the digits (and a leading +) of a phone number, so +84 912 345 678
+/// and 0912345678 can be compared by their tail
+fn num_digits(s: &str) -> String {
+    let plus = s.trim_start().starts_with('+');
+    let d: String = s.chars().filter(|c| c.is_ascii_digit()).collect();
+    if plus { format!("+{d}") } else { d }
+}
+
+/// True when this number is in the Call & SMS blocklist (pref "blocklist",
+/// comma separated). A stored number matches an exact number or the tail of
+/// a longer one with the same last 7+ digits (country code prefixes).
+pub fn blocked_number(st: &State, number: &str) -> bool {
+    let Some(list) = st.store.data.prefs.get("blocklist") else { return false };
+    let who = num_digits(number);
+    if who.is_empty() {
+        return false;
+    }
+    for b in list.split(',') {
+        let bn = num_digits(b);
+        if bn.is_empty() {
+            continue;
+        }
+        if bn == who {
+            return true;
+        }
+        let tail = |x: &str| x.trim_start_matches('+').to_string();
+        let (a, c) = (tail(&bn), tail(&who));
+        if a.len() >= 7 && c.len() >= 7 && (a.ends_with(&c) || c.ends_with(&a)) {
+            return true;
+        }
+    }
+    false
+}
+
 pub fn contact_row(c: &crate::store::Contact) -> ContactRow {
     ContactRow {
         name: c.name.clone().into(),
@@ -353,6 +387,11 @@ fn end_call(ui: &AppWindow, st: &mut State) {
 fn store_incoming(ui: &AppWindow, st: &mut State, list: Vec<modem::Sms>) {
     let mut fresh = 0;
     for sms in list {
+        // Blocked number: drop the message, nothing is stored or shown
+        if blocked_number(st, &sms.number) {
+            modem::delete_sms(&sms.path);
+            continue;
+        }
         let ts = chrono::DateTime::parse_from_rfc3339(&sms.timestamp).map(|d| d.timestamp()).unwrap_or_else(|_| now_ts());
         let is_open = crate::store::same_number(&sms.number, &st.open_thread);
         let added = st.store.add_message(Message { number: sms.number.clone(), text: sms.text.clone(), ts, outgoing: false, read: is_open, ..Default::default() });
@@ -938,6 +977,10 @@ pub fn timers(ui: &AppWindow, st: &Shared) -> Vec<slint::Timer> {
             let active = list.into_iter().find(|c| c.state != "terminated" && c.state != "unknown");
             match (s.call.is_some(), active) {
                 (false, Some(c)) if c.incoming && c.state == "ringing-in" => {
+                    if blocked_number(&s, &c.number) {
+                        modem::hangup(&c.path);
+                        return;
+                    }
                     s.call = Some(CallState { path: c.path, number: c.number, incoming: true, answered_at: None, started_at: now_ts() });
                 }
                 (true, Some(c)) => {

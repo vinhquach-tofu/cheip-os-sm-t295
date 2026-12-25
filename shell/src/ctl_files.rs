@@ -310,7 +310,7 @@ pub fn push_home(ui: &AppWindow, st: &State) {
     let cats = Category::ALL
         .into_iter()
         .map(|c| {
-            let items = media::filter(&st.fx.all, c, &home);
+            let items = media::filter(&st.fx.all, c, &files::downloads_base());
             let n = items.len();
             CatRow {
                 id: c.id().into(),
@@ -454,16 +454,26 @@ fn spawn_meta(ui: &AppWindow, items: Vec<Entry>) {
 /// Indicizza la home: in un thread sul telefono, subito negli screenshot
 pub fn index(ui: &AppWindow, st: &Shared, background: bool) {
     let home = files::home();
+    let dlbase = files::downloads_base();
     if !background {
         let mut s = st.borrow_mut();
-        s.fx.all = media::scan(&home);
+        let mut all = media::scan(&home);
+        if dlbase != home {
+            all.extend(media::scan(&dlbase));
+            all.sort_by(|a, b| b.modified.cmp(&a.modified));
+        }
+        s.fx.all = all;
         push_home(ui, &s);
         return;
     }
     ui.global::<Files>().set_scanning(true);
     let weak = ui.as_weak();
     crate::bg(move || {
-        let all = media::scan(&home);
+        let mut all = media::scan(&home);
+        if dlbase != home {
+            all.extend(media::scan(&dlbase));
+            all.sort_by(|a, b| b.modified.cmp(&a.modified));
+        }
         let _ = slint::invoke_from_event_loop(move || {
             let (Some(ui), Some(st)) = (weak.upgrade(), crate::controller::shared()) else { return };
             let mut s = st.borrow_mut();
@@ -493,7 +503,7 @@ fn open_category(ui: &AppWindow, st: &mut State, id: &str) {
     }
     let Some(cat) = Category::from_id(id) else { return };
     st.fx.view = id.into();
-    st.fx.list = media::filter(&st.fx.all, cat, &files::home());
+    st.fx.list = media::filter(&st.fx.all, cat, &files::downloads_base());
     f.set_title(cat.label().into());
     f.set_view(id.into());
     push_list(ui, st);
@@ -642,11 +652,19 @@ pub fn wire(ui: &AppWindow, st: &Shared) {
                 }
             }
             Kind::Image => {
+                if let Some(id) = crate::ctl_wl::default_handler_from(&s.store, "image") {
+                    crate::ctl_wl::open_with_arg_soon(&ui, id, e.path.to_string_lossy().to_string());
+                    return;
+                }
                 s.fx.viewer_list = s.fx.list.iter().filter(|x| x.kind == Kind::Image).cloned().collect();
                 s.fx.viewer_idx = s.fx.viewer_list.iter().position(|x| x.path == e.path).unwrap_or(0);
                 show_image(&ui, &mut s);
             }
             Kind::Video => {
+                if let Some(id) = crate::ctl_wl::default_handler_from(&s.store, "video") {
+                    crate::ctl_wl::open_with_arg_soon(&ui, id, e.path.to_string_lossy().to_string());
+                    return;
+                }
                 // Un solo lettore: il video ferma la musica
                 if !ensure_player(&ui, &mut s) {
                     return;
@@ -670,6 +688,10 @@ pub fn wire(ui: &AppWindow, st: &Shared) {
                 f.set_viewer("video".into());
             }
             Kind::Audio => {
+                if let Some(id) = crate::ctl_wl::default_handler_from(&s.store, "audio") {
+                    crate::ctl_wl::open_with_arg_soon(&ui, id, e.path.to_string_lossy().to_string());
+                    return;
+                }
                 // the shared player (Music's): lock screen and shade controls,
                 // stops when the player is closed; Music opens on the song
                 stop_player(&ui, &mut s);
@@ -684,6 +706,10 @@ pub fn wire(ui: &AppWindow, st: &Shared) {
                 });
             }
             Kind::Pdf => {
+                if let Some(id) = crate::ctl_wl::default_handler_from(&s.store, "pdf") {
+                    crate::ctl_wl::open_with_arg_soon(&ui, id, e.path.to_string_lossy().to_string());
+                    return;
+                }
                 let pages = media::pdf_pages(&e.path).unwrap_or(0);
                 f.set_viewer_title(e.name.clone().into());
                 if pages == 0 {

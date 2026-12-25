@@ -17,7 +17,7 @@ export component ShareSheet inherits Rectangle {
         closed => { ShareG.open = false; }
         Text {
             x: 24px; y: 22px; width: parent.width - 48px;
-            text: @tr("Share"); color: Theme.on-surface; font-family: Theme.display; font-size: 22px; font-weight: 500;
+            text: @tr("Share"); color: Theme.on-surface; font-family: Theme.display; font-size: (22px * Theme.font-scale); font-weight: 500;
         }
         // what goes out, and Copy
         Rectangle {
@@ -26,7 +26,7 @@ export component ShareSheet inherits Rectangle {
             Text {
                 x: 18px; width: parent.width - 90px; height: parent.height;
                 text: ShareG.text; vertical-alignment: center; wrap: word-wrap; overflow: elide;
-                color: Theme.on-surface; font-family: Theme.body; font-size: 14px;
+                color: Theme.on-surface; font-family: Theme.body; font-size: (14px * Theme.font-scale);
             }
             Rectangle {
                 x: parent.width - 60px; y: 12px; width: 48px; height: 48px; border-radius: 24px;
@@ -41,7 +41,7 @@ export component ShareSheet inherits Rectangle {
             AppIcon { x: (parent.width - 56px) / 2; y: 4px; app: a; size: 56px; interactive: false; }
             Text {
                 x: 2px; y: 66px; width: parent.width - 4px; text: a.name; horizontal-alignment: center; overflow: elide;
-                color: Theme.on-surface; font-family: Theme.body; font-size: 12px;
+                color: Theme.on-surface; font-family: Theme.body; font-size: (12px * Theme.font-scale);
             }
             TouchArea { clicked => { ShareG.pick(a.id); } }
         }

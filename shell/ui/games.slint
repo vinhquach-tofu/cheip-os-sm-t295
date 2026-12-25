@@ -15,12 +15,12 @@ component WinCard inherits Rectangle {
     Rectangle {
         x: 24px; y: (parent.height - 220px) / 2; width: parent.width - 48px; height: 220px; border-radius: 32px;
         background: Theme.container-high;
-        Text { y: 34px; width: parent.width; text: root.title; color: Theme.on-surface; font-family: Theme.display; font-size: 30px; font-weight: 600; horizontal-alignment: center; }
-        Text { y: 84px; x: 24px; width: parent.width - 48px; text: root.sub; color: Theme.on-surface-variant; font-family: Theme.body; font-size: 15px; horizontal-alignment: center; wrap: word-wrap; }
+        Text { y: 34px; width: parent.width; text: root.title; color: Theme.on-surface; font-family: Theme.display; font-size: (30px * Theme.font-scale); font-weight: 600; horizontal-alignment: center; }
+        Text { y: 84px; x: 24px; width: parent.width - 48px; text: root.sub; color: Theme.on-surface-variant; font-family: Theme.body; font-size: (15px * Theme.font-scale); horizontal-alignment: center; wrap: word-wrap; }
         Rectangle {
             x: (parent.width - 180px) / 2; y: 144px; width: 180px; height: 52px; border-radius: 26px;
             background: bt.pressed ? Theme.primary.darker(0.15) : Theme.primary;
-            Text { text: root.button; color: Theme.on-primary; font-family: Theme.body; font-size: 16px; font-weight: 600; }
+            Text { text: root.button; color: Theme.on-primary; font-family: Theme.body; font-size: (16px * Theme.font-scale); font-weight: 600; }
             bt := TouchArea { clicked => { root.again(); } }
         }
     }
@@ -30,15 +30,15 @@ component WinCard inherits Rectangle {
 export component TwentyApp inherits Rectangle {
     background: Theme.surface;
     StatusBar { y: 0; width: parent.width; }
-    Text { x: root.land ? root.rx : 20px; y: root.land ? 40px : 36px; text: "2048"; color: Theme.on-surface; font-family: Theme.display; font-size: 34px; font-weight: 700; }
+    Text { x: root.land ? root.rx : 20px; y: root.land ? 40px : 36px; text: "2048"; color: Theme.on-surface; font-family: Theme.display; font-size: (34px * Theme.font-scale); font-weight: 700; }
     // score and best
     for k[i] in ["Score", "Best"]: Rectangle {
         x: root.land ? root.rx + i * 84px : root.width - 64px - (2 - i) * 82px + 6px; y: root.land ? 100px : 34px; width: 76px; height: 56px; border-radius: 18px;
         background: i == 0 ? Theme.primary-container : Theme.container-high;
-        Text { y: 8px; width: parent.width; text: k; color: i == 0 ? Theme.on-primary-container : Theme.on-surface-variant; font-family: Theme.body; font-size: 12px; horizontal-alignment: center; }
+        Text { y: 8px; width: parent.width; text: k; color: i == 0 ? Theme.on-primary-container : Theme.on-surface-variant; font-family: Theme.body; font-size: (12px * Theme.font-scale); horizontal-alignment: center; }
         Text {
             y: 24px; width: parent.width; text: i == 0 ? Games.tw-score : Games.tw-best;
-            color: i == 0 ? Theme.on-primary-container : Theme.on-surface; font-family: Theme.display; font-size: 20px; font-weight: 600; horizontal-alignment: center;
+            color: i == 0 ? Theme.on-primary-container : Theme.on-surface; font-family: Theme.display; font-size: (20px * Theme.font-scale); font-weight: 600; horizontal-alignment: center;
         }
     }
     // the points of the last move float up from the score
@@ -47,7 +47,7 @@ export component TwentyApp inherits Rectangle {
         y: (Games.tw-gain-gen > 0 ? 92px : 104px) + (root.land ? 66px : 0px);
         opacity: Games.tw-gain-gen > 0 ? 1 : 0;
         animate y, opacity { duration: 260ms; easing: ease-out; }
-        text: "+" + Games.tw-gain; color: Theme.primary; font-family: Theme.display; font-size: 18px; font-weight: 700;
+        text: "+" + Games.tw-gain; color: Theme.primary; font-family: Theme.display; font-size: (18px * Theme.font-scale); font-weight: 700;
     }
     AppGear { x: root.width - 54px; y: 40px; app: "2048"; }
     // landscape: the board fills the height on the left, title, score and
@@ -118,13 +118,13 @@ export component TwentyApp inherits Rectangle {
         background: ng.pressed ? Theme.container-highest : Theme.container-high;
         HorizontalLayout { alignment: center; spacing: 8px;
             Icon { d: Icons.refresh; size: 20px; tint: Theme.on-surface; y: 16px; }
-            Text { text: @tr("New game"); color: Theme.on-surface; font-family: Theme.body; font-size: 15px; font-weight: 600; vertical-alignment: center; }
+            Text { text: @tr("New game"); color: Theme.on-surface; font-family: Theme.body; font-size: (15px * Theme.font-scale); font-weight: 600; vertical-alignment: center; }
         }
         ng := TouchArea { clicked => { Games.tw-new(); } }
     }
     if Games.tw-won && !Games.tw-over: Rectangle {
         x: root.land ? root.rx : (root.width - 200px) / 2; y: root.land ? 200px : board.y - 44px; width: 200px; height: 36px; border-radius: 18px; background: Theme.primary;
-        Text { text: @tr("2048! Keep going"); color: Theme.on-primary; font-family: Theme.body; font-size: 14px; font-weight: 700; }
+        Text { text: @tr("2048! Keep going"); color: Theme.on-primary; font-family: Theme.body; font-size: (14px * Theme.font-scale); font-weight: 700; }
     }
     if Games.tw-over: WinCard { title: @tr("No moves left"); sub: @tr("Score ") + Games.tw-score + (Games.tw-score >= Games.tw-best && Games.tw-score > 0 ? @tr(", your best!") : ""); again => { Games.tw-new(); } }
 }
@@ -180,18 +180,18 @@ export component TowerApp inherits Rectangle {
     AppGear { x: root.width - 54px; y: 34px; app: "tower"; tint: #ffffffcc; }
     if Games.tower-started: Text {
         y: 70px; width: root.width; horizontal-alignment: center;
-        text: Games.tower-score; color: #ffffff; font-family: Theme.display; font-size: 72px; font-weight: 700;
+        text: Games.tower-score; color: #ffffff; font-family: Theme.display; font-size: (72px * Theme.font-scale); font-weight: 700;
     }
     if Games.tower-started && Games.tower-combo >= 2: Text {
         y: 158px; width: root.width; horizontal-alignment: center;
-        text: @tr("Perfect x") + Games.tower-combo; color: #ffffffcc; font-family: Theme.body; font-size: 16px; font-weight: 700;
+        text: @tr("Perfect x") + Games.tower-combo; color: #ffffffcc; font-family: Theme.body; font-size: (16px * Theme.font-scale); font-weight: 700;
     }
     if !Games.tower-started: VerticalLayout {
         y: 90px; width: root.width; spacing: 8px; alignment: start;
-        Text { text: @tr("Tower"); color: #ffffff; font-family: Theme.display; font-size: 56px; font-weight: 700; horizontal-alignment: center; }
-        Text { text: @tr("Best ") + Games.tower-best; color: #ffffffb0; font-family: Theme.body; font-size: 16px; horizontal-alignment: center; }
+        Text { text: @tr("Tower"); color: #ffffff; font-family: Theme.display; font-size: (56px * Theme.font-scale); font-weight: 700; horizontal-alignment: center; }
+        Text { text: @tr("Best ") + Games.tower-best; color: #ffffffb0; font-family: Theme.body; font-size: (16px * Theme.font-scale); horizontal-alignment: center; }
         Rectangle { height: 26px; }
-        Text { text: @tr("Tap to drop the block"); color: #ffffff; font-family: Theme.body; font-size: 18px; font-weight: 600; horizontal-alignment: center; }
+        Text { text: @tr("Tap to drop the block"); color: #ffffff; font-family: Theme.body; font-size: (18px * Theme.font-scale); font-weight: 600; horizontal-alignment: center; }
     }
     if Games.tower-over: WinCard {
         title: Games.tower-score >= Games.tower-best && Games.tower-score > 0 ? @tr("New best!") : @tr("The tower fell");

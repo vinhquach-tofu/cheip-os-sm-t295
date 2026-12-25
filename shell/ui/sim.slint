@@ -22,7 +22,7 @@ export component SimPinScreen inherits Rectangle {
     Text {
         x: 24px; width: root.hw - 48px; y: root.land ? root.height / 2 - 66px : 144px;
         text: root.step == 0 ? @tr("Enter SIM PIN") : root.step == 1 ? @tr("Enter the PUK") : @tr("Choose a new SIM PIN");
-        color: Theme.on-surface; font-family: Theme.display; font-size: 24px; font-weight: 500; horizontal-alignment: center;
+        color: Theme.on-surface; font-family: Theme.display; font-size: (24px * Theme.font-scale); font-weight: 500; horizontal-alignment: center;
     }
     Text {
         x: 24px; width: root.hw - 48px; y: root.land ? root.height / 2 - 32px : 180px;
@@ -30,7 +30,7 @@ export component SimPinScreen inherits Rectangle {
             : SimG.wrong ? (SimG.retries >= 0 ? @tr("Wrong code, ") + SimG.retries + (SimG.retries == 1 ? @tr(" try left") : @tr(" tries left")) : @tr("Wrong code"))
             : SimG.retries >= 0 ? SimG.retries + (SimG.retries == 1 ? @tr(" try left") : @tr(" tries left"))
             : root.step == 1 ? @tr("The SIM is locked. The PUK is on the card it came in") : "";
-        color: SimG.wrong ? Theme.error : Theme.on-surface-variant; font-family: Theme.body; font-size: 15px; horizontal-alignment: center; wrap: word-wrap;
+        color: SimG.wrong ? Theme.error : Theme.on-surface-variant; font-family: Theme.body; font-size: (15px * Theme.font-scale); horizontal-alignment: center; wrap: word-wrap;
     }
     HorizontalLayout {
         x: 0; width: root.hw; y: root.land ? root.height / 2 + 6px : 220px; height: 16px; alignment: center; spacing: 12px;
@@ -47,7 +47,7 @@ export component SimPinScreen inherits Rectangle {
             border-radius: kk.pressed ? 20px : self.height / 2;
             background: kk.pressed ? Theme.on-surface.with-alpha(0.2) : k == "OK" ? Theme.primary : Theme.container-high;
             animate background, border-radius { duration: 140ms; }
-            if k != "<" && k != "OK": Text { text: k; color: Theme.on-surface; font-family: Theme.display; font-size: 26px; }
+            if k != "<" && k != "OK": Text { text: k; color: Theme.on-surface; font-family: Theme.display; font-size: (26px * Theme.font-scale); }
             if k == "OK": Icon { d: Icons.check; size: 26px; tint: Theme.on-primary; }
             if k == "<": Icon { d: Icons.backspace; size: 24px; tint: Theme.on-surface; }
             kk := TouchArea {
@@ -72,7 +72,7 @@ export component SimPinScreen inherits Rectangle {
     Rectangle {
         x: (root.hw - 140px) / 2; y: root.land ? root.height / 2 + 40px : root.height - 72px; width: 140px; height: 48px; border-radius: 24px;
         background: sk.pressed ? Theme.state-pressed : transparent;
-        Text { text: @tr("Skip"); color: Theme.primary; font-family: Theme.body; font-size: 16px; font-weight: 600; }
+        Text { text: @tr("Skip"); color: Theme.primary; font-family: Theme.body; font-size: (16px * Theme.font-scale); font-weight: 600; }
         sk := TouchArea { clicked => { SimG.skip(); } }
     }
 }

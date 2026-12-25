@@ -2728,6 +2728,85 @@ PY
 		sync; umount "$m"
 		setsid sh -c 'sleep 2; reboot' >/dev/null 2>&1 &
 		;;
+	dns)
+		# Private DNS (DNS-over-TLS) through systemd-resolved. This image has
+		# no resolved/resolvectl: say so plainly instead of pretending.
+		if ! command -v resolvectl >/dev/null 2>&1; then
+			case "${2:-}" in
+				status) echo "unsupported" ;;
+				off|auto|host) echo "unsupported: this image has no DNS-over-TLS resolver (systemd-resolved)" >&2; exit 3 ;;
+				*) echo "uso: dns status|off|auto|host <nome>" >&2; exit 2 ;;
+			esac
+			exit 0
+		fi
+		restart_resolved() {
+			if command -v rc-service >/dev/null 2>&1; then
+				rc-service systemd-resolved restart >/dev/null 2>&1 || true
+			elif command -v systemctl >/dev/null 2>&1; then
+				systemctl restart systemd-resolved >/dev/null 2>&1 || true
+			fi
+		}
+		write_resolved() {
+			mkdir -p /etc/systemd/resolved.conf.d
+			printf '[Resolve]\n%s\n' "$1" > /etc/systemd/resolved.conf.d/cheip-dns.conf
+			restart_resolved
+		}
+		case "${2:-}" in
+			status)
+				if grep -qs '^DNSOverTLS=yes' /etc/systemd/resolved.conf.d/cheip-dns.conf 2>/dev/null; then
+					h=$(grep -m1 '^DNS=' /etc/systemd/resolved.conf.d/cheip-dns.conf 2>/dev/null | sed 's/.*#//')
+					echo "host:${h:-}"
+				elif grep -qs '^DNSOverTLS=opportunistic' /etc/systemd/resolved.conf.d/cheip-dns.conf 2>/dev/null; then
+					echo "auto"
+				else
+					echo "off"
+				fi
+				;;
+			off)
+				rm -f /etc/systemd/resolved.conf.d/cheip-dns.conf
+				restart_resolved
+				;;
+			auto)
+				write_resolved 'DNSOverTLS=opportunistic'
+				;;
+			host)
+				h=${3:-}
+				case "$h" in ''|*[!A-Za-z0-9.-]*|-*|*..*|*.) echo "bad hostname" >&2; exit 2 ;; esac
+				[ "${#h}" -le 253 ] || { echo "bad hostname" >&2; exit 2; }
+				# 1.1.1.1 is only the bootstrap address; TLS authenticates against the hostname
+				write_resolved "DNSOverTLS=yes
+DNS=1.1.1.1#$h"
+				;;
+			*) echo "uso: dns status|off|auto|host <nome>" >&2; exit 2 ;;
+		esac
+		;;
+	old-clean)
+		# Remove files in ~/Downloads older than N days (default 30). Never
+		# follows symlinks; prints CNT|BYTES (files removed and bytes freed).
+		D=${2:-30}
+		case "$D" in ''|*[!0-9]*) echo "uso: old-clean [giorni]" >&2; exit 2 ;; esac
+		if [ "$D" -lt 1 ] || [ "$D" -gt 3650 ]; then echo "uso: old-clean [giorni]" >&2; exit 2; fi
+		H=$(awk -F: '$3==10000{print $6; exit}' /etc/passwd 2>/dev/null || true)
+		if [ -z "${H:-}" ] || [ ! -d "$H" ]; then H=/home/cheip; fi
+		DL="$H/Downloads"
+		if [ ! -d "$DL" ] || [ -L "$DL" ]; then echo "0|0"; exit 0; fi
+		CNT=0
+		BYTES=0
+		LIST="$TMPD/old.txt"
+		find "$DL" -xdev -type f -mtime +"$D" -print > "$LIST" 2>/dev/null || true
+		while IFS= read -r f; do
+			[ -n "$f" ] || continue
+			[ -f "$f" ] && [ ! -L "$f" ] || continue
+			sz=$(wc -c < "$f" 2>/dev/null | tr -d ' ')
+			case "$sz" in ''|*[!0-9]*) sz=0 ;; esac
+			rm -f -- "$f" 2>/dev/null || continue
+			CNT=$((CNT + 1))
+			BYTES=$((BYTES + sz))
+		done < "$LIST"
+		# empty folders left below Downloads
+		find "$DL" -xdev -mindepth 1 -type d -empty -delete 2>/dev/null || true
+		echo "$CNT|$BYTES"
+		;;
 	power)
 		# Boot files right before any restart (an update may have regenerated
 		# them), but never in the way of the restart itself: 0.6.16 hung here

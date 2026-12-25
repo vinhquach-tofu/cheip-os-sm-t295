@@ -12,7 +12,7 @@ component RBtn inherits Rectangle {
     callback clicked();
     height: 40px; border-radius: 20px;
     background: ta.pressed ? Theme.container-highest : (root.on ? root.fill : Theme.container-high);
-    Text { text: root.label; color: root.on ? root.ink : Theme.on-surface; font-family: Theme.body; font-size: 14px; font-weight: 600; }
+    Text { text: root.label; color: root.on ? root.ink : Theme.on-surface; font-family: Theme.body; font-size: (14px * Theme.font-scale); font-weight: 600; }
     ta := TouchArea {
         pointer-event(ev) => { if (ev.kind == PointerEventKind.down) { Shell.haptic(); } }
         clicked => { root.clicked(); }
@@ -34,7 +34,7 @@ component FindScreen inherits Rectangle {
     Text {
         x: 64px; y: 34px; height: 48px; width: parent.width - 80px;
         text: @tr("Find my TV"); color: Theme.on-surface;
-        font-family: Theme.display; font-size: 22px; font-weight: 500; vertical-alignment: center;
+        font-family: Theme.display; font-size: (22px * Theme.font-scale); font-weight: 500; vertical-alignment: center;
     }
 
     // 0: the brand
@@ -43,7 +43,7 @@ component FindScreen inherits Rectangle {
         Text {
             x: 20px; y: 0px; width: parent.width - 40px; height: 56px;
             text: @tr("Which brand is your TV? The codes of that brand are tried first.");
-            color: Theme.on-surface-variant; font-family: Theme.body; font-size: 14px; wrap: word-wrap; vertical-alignment: center;
+            color: Theme.on-surface-variant; font-family: Theme.body; font-size: (14px * Theme.font-scale); wrap: word-wrap; vertical-alignment: center;
         }
         Flickable {
             y: 60px; height: parent.height - 60px;
@@ -65,29 +65,29 @@ component FindScreen inherits Rectangle {
         Text {
             x: 20px; y: 8px; width: parent.width - 40px; height: 22px;
             text: @tr("Step {} of 6", Remote.find-step + 1);
-            color: Theme.on-surface-variant; font-family: Theme.body; font-size: 14px; font-weight: 600;
+            color: Theme.on-surface-variant; font-family: Theme.body; font-size: (14px * Theme.font-scale); font-weight: 600;
         }
         Text {
             x: 20px; y: 32px; width: parent.width - 40px; height: 48px;
             text: root.titles[Remote.find-step]; color: Theme.on-surface;
-            font-family: Theme.display; font-size: 32px; font-weight: 500;
+            font-family: Theme.display; font-size: (32px * Theme.font-scale); font-weight: 500;
         }
         Text {
             x: 20px; y: 92px; width: parent.width - 40px; height: 150px;
             text: Remote.find-step == 0
                 ? @tr("Point the top of the phone at the TV. The phone has just sent a code. Did the TV turn on or off?\n\nIf it turned off, turn it on again with its own remote before you answer.")
                 : @tr("The phone has just sent this key. Did the TV react (volume, mute or channel)?");
-            color: Theme.on-surface; font-family: Theme.body; font-size: 16px; wrap: word-wrap;
+            color: Theme.on-surface; font-family: Theme.body; font-size: (16px * Theme.font-scale); wrap: word-wrap;
         }
         if Remote.find-step == 0: Text {
             x: 20px; y: 250px; width: parent.width - 40px; height: 22px;
             text: @tr("Code {} of {}", Remote.find-index + 1, Remote.find-total);
-            color: Theme.on-surface-variant; font-family: Theme.body; font-size: 13px;
+            color: Theme.on-surface-variant; font-family: Theme.body; font-size: (13px * Theme.font-scale);
         }
         Text {
             x: 20px; y: 276px; width: parent.width - 40px; height: 40px;
             text: Remote.status; color: Theme.error;
-            font-family: Theme.body; font-size: 13px; wrap: word-wrap;
+            font-family: Theme.body; font-size: (13px * Theme.font-scale); wrap: word-wrap;
         }
         RBtn { x: 20px; y: 330px; width: parent.width - 40px; height: 56px; border-radius: 28px; label: @tr("Yes, it worked"); on: true; fill: Theme.primary; ink: Theme.on-primary; clicked => { Remote.find-yes(); } }
         RBtn { x: 20px; y: 398px; width: parent.width - 40px; height: 56px; border-radius: 28px;
@@ -100,18 +100,18 @@ component FindScreen inherits Rectangle {
         y: 92px; height: root.height - 92px;
         Text {
             x: 20px; y: 8px; width: parent.width - 40px; height: 40px;
-            text: @tr("Found it"); color: Theme.on-surface; font-family: Theme.display; font-size: 28px; font-weight: 500;
+            text: @tr("Found it"); color: Theme.on-surface; font-family: Theme.display; font-size: (28px * Theme.font-scale); font-weight: 500;
         }
         Text {
             x: 20px; y: 56px; width: parent.width - 40px; height: 80px;
             text: @tr("These keys work: {}.\nGive your TV a name to keep it.", Remote.find-worked);
-            color: Theme.on-surface; font-family: Theme.body; font-size: 16px; wrap: word-wrap;
+            color: Theme.on-surface; font-family: Theme.body; font-size: (16px * Theme.font-scale); wrap: word-wrap;
         }
         nm := Field { x: 20px; y: 150px; width: parent.width - 40px; placeholder: @tr("Name of the TV (Living room)"); }
         Text {
             x: 20px; y: 214px; width: parent.width - 40px; height: 40px;
             text: Remote.status; color: Theme.error;
-            font-family: Theme.body; font-size: 13px; wrap: word-wrap;
+            font-family: Theme.body; font-size: (13px * Theme.font-scale); wrap: word-wrap;
         }
         RBtn { x: 20px; y: 262px; width: parent.width - 40px; height: 56px; border-radius: 28px; label: @tr("Save"); on: true; fill: Theme.primary; ink: Theme.on-primary; clicked => { Remote.find-save(nm.text); } }
     }
@@ -121,12 +121,12 @@ component FindScreen inherits Rectangle {
         y: 92px; height: root.height - 92px;
         Text {
             x: 20px; y: 8px; width: parent.width - 40px; height: 40px;
-            text: @tr("No code worked"); color: Theme.on-surface; font-family: Theme.display; font-size: 28px; font-weight: 500;
+            text: @tr("No code worked"); color: Theme.on-surface; font-family: Theme.display; font-size: (28px * Theme.font-scale); font-weight: 500;
         }
         Text {
             x: 20px; y: 56px; width: parent.width - 40px; height: 140px;
             text: @tr("All the codes we know were tried. Check that the phone points at the TV (the infrared window is on its top edge), that the TV is on, and try again from the brand list.");
-            color: Theme.on-surface; font-family: Theme.body; font-size: 16px; wrap: word-wrap;
+            color: Theme.on-surface; font-family: Theme.body; font-size: (16px * Theme.font-scale); wrap: word-wrap;
         }
         RBtn { x: 20px; y: 210px; width: parent.width - 40px; height: 56px; border-radius: 28px; label: @tr("Start again"); on: true; fill: Theme.primary; ink: Theme.on-primary; clicked => { Remote.find-restart(); } }
     }
@@ -165,7 +165,7 @@ component Rocker inherits Rectangle {
     Text {
         y: (parent.height - root.mid) / 2; height: root.mid; width: parent.width;
         text: root.name; color: Theme.on-surface-variant;
-        font-family: Theme.body; font-size: 13px; font-weight: 600;
+        font-family: Theme.body; font-size: (13px * Theme.font-scale); font-weight: 600;
         horizontal-alignment: center; vertical-alignment: center;
     }
     Half { y: (parent.height + root.mid) / 2; width: parent.width; height: (parent.height - root.mid) / 2; label: "−"; key: root.down; top: false; }
@@ -201,7 +201,7 @@ export component RemoteApp inherits Rectangle {
     Text {
         x: 20px; y: 30px; height: 44px;
         text: @tr("TV remote"); color: Theme.on-surface;
-        font-family: Theme.display; font-size: 24px; font-weight: 500; vertical-alignment: center;
+        font-family: Theme.display; font-size: (24px * Theme.font-scale); font-weight: 500; vertical-alignment: center;
     }
     AppGear { x: root.width - 56px; y: 30px; app: "remote"; }
     Rectangle {
@@ -223,7 +223,7 @@ export component RemoteApp inherits Rectangle {
         }
         Text {
             x: 56px; width: parent.width - 96px; text: Remote.brand-name;
-            color: Theme.on-secondary-container; font-family: Theme.body; font-size: 16px; font-weight: 600;
+            color: Theme.on-secondary-container; font-family: Theme.body; font-size: (16px * Theme.font-scale); font-weight: 600;
             vertical-alignment: center; overflow: elide;
         }
         Icon { x: parent.width - 38px; d: Icons.expand-more; size: 24px; tint: Theme.on-secondary-container; }
@@ -234,7 +234,7 @@ export component RemoteApp inherits Rectangle {
         y: root.wide ? 152px : 138px - 2px;
         width: 150px; height: 32px; border-radius: 16px;
         background: dl.pressed ? Theme.error-container : transparent;
-        Text { text: @tr("Delete this TV"); color: Theme.error; font-family: Theme.body; font-size: 13px; font-weight: 600; }
+        Text { text: @tr("Delete this TV"); color: Theme.error; font-family: Theme.body; font-size: (13px * Theme.font-scale); font-weight: 600; }
         dl := TouchArea { clicked => { Remote.delete-custom(); } }
     }
     if Remote.status != "": Rectangle {
@@ -243,7 +243,7 @@ export component RemoteApp inherits Rectangle {
         background: Theme.error-container;
         Text {
             x: 14px; width: parent.width - 28px; text: Remote.status; color: Theme.on-error-container;
-            font-family: Theme.body; font-size: 13px; overflow: elide; vertical-alignment: center;
+            font-family: Theme.body; font-size: (13px * Theme.font-scale); overflow: elide; vertical-alignment: center;
         }
     }
 
@@ -281,7 +281,7 @@ export component RemoteApp inherits Rectangle {
         background: Theme.surface;
         TouchArea { }
         StatusBar { y: 0; width: parent.width; }
-        Text { x: 64px; y: 34px; height: 48px; text: @tr("Choose your TV"); color: Theme.on-surface; font-family: Theme.display; font-size: 22px; font-weight: 500; vertical-alignment: center; }
+        Text { x: 64px; y: 34px; height: 48px; text: @tr("Choose your TV"); color: Theme.on-surface; font-family: Theme.display; font-size: (22px * Theme.font-scale); font-weight: 500; vertical-alignment: center; }
         Rectangle {
             x: 8px; y: 34px; width: 48px; height: 48px; border-radius: 24px;
             background: pk.pressed ? Theme.on-surface.with-alpha(0.1) : transparent;

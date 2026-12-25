@@ -433,7 +433,7 @@ fn note(t: &str) -> SRow {
 /// Valori a scelta: la riga mostra il valore e un tocco passa al successivo
 // (no lists without a row: Performance, USB mode, Private DNS, animation
 // scale and the old screen timeout list did nothing and are gone)
-const OPTIONS: [(&str, &[&str]); 19] = [
+const OPTIONS: [(&str, &[&str]); 25] = [
     ("zram", &["512 MB", "768 MB", "1024 MB", "1536 MB", "2048 MB", "Off"]),
     ("nightsched", &crate::night::SCHEDULES),
     ("lockscreen", &["Full list (cards)", "Icons only", "Hide sensitive content", "Don't show notifications"]),
@@ -453,6 +453,12 @@ const OPTIONS: [(&str, &[&str]); 19] = [
     ("netmode", &["4G/3G/2G Auto", "4G/3G", "4G only", "3G only", "2G only"]),
     ("apn_auth", &["None", "PAP", "CHAP", "PAP or CHAP"]),
     ("apn_ip", &["IPv4/IPv6", "IPv4 only", "IPv6 only"]),
+    ("auto_theme", &["Off", "Time of day (dark 19:00-07:00)", "Sunset to sunrise"]),
+    ("auto_wall", &["Off", "Petal", "Lagoon", "Dune", "Bloom", "Graphite", "Aurora", "Ember", "Ocean", "Moss", "Dusk", "Midnight"]),
+    ("navswap", &["Normal", "Back on right (swapped)"]),
+    ("powerlong", &["Power menu (default)", "Flashlight", "Camera", "Turn screen off"]),
+    ("sched_power", &["Off", "Restart", "Shutdown"]),
+    ("guest_limit", &["No limit", "15 minutes", "30 minutes", "1 hour", "2 hours"]),
 ];
 
 fn netmode_label(m: &str) -> &'static str {
@@ -625,6 +631,57 @@ fn opt(st: &State, k: &str) -> String {
             _ => "IPv4/IPv6",
         }.into();
     }
+    if k == "auto_theme" {
+        return match st.store.data.prefs.get("auto_theme").map(|s| s.as_str()) {
+            Some("time") => "Time of day (dark 19:00-07:00)",
+            Some("sunset") => "Sunset to sunrise",
+            _ => "Off",
+        }.into();
+    }
+    if k == "auto_wall" {
+        let names = OPTIONS.iter().find(|(n, _)| *n == "auto_wall").map(|(_, v)| *v).unwrap_or(&[]);
+        let idx = st.store.data.prefs.get("auto_wall").and_then(|v| v.parse::<usize>().ok()).unwrap_or(0);
+        return names.get(idx).copied().unwrap_or("Off").to_string();
+    }
+    if k == "navswap" {
+        return if st.store.data.prefs.get("nav_swap").map(|v| v == "1").unwrap_or(false) { "Back on right (swapped)" } else { "Normal" }.into();
+    }
+    if k == "powerlong" {
+        return match st.store.data.prefs.get("powerlong").map(|s| s.as_str()) {
+            Some("torch") => "Flashlight",
+            Some("camera") => "Camera",
+            Some("screenoff") => "Turn screen off",
+            _ => "Power menu (default)",
+        }.into();
+    }
+    if k == "sched_power" {
+        return match st.store.data.prefs.get("sched_power").map(|s| s.as_str()) {
+            Some("restart") => "Restart",
+            Some("shutdown") => "Shutdown",
+            _ => "Off",
+        }.into();
+    }
+    if k == "guest_limit" {
+        return match st.store.data.prefs.get("guest_limit").map(|s| s.as_str()) {
+            Some("15") => "15 minutes",
+            Some("30") => "30 minutes",
+            Some("60") => "1 hour",
+            Some("120") => "2 hours",
+            _ => "No limit",
+        }.into();
+    }
+    if let Some(kind) = k.strip_prefix("def_") {
+        let id = st.store.data.prefs.get(k).cloned().unwrap_or_default();
+        let name = crate::linux_apps::handlers(kind).into_iter().find(|(h, _)| *h == id).map(|(_, n)| n).unwrap_or_else(|| "Built-in".into());
+        return name;
+    }
+    if k == "priv_dns" {
+        return match st.store.data.prefs.get("priv_dns").map(|s| s.as_str()) {
+            Some(v) if v.starts_with("host:") => format!("Custom: {}", &v[5..]),
+            Some("auto") => "Automatic (opportunistic)".into(),
+            _ => "Off".into(),
+        };
+    }
     if let Some(v) = st.store.data.prefs.get(k) {
         return v.clone();
     }
@@ -656,6 +713,12 @@ fn opt_list(ui: &AppWindow, _st: &State, k: &str) -> Vec<String> {
             v.extend(apps);
             v
         }
+        k if k.starts_with("def_") => {
+            let kind = &k[4..];
+            let mut v = vec!["Built-in".to_string()];
+            v.extend(crate::linux_apps::handlers(kind).into_iter().map(|(_, n)| n));
+            v
+        }
         _ => OPTIONS.iter().find(|(n, _)| *n == k).map(|(_, v)| v.iter().map(|x| x.to_string()).collect()).unwrap_or_default(),
     }
 }
@@ -682,6 +745,18 @@ fn opt_title(k: &str) -> &'static str {
         "netmode" => "Preferred network mode",
         "apn_auth" => "APN authentication",
         "apn_ip" => "APN protocol",
+        "auto_theme" => "Auto dark/light theme",
+        "auto_wall" => "Auto wallpaper",
+        "navswap" => "Swap Back and Recents",
+        "powerlong" => "Long-press Power button",
+        "sched_power" => "Scheduled power",
+        "guest_limit" => "Session time limit",
+        "def_web" => "Web links",
+        "def_video" => "Video",
+        "def_audio" => "Audio",
+        "def_image" => "Images",
+        "def_pdf" => "PDF documents",
+        "priv_dns" => "Private DNS",
         _ => "Choose",
     }
 }
@@ -716,6 +791,108 @@ fn opt_picked(ui: &AppWindow, s: &mut State, k: &str, val: &str) {
         });
         return;
     }
+    if k == "auto_theme" {
+        let v = if val.starts_with("Time") { "time" } else if val.starts_with("Sunset") { "sunset" } else { "off" };
+        s.store.data.prefs.insert("auto_theme".into(), v.into());
+        s.store.save();
+        let w = ui.as_weak();
+        slint::Timer::single_shot(std::time::Duration::from_millis(0), move || {
+            if let Some(ui) = w.upgrade() {
+                crate::ctl_style::auto_tick(&ui);
+                refresh(&ui);
+            }
+        });
+        return;
+    }
+    if k == "auto_wall" {
+        let names = OPTIONS.iter().find(|(n, _)| *n == "auto_wall").map(|(_, v)| *v).unwrap_or(&[]);
+        let idx = names.iter().position(|x| *x == val).unwrap_or(0);
+        if idx == 0 {
+            s.store.data.prefs.insert("auto_wall".into(), "off".into());
+        } else {
+            s.store.data.prefs.insert("auto_wall".into(), idx.to_string());
+        }
+        s.store.save();
+        let w = ui.as_weak();
+        slint::Timer::single_shot(std::time::Duration::from_millis(0), move || {
+            if let Some(ui) = w.upgrade() {
+                crate::ctl_style::auto_tick(&ui);
+                refresh(&ui);
+            }
+        });
+        return;
+    }
+    if let Some(kind) = k.strip_prefix("def_") {
+        let id = if val == "Built-in" {
+            String::new()
+        } else {
+            crate::linux_apps::handlers(kind).into_iter().find(|(_, n)| n == val).map(|(h, _)| h).unwrap_or_default()
+        };
+        if id.is_empty() {
+            s.store.data.prefs.remove(k);
+        } else {
+            s.store.data.prefs.insert(k.to_string(), id);
+        }
+        s.store.save();
+        toast(ui, &format!("{}: {val}", opt_title(k)));
+        return;
+    }
+    if k == "navswap" {
+        let swap = val.starts_with("Back on right");
+        s.store.data.prefs.insert("nav_swap".into(), if swap { "1" } else { "0" }.into());
+        s.store.save();
+        ui.global::<Sys>().set_nav_swap(swap);
+        return;
+    }
+    if k == "powerlong" {
+        let v = if val.starts_with("Flash") { "torch" } else if val.starts_with("Camera") { "camera" } else if val.starts_with("Turn screen") { "screenoff" } else { "menu" };
+        s.store.data.prefs.insert("powerlong".into(), v.into());
+        s.store.save();
+        return;
+    }
+    if k == "sched_power" {
+        let v = if val.starts_with("Restart") { "restart" } else if val.starts_with("Shutdown") { "shutdown" } else { "off" };
+        s.store.data.prefs.insert("sched_power".into(), v.into());
+        s.store.save();
+        if v != "off" {
+            toast(ui, &format!("Scheduled {v} at {}", sched_time(s)));
+        }
+        return;
+    }
+    if k == "guest_limit" {
+        let mins = if val.starts_with("15") { "15" } else if val.starts_with("30") { "30" } else if val.starts_with("1 hour") { "60" } else if val.starts_with("2") { "120" } else { "0" };
+        s.store.data.prefs.insert("guest_limit".into(), mins.into());
+        if s.store.data.prefs.get("guest_on").map(|v| v == "1").unwrap_or(false) && mins != "0" {
+            s.store.data.prefs.insert("guest_started".into(), chrono::Local::now().timestamp().to_string());
+        }
+        s.store.save();
+        return;
+    }
+    if k == "priv_dns" {
+        if val.starts_with("Custom") {
+            let cur = s.store.data.prefs.get("priv_dns").cloned().unwrap_or_default();
+            let host = cur.strip_prefix("host:").unwrap_or("").to_string();
+            open_prompt(ui, "dns:host", "Private DNS provider hostname", &host, "e.g. dns.google", false);
+            return;
+        }
+        let mode = if val.starts_with("Automatic") { "auto" } else { "off" };
+        if s.live {
+            let args: [&str; 2] = ["dns", mode];
+            match sys::helper_try(&args) {
+                Ok(_) => {
+                    s.store.data.prefs.insert("priv_dns".into(), mode.into());
+                    s.store.save();
+                    toast(ui, &format!("Private DNS: {val}"));
+                }
+                Err(e) => toast(ui, &format!("Private DNS not changed: {}", first_line(&e))),
+            }
+        } else {
+            s.store.data.prefs.insert("priv_dns".into(), mode.into());
+            s.store.save();
+            toast(ui, &format!("Private DNS: {val} (demo)"));
+        }
+        return;
+    }
     s.store.data.prefs.insert(k.to_string(), val.to_string());
     if k == "powerapp" {
         s.store.data.prefs.insert("powercam".into(), if val == "Off" { "0" } else { "1" }.into());
@@ -740,6 +917,7 @@ fn opt_picked(ui: &AppWindow, s: &mut State, k: &str, val: &str) {
         s.store.data.prefs.insert("font_scale".into(), format!("{sc:.2}"));
         s.store.save();
         ui.global::<Style>().set_font_scale(sc);
+        ui.global::<Theme>().set_font_scale(sc);
         toast(ui, &format!("Font size: {val}"));
     }
     if k == "zram" {
@@ -964,6 +1142,22 @@ pub fn lock_hash(code: &str) -> String {
 }
 
 
+/// Check a screen-lock code without side effects: used by the App Lock overlay
+pub fn verify_lock_code(code: &str) -> bool {
+    let Some(st) = shared() else { return false };
+    // The vault knows the code: its key opens with it and with nothing else
+    #[cfg(feature = "native")]
+    if crate::vault::has_pin() {
+        return crate::vault::check_pin(code);
+    }
+    let Ok(st) = st.try_borrow() else { return false };
+    let kept = st.store.data.prefs.get("lock_hash").cloned();
+    if kept.as_deref() == Some("vault") {
+        return true;
+    }
+    kept.is_some_and(|h| h == lock_hash(code))
+}
+
 /// Lock screen choices to the UI (at start and after every change)
 pub fn apply_lock(ui: &AppWindow, st: &State) {
     let s = ui.global::<Sys>();
@@ -1011,6 +1205,10 @@ fn pb(st: &State, k: &str, def: bool) -> bool {
     st.store.data.prefs.get(k).map(|v| v == "1").unwrap_or(def)
 }
 
+fn sched_time(st: &State) -> String {
+    st.store.data.prefs.get("sched_time").cloned().filter(|v| !v.is_empty()).unwrap_or_else(|| "03:00".into())
+}
+
 fn build(ui: &AppWindow, st: &State, page: &str) -> (String, Vec<SRow>) {
     let i = ui.global::<Icons>();
     let t = |id: &str| st.toggle_on(id);
@@ -1032,6 +1230,12 @@ fn build(ui: &AppWindow, st: &State, page: &str) -> (String, Vec<SRow>) {
                 sw("t:airplane", "Airplane mode", "Turns off all radios", t("airplane")),
                 sw("t:adblock", "System ad blocker", "Zero-RAM /etc/hosts ad & tracker blocking", ui.global::<Sys>().get_adblock_on()),
                 offk("off:hotspot", "Wi-Fi hotspot", "Not available: AP mode fails on this tablet's wcn36xx Wi-Fi (use USB tethering)"),
+                val("opt:priv_dns", "Private DNS", &opt(st, "priv_dns")),
+                if st.live && sys::helper_out(&["dns", "status"]).map(|s| s.trim() == "unsupported").unwrap_or(false) {
+                    note("Private DNS (DNS-over-TLS) is unavailable on this image: it has no systemd-resolved resolver, so Off, Automatic and Custom only report that limitation")
+                } else {
+                    note("Private DNS encrypts lookups with DNS-over-TLS. Automatic uses the network's resolver opportunistically; Custom names a DoT provider such as dns.google")
+                },
                 h("SIM"),
                 val("", "Carrier", if t("airplane") { "Airplane mode" } else if carrier.is_empty() { &state } else { &carrier }),
                 val("", "Signal", if signal.is_empty() { "No signal" } else { &signal }),
@@ -1092,6 +1296,13 @@ fn build(ui: &AppWindow, st: &State, page: &str) -> (String, Vec<SRow>) {
             }
             let n = catalog().len();
             v.push(nav("nav:apps_all", &format!("See all {n} apps"), "", i.get_apps()));
+            v.push(h("Default apps"));
+            v.push(val("opt:def_web", "Web links", &opt(st, "def_web")));
+            v.push(val("opt:def_video", "Video", &opt(st, "def_video")));
+            v.push(val("opt:def_audio", "Audio", &opt(st, "def_audio")));
+            v.push(val("opt:def_image", "Images", &opt(st, "def_image")));
+            v.push(val("opt:def_pdf", "PDF documents", &opt(st, "def_pdf")));
+            v.push(note("Built-in uses Cheip's own viewer or browser. Installed Linux apps that can open each kind appear in the list."));
             ("Apps".into(), v)
         }
         "apps_all" => {
@@ -1118,6 +1329,9 @@ fn build(ui: &AppWindow, st: &State, page: &str) -> (String, Vec<SRow>) {
                 };
                 v.push(row(2, &format!("n:{id}"), name, if on { what } else { "Off" }, crate::controller::glyph(ui, id), on, 0.0));
             }
+            v.push(h("History & blocking"));
+            v.push(nav("nav:nothist", "Notification history", "Last 50 notifications", i.get_history_f()));
+            v.push(nav("nav:blocklist", "Call & SMS blocklist", "Block calls and messages from chosen numbers", i.get_hangup_f()));
             ("Notifications".into(), v)
         }
         // The Display page on screen is drawn by hand in settings.slint: these
@@ -1146,6 +1360,7 @@ fn build(ui: &AppWindow, st: &State, page: &str) -> (String, Vec<SRow>) {
             let mut v = vec![
                 sw("p:nightlight", "Use Night Light", "Tints the screen amber, easier on the eyes at night", pb(st, "nightlight", false)),
                 sl("sl:nightlevel", "Intensity", st.store.data.prefs.get("nightlevel").and_then(|v| v.parse().ok()).unwrap_or(0.5)),
+                sw("p:night_reading", "Night reading (grayscale + strong blue-light cut)", "Grayscale plus a strong warm filter for night reading; Intensity sets how strong", pb(st, "night_reading", false)),
                 h("Schedule"),
                 val("opt:nightsched", "Turn on by itself", &opt(st, "nightsched")),
             ];
@@ -1174,6 +1389,9 @@ fn build(ui: &AppWindow, st: &State, page: &str) -> (String, Vec<SRow>) {
             h("Device unlock"),
             nav("nav:lockscreen", "Lock screen", lock_label(st), i.get_lock_f()),
             val("", "Saved passwords", if lock_type(st) == 0 { "Kept encrypted, but with no PIN or pattern anyone holding the unlocked storage can open them. Set a screen lock to protect them" } else { "Encrypted, opened only by your PIN or pattern after a restart" }),
+            h("App protection"),
+            nav("nav:applock", "App Lock", "Ask for your PIN or pattern before chosen apps open", i.get_lockopen_f()),
+            nav("nav:privacy", "Privacy & app permissions", "Camera, microphone, location & notification switches in one place", i.get_shield_f()),
             h("Privacy"),
             note(crate::system::dev_str("No account, no ads, no tracking: nothing about you leaves the phone")),
         ]),
@@ -1257,6 +1475,11 @@ fn build(ui: &AppWindow, st: &State, page: &str) -> (String, Vec<SRow>) {
                 v.push(sw("x:autosleep", "Sleep with the screen off", "Much longer battery. Messages and notifications arrive when the phone wakes up", pb(st, "autosleep", true)));
             }
             v.extend([
+                h("Automation & profiles"),
+                val("opt:sched_power", "Scheduled power", &opt(st, "sched_power")),
+                act("act:sched_time", "Scheduled time", &format!("{} · daily (24-hour)", sched_time(st)), i.get_timer_f()),
+                nav("nav:backup", "Backup & restore", "Export or import your Cheip OS settings", i.get_backup_f()),
+                nav("nav:guest", "Guest / Kids profile", "Hide apps and set a session time limit", i.get_users_f()),
                 h("More"),
                 nav("nav:developer", "Developer options", "FPS, animations, CPU governor, tools, reboot modes", i.get_tune()),
                 nav("nav:reset", "Reset options", "", i.get_restart()),
@@ -1265,14 +1488,19 @@ fn build(ui: &AppWindow, st: &State, page: &str) -> (String, Vec<SRow>) {
             if !st.live || sys::has_windows_boot() {
                 v.push(act("act:windows", "Restart into Windows Phone", if WIN_ARMED.with(|e| e.get()) { "Tap again to restart now" } else { "Windows starts first after this" }, i.get_restart()));
             }
+            if let Some(m) = sys::sd_mount() {
+                v.push(nav("nav:sdcard", "microSD card", &format!("Mounted at {}", m.display()), i.get_sd_f()));
+            }
             ("System".into(), v)
         }
         "gestures" => ("Gestures".into(), vec![
             h("System navigation"),
             radio("navbtn:1", "3-button navigation", ui.global::<Sys>().get_nav_buttons()),
             radio("navbtn:0", "Gesture navigation", !ui.global::<Sys>().get_nav_buttons()),
+            val("opt:navswap", "Swap Back and Recents", &opt(st, "navswap")),
             h("Quick actions"),
             val("opt:powerapp", "Press power twice", &format!("Opens: {}", opt(st, "powerapp"))),
+            val("opt:powerlong", "Long-press Power button", &opt(st, "powerlong")),
             sw("p:three_finger_shot", "3-finger swipe screenshot", "Swipe down with 3 fingers anywhere to take a screenshot", pb(st, "three_finger_shot", true)),
             sw("p:vol_skip", "Hold Volume to skip track", "Hold Vol+ / Vol− while screen is off to skip music", pb(st, "vol_skip", true)),
         ]),
@@ -1594,6 +1822,128 @@ fn build(ui: &AppWindow, st: &State, page: &str) -> (String, Vec<SRow>) {
             }
             v.push(note("Used for messages and general notifications. If the file is missing or cannot be decoded, Cheip falls back to the built-in sound."));
             ("Notification sound".into(), v)
+        }
+        "nothist" => {
+            let mut v: Vec<SRow> = Vec::new();
+            if st.hist.is_empty() {
+                v.push(note("No notifications yet"));
+            } else {
+                v.push(h(&format!("Last {} notifications", st.hist.len())));
+                for it in st.hist.iter() {
+                    let when = format!("{} · {}", it.app, it.time);
+                    let g = glyph(ui, it.app_id.as_str());
+                    v.push(row(3, "", it.text.as_str(), &when, g, false, 0.0));
+                }
+                v.push(act("act:clear_nothist", "Clear notification history", "Removes the saved history; current notifications stay in the shade", i.get_trash_f()));
+            }
+            ("Notification history".into(), v)
+        }
+        "privacy" => {
+            let mut v: Vec<SRow> = Vec::new();
+            let apps: Vec<(String, String)> = catalog()
+                .into_iter()
+                .filter(|(_, _, android, _)| !*android)
+                .map(|(id, name, _, _)| (id, name))
+                .collect();
+            let perms: [(&str, &str, &str); 3] = [
+                ("cam", "Camera", "Take photos and record video"),
+                ("mic", "Microphone", "Record sound"),
+                ("loc", "Location", "Use GPS and Wi-Fi location"),
+            ];
+            for (pk, title, hint) in perms {
+                let list: Vec<&(String, String)> = apps.iter().filter(|(id, _)| crate::perms::of(id).iter().any(|p| p.0 == pk)).collect();
+                v.push(h(title));
+                if list.is_empty() {
+                    v.push(note("No app asks for this permission"));
+                }
+                for (id, name) in list {
+                    let on = crate::perms::allowed(id, pk);
+                    v.push(sw(&format!("pm:{pk}:{id}"), name, if on { hint } else { "Blocked" }, on));
+                }
+            }
+            v.push(h("Notifications"));
+            for (id, name, _) in crate::controller::SYSTEM_APPS.iter().filter(|a| !crate::controller::removed(a.0)) {
+                let on = !crate::controller::notif_off(st, id);
+                v.push(sw(&format!("pm:notif:{id}"), name, if on { "Shown in the shade and on the lock screen" } else { "Blocked" }, on));
+            }
+            v.push(note("Switches here are the same as each app's options and the Location page. Android apps are managed inside Android."));
+            ("Privacy & app permissions".into(), v)
+        }
+        "applock" => {
+            let mut v: Vec<SRow> = Vec::new();
+            if lock_type(st) == 0 {
+                v.push(note("Set a screen PIN or pattern first in Security & privacy > Lock screen. App Lock uses that same code."));
+            } else {
+                v.push(note(&format!("Apps below ask for your {} before opening. The code is the same as the lock screen.", lock_label(st))));
+                let list = st.store.data.prefs.get("applock").cloned().unwrap_or_default();
+                v.push(h("Apps"));
+                for (id, name, _android, _) in catalog().into_iter().filter(|(_, _, android, _)| !*android) {
+                    let on = list.split(',').any(|x| x == id.as_str());
+                    v.push(sw(&format!("al:{id}"), &name, if on { "Asks for the screen lock" } else { "Opens normally" }, on));
+                }
+            }
+            ("App Lock".into(), v)
+        }
+        "backup" => ("Backup & restore".into(), vec![
+            h("Cheip OS settings"),
+            act("act:backup_export", "Export settings", "Save a backup file in ~/Downloads", i.get_download()),
+            act("act:backup_import", "Import newest backup", "Restore settings from the newest cheip-backup-*.json in ~/Downloads", i.get_backup_f()),
+            note("Backups contain your preferences only. They never include saved passwords, the screen lock PIN or pattern, the password vault, secret keys, API tokens or the clipboard."),
+            note("Messages, notes, contacts, call logs, alarms and files are not part of this backup. Keep the backup file somewhere safe."),
+        ]),
+        "blocklist" => {
+            let mut v: Vec<SRow> = vec![
+                act("act:bl_add", "Block a number", "Calls are rejected and messages from it are dropped", i.get_plus_f()),
+            ];
+            let list = st.store.data.prefs.get("blocklist").cloned().unwrap_or_default();
+            let nums: Vec<&str> = list.split(',').filter(|x| !x.trim().is_empty()).collect();
+            if nums.is_empty() {
+                v.push(note("No blocked numbers"));
+            } else {
+                v.push(h("Blocked numbers"));
+                for n in nums {
+                    v.push(act(&format!("bl:{n}"), n, "Tap to unblock", i.get_close()));
+                }
+            }
+            v.push(note("Blocking matches the exact number or the same last 7 digits, so a number with or without the country code is caught."));
+            ("Call & SMS blocklist".into(), v)
+        }
+        "storage_clean" => ("Clean old Downloads".into(), vec![
+            h("Downloads cleanup"),
+            note("Removes regular files in ~/Downloads that have not been changed for more than 30 days. Recently used files and folders are kept."),
+            act("act:old_clean", "Remove files older than 30 days", "Frees space in ~/Downloads; the number of files and freed size are reported", i.get_trash_f()),
+            note("Only your home Downloads folder is cleaned. Files on a microSD card are never touched."),
+        ]),
+        "sdcard" => {
+            let mut v: Vec<SRow> = Vec::new();
+            if let Some(m) = sys::sd_mount() {
+                let usage = crate::files::disk_usage(&m)
+                    .map(|(u, t)| format!("{} used of {}", crate::files::human_size(u), crate::files::human_size(t)))
+                    .unwrap_or_else(|| "Capacity not reported".into());
+                v.push(h("microSD card"));
+                v.push(val("", "Mounted at", &m.display().to_string()));
+                v.push(val("", "Storage", &usage));
+                v.push(act("act:sd_speed", "Read/write speed check", "Writes and reads a 16 MB test file on the card, then deletes it", i.get_sync_f()));
+                v.push(sw("p:sd_default", "Save Camera photos & Downloads to microSD", "Stored in <card>/Cheip", pb(st, "sd_default", false)));
+                v.push(note("The card must be inserted and mounted before you open this page. Removing the card while the tablet is on can interrupt writes."));
+            } else {
+                v.push(note("No microSD card is mounted"));
+            }
+            ("microSD card".into(), v)
+        }
+        "guest" => {
+            let mut v: Vec<SRow> = vec![
+                sw("p:guest_mode", "Guest / Kids profile", "Hides chosen apps from home, search and the dock. It is a convenience filter, not a security boundary", pb(st, "guest_on", false)),
+                val("opt:guest_limit", "Session time limit", &opt(st, "guest_limit")),
+                note("When the time limit is reached the tablet locks and the profile turns off. No second user account or extra background service is created."),
+                h("Hidden apps"),
+            ];
+            let hide = st.store.data.prefs.get("guest_hide").cloned().unwrap_or_default();
+            for (id, name, _android, _) in catalog().into_iter().filter(|(_, _, android, _)| !*android) {
+                let on = hide.split(',').any(|x| x == id.as_str());
+                v.push(sw(&format!("gh:{id}"), &name, if on { "Hidden in Guest / Kids profile" } else { "Visible" }, on));
+            }
+            ("Guest / Kids profile".into(), v)
         }
         _ => (page.to_string(), vec![]),
     }
@@ -1992,6 +2342,8 @@ fn load_sounds(ui: &AppWindow, _st: &State) {
 fn show(ui: &AppWindow, st: &State) {
     let top = STACK.with(|s| s.borrow().last().cloned());
     let g = ui.global::<Settings>();
+    g.set_auto_theme_label(opt(st, "auto_theme").into());
+    g.set_auto_wall_label(opt(st, "auto_wall").into());
     match top {
         None => g.set_page("".into()),
         Some(p) if CUSTOM.contains(&p.as_str()) => {
@@ -2084,7 +2436,7 @@ pub fn push_page(ui: &AppWindow, st: &State, page: &str) {
 }
 
 /// Pages made of generated rows: their rows are searched one by one
-const GEN_PAGES: [&str; 20] = ["network", "devices", "apps", "notifications", "display", "nightlight", "security", "lockscreen", "location", "system", "gestures", "datetime", "reset", "developer", "about", "procs", "printing", "mobile", "ringtone", "notifsound"];
+const GEN_PAGES: [&str; 28] = ["network", "devices", "apps", "notifications", "display", "nightlight", "security", "lockscreen", "location", "system", "gestures", "datetime", "reset", "developer", "about", "procs", "printing", "mobile", "ringtone", "notifsound", "nothist", "privacy", "applock", "backup", "blocklist", "storage_clean", "sdcard", "guest"];
 /// Hand-made pages: searched by title and these words
 const CUSTOM_INDEX: [(&str, &str, &str); 12] = [
     ("devinfo", "Device Info", "soc cpu gpu ram panel camera sensors kernel bootloader battery voltage health cycles temperature fingerprint"),
@@ -2375,6 +2727,79 @@ pub fn wire(ui: &AppWindow, st: &Shared) {
                             None => Some("Could not add printer: helper failed".into()),
                         }
                     });
+                }
+                "dns:host" => {
+                    let host = val.trim().trim_end_matches('.').to_string();
+                    let ok = !host.is_empty() && host.len() <= 253 && !host.starts_with('-') && !host.contains("..")
+                        && host.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'-');
+                    if !ok {
+                        toast(&ui, "Invalid hostname: use letters, digits, dots and hyphens (e.g. dns.google)");
+                        return;
+                    }
+                    if live {
+                        let args: [&str; 3] = ["dns", "host", host.as_str()];
+                        match sys::helper_try(&args) {
+                            Ok(_) => {
+                                if let Some(st) = shared() {
+                                    let mut s = st.borrow_mut();
+                                    s.store.data.prefs.insert("priv_dns".into(), format!("host:{host}"));
+                                    s.store.save();
+                                    show(&ui, &s);
+                                }
+                                toast(&ui, &format!("Private DNS: {host}"));
+                            }
+                            Err(e) => toast(&ui, &format!("Private DNS not changed: {}", first_line(&e))),
+                        }
+                    } else if let Some(st) = shared() {
+                        let mut s = st.borrow_mut();
+                        s.store.data.prefs.insert("priv_dns".into(), format!("host:{host}"));
+                        s.store.save();
+                        show(&ui, &s);
+                        toast(&ui, &format!("Private DNS: {host} (demo)"));
+                    }
+                }
+                "sched:time" => {
+                    let time = val.trim().to_string();
+                    let ok = time.len() == 5 && {
+                        let b = time.as_bytes();
+                        b[2] == b':'
+                            && b[..2].iter().all(|c| c.is_ascii_digit())
+                            && b[3..].iter().all(|c| c.is_ascii_digit())
+                            && time[..2].parse::<u32>().map(|h| h < 24).unwrap_or(false)
+                            && time[3..].parse::<u32>().map(|m| m < 60).unwrap_or(false)
+                    };
+                    if !ok {
+                        toast(&ui, "Enter a time as HH:MM, 24-hour (for example 03:00)");
+                        return;
+                    }
+                    if let Some(st) = shared() {
+                        let mut s = st.borrow_mut();
+                        s.store.data.prefs.insert("sched_time".into(), time.clone());
+                        s.store.save();
+                        show(&ui, &s);
+                    }
+                    toast(&ui, &format!("Scheduled time: {time}"));
+                }
+                "bl:num" => {
+                    let raw = val.trim();
+                    let digits: String = raw.chars().filter(|c| c.is_ascii_digit()).collect();
+                    let valid_chars = raw.chars().all(|c| c.is_ascii_digit() || c == '+' || c == ' ' || c == '-' || c == '(' || c == ')');
+                    if !valid_chars || digits.len() < 4 {
+                        toast(&ui, "Enter a phone number with at least 4 digits");
+                        return;
+                    }
+                    let norm = if raw.starts_with('+') { format!("+{digits}") } else { digits };
+                    if let Some(st) = shared() {
+                        let mut s = st.borrow_mut();
+                        let cur = s.store.data.prefs.get("blocklist").cloned().unwrap_or_default();
+                        if !cur.split(',').any(|x| x == norm) {
+                            let next = if cur.trim().is_empty() { norm.clone() } else { format!("{cur},{norm}") };
+                            s.store.data.prefs.insert("blocklist".into(), next);
+                            s.store.save();
+                        }
+                        show(&ui, &s);
+                    }
+                    toast(&ui, &format!("Blocked: {norm}"));
                 }
                 _ => {}
             }
@@ -2942,6 +3367,174 @@ pub fn wire(ui: &AppWindow, st: &Shared) {
             apply_grid(&ui, &s);
             toast(&ui, "App preferences reset, some apply after a restart");
             show(&ui, &s);
+        } else if key == "act:clear_nothist" {
+            s.hist.clear();
+            toast(&ui, "Notification history cleared");
+            show(&ui, &s);
+        } else if key == "act:bl_add" {
+            open_prompt(&ui, "bl:num", "Block a number", "", "Phone number, e.g. +84 912 345 678", false);
+        } else if let Some(num) = key.strip_prefix("bl:") {
+            let cur = s.store.data.prefs.get("blocklist").cloned().unwrap_or_default();
+            let next: Vec<&str> = cur.split(',').filter(|x| !x.is_empty() && *x != num).collect();
+            s.store.data.prefs.insert("blocklist".into(), next.join(","));
+            s.store.save();
+            toast(&ui, &format!("Unblocked: {num}"));
+            show(&ui, &s);
+        } else if key == "act:sched_time" {
+            let cur = sched_time(&s);
+            open_prompt(&ui, "sched:time", "Scheduled time", &cur, "24-hour HH:MM, e.g. 03:00", false);
+        } else if key == "act:backup_export" {
+            let excluded = |k: &str| {
+                let kl = k.to_ascii_lowercase();
+                ["hash", "pass", "pin", "secret", "token", "vault", "clip", "key"].iter().any(|w| kl.contains(w))
+            };
+            let mut map = serde_json::Map::new();
+            for (k, v) in s.store.data.prefs.iter() {
+                if !excluded(k) {
+                    map.insert(k.clone(), serde_json::Value::String(v.clone()));
+                }
+            }
+            let body = serde_json::json!({ "format": "cheip-backup", "version": 1, "created": chrono::Local::now().to_rfc3339(), "prefs": map }).to_string();
+            let dir = crate::files::downloads();
+            let name = format!("cheip-backup-{}.json", chrono::Local::now().format("%Y%m%d-%H%M%S"));
+            let path = dir.join(&name);
+            match std::fs::write(&path, body) {
+                Ok(_) => toast(&ui, &format!("Backup saved: ~/Downloads/{name}")),
+                Err(e) => toast(&ui, &format!("Backup failed: {e}")),
+            }
+        } else if key == "act:backup_import" {
+            let excluded = |k: &str| {
+                let kl = k.to_ascii_lowercase();
+                ["hash", "pass", "pin", "secret", "token", "vault", "clip", "key"].iter().any(|w| kl.contains(w))
+            };
+            let dir = crate::files::downloads();
+            let mut best: Option<(std::time::SystemTime, std::path::PathBuf)> = None;
+            if let Ok(rd) = std::fs::read_dir(&dir) {
+                for e in rd.flatten() {
+                    let p = e.path();
+                    let n = e.file_name().to_string_lossy().to_string();
+                    if n.starts_with("cheip-backup-") && n.ends_with(".json") {
+                        if let Ok(mt) = e.metadata().and_then(|m| m.modified()) {
+                            if best.as_ref().map(|(t, _)| mt > *t).unwrap_or(true) {
+                                best = Some((mt, p));
+                            }
+                        }
+                    }
+                }
+            }
+            let Some((_, path)) = best else {
+                toast(&ui, "No backup found in ~/Downloads (cheip-backup-*.json)");
+                return;
+            };
+            let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("backup").to_string();
+            match std::fs::read_to_string(&path).ok().and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok()) {
+                Some(v) => {
+                    let prefs = v.get("prefs").and_then(|p| p.as_object()).cloned().unwrap_or_default();
+                    let mut n = 0usize;
+                    for (k, val) in prefs.iter() {
+                        if excluded(k) {
+                            continue;
+                        }
+                        if let Some(sv) = val.as_str() {
+                            s.store.data.prefs.insert(k.clone(), sv.to_string());
+                            n += 1;
+                        }
+                    }
+                    s.store.save();
+                    // push the restored settings to the running system
+                    crate::controller::push_all(&ui, &s);
+                    apply_lock(&ui, &s);
+                    apply_grid(&ui, &s);
+                    let fsc: f32 = s.store.data.prefs.get("font_scale").and_then(|v| v.parse::<f32>().ok()).unwrap_or(1.0).clamp(0.85, 1.30);
+                    ui.global::<Style>().set_font_scale(fsc);
+                    ui.global::<Theme>().set_font_scale(fsc);
+                    ui.global::<Sys>().set_charge_alert(pb(&s, "charge_alert", true));
+                    ui.global::<Sys>().set_guest_on(pb(&s, "guest_on", false));
+                    ui.global::<Sys>().set_nav_swap(pb(&s, "nav_swap", false));
+                    let sd_m = if pb(&s, "sd_default", false) { sys::sd_mount() } else { None };
+                    crate::camera::set_sd_dir(sd_m.clone());
+                    crate::files::set_downloads_base(sd_m.map(|m| m.join("Cheip")));
+                    let w = ui.as_weak();
+                    slint::Timer::single_shot(std::time::Duration::from_millis(0), move || {
+                        if let Some(ui) = w.upgrade() {
+                            crate::controller::update_night(&ui);
+                        }
+                    });
+                    show(&ui, &s);
+                    toast(&ui, &format!("Restored {n} settings from {name}"));
+                }
+                None => toast(&ui, &format!("Could not read {name}: not a valid backup file")),
+            }
+        } else if key == "act:old_clean" {
+            if s.live {
+                busy_then("act:old_clean", || match sys::helper_out(&["old-clean", "30"]) {
+                    Some(o) => {
+                        let mut cnt = 0u64;
+                        let mut bytes = 0u64;
+                        for l in o.lines() {
+                            if let Some((c, b)) = l.trim().split_once('|') {
+                                cnt = c.trim().parse().unwrap_or(0);
+                                bytes = b.trim().parse().unwrap_or(0);
+                            }
+                        }
+                        Some(format!("Removed {cnt} old file(s), freed {}", crate::files::human_size(bytes)))
+                    }
+                    None => Some("Could not clean Downloads".into()),
+                });
+            } else {
+                toast(&ui, "Old Downloads cleaned (demo)");
+            }
+        } else if key == "act:sd_speed" {
+            if let Some(m) = sys::sd_mount() {
+                if s.live {
+                    busy_then("act:sd_speed", move || {
+                        let dir = m.join("Cheip");
+                        let _ = std::fs::create_dir_all(&dir);
+                        let path = dir.join(".cheip-speed-test");
+                        let chunk = vec![0x5Au8; 1024 * 1024];
+                        let mut write_ok = false;
+                        let t0 = std::time::Instant::now();
+                        if let Ok(mut f) = std::fs::File::create(&path) {
+                            use std::io::Write;
+                            let mut ok = true;
+                            for _ in 0..16 {
+                                if f.write_all(&chunk).is_err() {
+                                    ok = false;
+                                    break;
+                                }
+                            }
+                            let _ = f.sync_all();
+                            write_ok = ok;
+                        }
+                        let wsecs = t0.elapsed().as_secs_f64().max(0.001);
+                        let t1 = std::time::Instant::now();
+                        let mut read_bytes = 0usize;
+                        if write_ok {
+                            use std::io::Read;
+                            if let Ok(mut f) = std::fs::File::open(&path) {
+                                let mut buf = vec![0u8; 1024 * 1024];
+                                loop {
+                                    match f.read(&mut buf) {
+                                        Ok(0) => break,
+                                        Ok(n) => read_bytes += n,
+                                        Err(_) => break,
+                                    }
+                                }
+                            }
+                        }
+                        let rsecs = t1.elapsed().as_secs_f64().max(0.001);
+                        let _ = std::fs::remove_file(&path);
+                        if !write_ok || read_bytes == 0 {
+                            return Some("microSD speed check failed: the card did not accept the test file".into());
+                        }
+                        let wmb = 16.0 / wsecs;
+                        let rmb = (read_bytes as f64 / 1048576.0) / rsecs;
+                        Some(format!("microSD speed: write {wmb:.1} MB/s · read {rmb:.1} MB/s (16 MB test file)"))
+                    });
+                } else {
+                    toast(&ui, "microSD speed check needs the real card (demo)");
+                }
+            }
         } else if key == "act:erase" {
             if ERASE_ARMED.with(|e| e.replace(true)) {
                 ERASE_ARMED.with(|e| e.set(false));
@@ -2966,6 +3559,55 @@ pub fn wire(ui: &AppWindow, st: &Shared) {
             // Settings > Location: per-app location switch, same as App info
             crate::perms::set(id, "loc", on);
             refresh(&ui);
+            return;
+        }
+        if let Some(rest) = key.strip_prefix("pm:") {
+            // Privacy & app permissions: "pm:<permission>:<app>"
+            if let Some((perm, id)) = rest.split_once(':') {
+                if let Some(st) = shared() {
+                    let mut s = st.borrow_mut();
+                    if perm == "notif" {
+                        let mut l: Vec<String> = s.store.data.prefs.get("notif_off").cloned().unwrap_or_default().split(',').filter(|x| !x.is_empty() && *x != id).map(String::from).collect();
+                        if !on {
+                            l.push(id.to_string());
+                        }
+                        s.store.data.prefs.insert("notif_off".into(), l.join(","));
+                        s.store.save();
+                    } else {
+                        crate::perms::set(id, perm, on);
+                    }
+                    show(&ui, &s);
+                }
+            }
+            return;
+        }
+        if let Some(id) = key.strip_prefix("al:") {
+            if let Some(st) = shared() {
+                let mut s = st.borrow_mut();
+                let mut l: Vec<String> = s.store.data.prefs.get("applock").cloned().unwrap_or_default().split(',').filter(|x| !x.is_empty() && *x != id).map(String::from).collect();
+                if on {
+                    l.push(id.to_string());
+                }
+                s.store.data.prefs.insert("applock".into(), l.join(","));
+                s.store.save();
+                show(&ui, &s);
+            }
+            return;
+        }
+        if let Some(id) = key.strip_prefix("gh:") {
+            if let Some(st) = shared() {
+                let mut s = st.borrow_mut();
+                let mut l: Vec<String> = s.store.data.prefs.get("guest_hide").cloned().unwrap_or_default().split(',').filter(|x| !x.is_empty() && *x != id).map(String::from).collect();
+                if on {
+                    l.push(id.to_string());
+                }
+                s.store.data.prefs.insert("guest_hide".into(), l.join(","));
+                s.store.save();
+                if s.store.data.prefs.get("guest_on").map(|v| v == "1").unwrap_or(false) {
+                    crate::controller::push_apps(&ui, &s);
+                }
+                show(&ui, &s);
+            }
             return;
         }
         if let Some(id) = key.strip_prefix("t:") {
@@ -3319,6 +3961,52 @@ pub fn wire(ui: &AppWindow, st: &Shared) {
                     ui.global::<Sys>().set_android_autohib(on);
                     #[cfg(feature = "native")]
                     crate::ctl_wl::AUTO_HIBERNATE.store(on, std::sync::atomic::Ordering::Relaxed);
+                }
+                if k == "charge_alert" {
+                    ui.global::<Sys>().set_charge_alert(on);
+                    toast(&ui, if on { "Full-charge alert on" } else { "Full-charge alert off" });
+                }
+                if k == "night_reading" {
+                    let was = ui.global::<Sys>().get_reading_mode();
+                    let owned = s.store.data.prefs.remove("nr_gray").is_some();
+                    if on && !was {
+                        s.store.data.prefs.insert("nr_gray".into(), "1".into());
+                    }
+                    s.store.save();
+                    drop(s);
+                    if on && !was {
+                        crate::controller::toggle_reading_mode(&ui);
+                    } else if !on && owned && was {
+                        crate::controller::toggle_reading_mode(&ui);
+                    }
+                    crate::controller::update_night(&ui);
+                    refresh(&ui);
+                    return;
+                }
+                if k == "sd_default" {
+                    let m = if on { sys::sd_mount() } else { None };
+                    crate::camera::set_sd_dir(m.clone());
+                    crate::files::set_downloads_base(m.as_ref().map(|x| x.join("Cheip")));
+                    if on && m.is_none() {
+                        toast(&ui, "No microSD card mounted: keeping internal storage");
+                    } else {
+                        toast(&ui, if on { "Camera photos & Downloads saved to microSD (/Cheip)" } else { "Camera photos & Downloads saved to internal storage" });
+                    }
+                }
+                if k == "guest_mode" {
+                    ui.global::<Sys>().set_guest_on(on);
+                    if on {
+                        s.store.data.prefs.insert("guest_started".into(), chrono::Local::now().timestamp().to_string());
+                        toast(&ui, "Guest / Kids profile on: hidden apps are not shown");
+                    } else {
+                        s.store.data.prefs.remove("guest_started");
+                        toast(&ui, "Guest / Kids profile off");
+                    }
+                    s.store.save();
+                    crate::controller::push_apps(&ui, &s);
+                    drop(s);
+                    refresh(&ui);
+                    return;
                 }
                 if k == "nightlight" {
                     crate::controller::push_toggles(&ui, &s);

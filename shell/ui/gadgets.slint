@@ -35,7 +35,7 @@ component MacroKey inherits Rectangle {
         if root.sub != "": Text {
             text: root.sub;
             color: ta.pressed ? Theme.on-primary.with-alpha(0.85) : Theme.on-surface-variant;
-            font-family: Theme.body; font-size: 11px; horizontal-alignment: center; overflow: elide;
+            font-family: Theme.body; font-size: (11px * Theme.font-scale); horizontal-alignment: center; overflow: elide;
         }
     }
     ta := TouchArea {
@@ -90,7 +90,7 @@ component ModKey inherits Rectangle {
         text: root.label;
         color: root.active ? Theme.on-primary : Theme.on-surface;
         font-family: Theme.body;
-        font-size: 14px;
+        font-size: (14px * Theme.font-scale);
         font-weight: 700;
         horizontal-alignment: center;
         vertical-alignment: center;
@@ -117,7 +117,7 @@ export component GadgetsApp inherits Rectangle {
     Text {
         x: root.rail-w + 20px; y: 36px;
         text: GadgetsG.tab == 3 ? @tr("Android Lite Studio") : (GadgetsG.tab == 4 ? @tr("Hardware & Modem Lab") : @tr("Gadgets & PC Tools"));
-        color: Theme.on-surface; font-family: Theme.display; font-size: 26px; font-weight: 500;
+        color: Theme.on-surface; font-family: Theme.display; font-size: (26px * Theme.font-scale); font-weight: 500;
     }
     AppGear { x: root.width - 54px; y: 32px; app: "gadgets"; }
 
@@ -141,8 +141,8 @@ export component GadgetsApp inherits Rectangle {
                     height: 76px;
                     VerticalLayout {
                         x: 18px; width: parent.width - 100px; alignment: center; spacing: 2px;
-                        Text { text: @tr("USB HID PC Mode"); color: Theme.on-surface; font-family: Theme.body; font-size: 16px; font-weight: 600; }
-                        Text { text: GadgetsG.hid-status; color: Theme.on-surface-variant; font-family: Theme.body; font-size: 12px; overflow: elide; }
+                        Text { text: @tr("USB HID PC Mode"); color: Theme.on-surface; font-family: Theme.body; font-size: (16px * Theme.font-scale); font-weight: 600; }
+                        Text { text: GadgetsG.hid-status; color: Theme.on-surface-variant; font-family: Theme.body; font-size: (12px * Theme.font-scale); overflow: elide; }
                     }
                     Switch { x: parent.width - 68px; y: 22px; on: Sys.usb-hid; toggled(v) => { GadgetsG.toggle-hid(v); } }
                 }
@@ -198,7 +198,7 @@ export component GadgetsApp inherits Rectangle {
                     Text {
                         text: GadgetsG.hid-mods == 0 ? @tr("Sticky modifiers: tap one or more, then a key") : @tr("Modifier latched: press the next key to combine");
                         color: GadgetsG.hid-mods == 0 ? Theme.on-surface-variant : Theme.primary;
-                        font-family: Theme.body; font-size: 11px; horizontal-alignment: center;
+                        font-family: Theme.body; font-size: (11px * Theme.font-scale); horizontal-alignment: center;
                     }
                     HorizontalLayout {
                         spacing: 4px; height: 40px;
@@ -291,7 +291,7 @@ export component GadgetsApp inherits Rectangle {
                             Text {
                                 text: @tr("Slide to move - Tap to click - Double-tap to drag");
                                 color: Theme.on-surface-variant.with-alpha(0.6);
-                                font-family: Theme.body; font-size: 13px;
+                                font-family: Theme.body; font-size: (13px * Theme.font-scale);
                                 horizontal-alignment: center; vertical-alignment: center;
                             }
                             TouchArea {
@@ -333,7 +333,7 @@ export component GadgetsApp inherits Rectangle {
                             Text {
                                 text: @tr("Scroll");
                                 color: Theme.on-surface-variant;
-                                font-family: Theme.body; font-size: 13px; font-weight: 600;
+                                font-family: Theme.body; font-size: (13px * Theme.font-scale); font-weight: 600;
                                 horizontal-alignment: center; vertical-alignment: center;
                             }
                             TouchArea {
@@ -364,16 +364,16 @@ export component GadgetsApp inherits Rectangle {
                         VerticalLayout {
                             padding: 14px; spacing: 6px;
                             HorizontalLayout {
-                                Text { text: @tr("Pointer speed"); color: Theme.on-surface; font-family: Theme.body; font-size: 14px; font-weight: 600; horizontal-stretch: 1; }
-                                Text { text: round((0.5 + GadgetsG.hid-sensitivity * 3.5) * 100) + "%"; color: Theme.primary; font-family: Theme.body; font-size: 14px; font-weight: 700; }
+                                Text { text: @tr("Pointer speed"); color: Theme.on-surface; font-family: Theme.body; font-size: (14px * Theme.font-scale); font-weight: 600; horizontal-stretch: 1; }
+                                Text { text: round((0.5 + GadgetsG.hid-sensitivity * 3.5) * 100) + "%"; color: Theme.primary; font-family: Theme.body; font-size: (14px * Theme.font-scale); font-weight: 700; }
                             }
                             Slider {
                                 value <=> GadgetsG.hid-sensitivity;
                                 changed(v) => { GadgetsG.hid-sensitivity-changed(v); }
                             }
                             HorizontalLayout {
-                                Text { text: @tr("Scroll speed"); color: Theme.on-surface; font-family: Theme.body; font-size: 14px; font-weight: 600; horizontal-stretch: 1; }
-                                Text { text: round((0.5 + GadgetsG.hid-scroll * 2.5) * 100) + "%"; color: Theme.primary; font-family: Theme.body; font-size: 14px; font-weight: 700; }
+                                Text { text: @tr("Scroll speed"); color: Theme.on-surface; font-family: Theme.body; font-size: (14px * Theme.font-scale); font-weight: 600; horizontal-stretch: 1; }
+                                Text { text: round((0.5 + GadgetsG.hid-scroll * 2.5) * 100) + "%"; color: Theme.primary; font-family: Theme.body; font-size: (14px * Theme.font-scale); font-weight: 700; }
                             }
                             Slider {
                                 value <=> GadgetsG.hid-scroll;
@@ -397,8 +397,8 @@ export component GadgetsApp inherits Rectangle {
                             spacing: 8px;
                             VerticalLayout {
                                 horizontal-stretch: 1; spacing: 2px;
-                                Text { text: @tr("USB display · PC to tablet"); color: Theme.primary; font-family: Theme.body; font-size: 15px; font-weight: 700; overflow: elide; }
-                                Text { text: GadgetsG.pc-display-status; color: GadgetsG.pc-display-on ? Theme.primary : Theme.on-surface-variant; font-family: Theme.body; font-size: 12px; wrap: word-wrap; }
+                                Text { text: @tr("USB display · PC to tablet"); color: Theme.primary; font-family: Theme.body; font-size: (15px * Theme.font-scale); font-weight: 700; overflow: elide; }
+                                Text { text: GadgetsG.pc-display-status; color: GadgetsG.pc-display-on ? Theme.primary : Theme.on-surface-variant; font-family: Theme.body; font-size: (12px * Theme.font-scale); wrap: word-wrap; }
                             }
                             PillButton {
                                 label: GadgetsG.pc-display-on ? @tr("Stop") : @tr("Start USB");
@@ -415,10 +415,10 @@ export component GadgetsApp inherits Rectangle {
                             height: 140px; border-radius: 16px; background: Theme.container-lowest;
                             VerticalLayout {
                                 padding: 12px; spacing: 4px;
-                                Text { text: @tr("1. Connect USB. Get the sender from the ROM ZIP or:"); color: Theme.on-surface; font-family: Theme.body; font-size: 12px; wrap: word-wrap; }
-                                Text { text: "http://172.16.42.1:8081/pc/"; color: Theme.primary; font-family: Theme.body; font-size: 13px; }
-                                Text { text: @tr("2. Tap Start USB, then run the sender. Choose T to test or select a display to share."); color: Theme.on-surface-variant; font-family: Theme.body; font-size: 12px; wrap: word-wrap; }
-                                Text { text: @tr("3. Use Extend with a second or virtual monitor. Tap the picture to stop."); color: Theme.on-surface-variant; font-family: Theme.body; font-size: 12px; wrap: word-wrap; }
+                                Text { text: @tr("1. Connect USB. Get the sender from the ROM ZIP or:"); color: Theme.on-surface; font-family: Theme.body; font-size: (12px * Theme.font-scale); wrap: word-wrap; }
+                                Text { text: "http://172.16.42.1:8081/pc/"; color: Theme.primary; font-family: Theme.body; font-size: (13px * Theme.font-scale); }
+                                Text { text: @tr("2. Tap Start USB, then run the sender. Choose T to test or select a display to share."); color: Theme.on-surface-variant; font-family: Theme.body; font-size: (12px * Theme.font-scale); wrap: word-wrap; }
+                                Text { text: @tr("3. Use Extend with a second or virtual monitor. Tap the picture to stop."); color: Theme.on-surface-variant; font-family: Theme.body; font-size: (12px * Theme.font-scale); wrap: word-wrap; }
                             }
                         }
                         HorizontalLayout {
@@ -442,11 +442,11 @@ export component GadgetsApp inherits Rectangle {
                             spacing: 8px;
                             VerticalLayout {
                                 horizontal-stretch: 1; spacing: 2px;
-                                Text { text: @tr("Remote Control Tab from PC (Tab → PC)"); color: Theme.on-surface; font-family: Theme.body; font-size: 15px; font-weight: 700; }
+                                Text { text: @tr("Remote Control Tab from PC (Tab → PC)"); color: Theme.on-surface; font-family: Theme.body; font-size: (15px * Theme.font-scale); font-weight: 700; }
                                 Text {
                                     text: Sys.mirror-on ? Sys.mirror-url : @tr("Off (0 MB RAM) · View & control Tab in PC browser (no PC app needed)");
                                     color: Sys.mirror-on ? Theme.primary : Theme.on-surface-variant;
-                                    font-family: Theme.body; font-size: 12px; wrap: word-wrap;
+                                    font-family: Theme.body; font-size: (12px * Theme.font-scale); wrap: word-wrap;
                                 }
                             }
                             Switch { y: 4px; on: Sys.mirror-on; toggled(v) => { GadgetsG.toggle-mirror(v); } }
@@ -467,11 +467,11 @@ export component GadgetsApp inherits Rectangle {
                             spacing: 8px;
                             VerticalLayout {
                                 horizontal-stretch: 1; spacing: 2px;
-                                Text { text: @tr("Wi-Fi Web File Drop"); color: Theme.on-surface; font-family: Theme.body; font-size: 15px; font-weight: 600; }
+                                Text { text: @tr("Wi-Fi Web File Drop"); color: Theme.on-surface; font-family: Theme.body; font-size: (15px * Theme.font-scale); font-weight: 600; }
                                 Text {
                                     text: Sys.webdrop-on ? Sys.webdrop-url : @tr("Off (0 MB RAM) · Send & receive files in any PC/phone browser");
                                     color: Sys.webdrop-on ? Theme.primary : Theme.on-surface-variant;
-                                    font-family: Theme.body; font-size: 12px; wrap: word-wrap;
+                                    font-family: Theme.body; font-size: (12px * Theme.font-scale); wrap: word-wrap;
                                 }
                             }
                             Switch { y: 4px; on: Sys.webdrop-on; toggled(v) => { GadgetsG.toggle-webdrop(v); } }
@@ -487,8 +487,8 @@ export component GadgetsApp inherits Rectangle {
                     height: 76px;
                     VerticalLayout {
                         x: 18px; width: parent.width - 100px; alignment: center; spacing: 2px;
-                        Text { text: @tr("USB Wi-Fi / 4G Tethering"); color: Theme.on-surface; font-family: Theme.body; font-size: 16px; font-weight: 600; }
-                        Text { text: @tr("Share tablet internet to PC over USB cable (keeps SSH)"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: 12px; overflow: elide; }
+                        Text { text: @tr("USB Wi-Fi / 4G Tethering"); color: Theme.on-surface; font-family: Theme.body; font-size: (16px * Theme.font-scale); font-weight: 600; }
+                        Text { text: @tr("Share tablet internet to PC over USB cable (keeps SSH)"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: (12px * Theme.font-scale); overflow: elide; }
                     }
                     Switch { x: parent.width - 68px; y: 22px; on: Sys.usb-tether; toggled(v) => { GadgetsG.toggle-tether(v); } }
                 }
@@ -498,8 +498,8 @@ export component GadgetsApp inherits Rectangle {
                     VerticalLayout {
                         padding: 16px; spacing: 10px;
                         HorizontalLayout {
-                            Text { text: @tr("PC Sensor Panel"); color: Theme.primary; font-family: Theme.body; font-size: 14px; font-weight: 700; horizontal-stretch: 1; }
-                            Text { text: GadgetsG.pc-online ? @tr("Live") : @tr("Waiting on :8080/api/pc-push"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: 12px; }
+                            Text { text: @tr("PC Sensor Panel"); color: Theme.primary; font-family: Theme.body; font-size: (14px * Theme.font-scale); font-weight: 700; horizontal-stretch: 1; }
+                            Text { text: GadgetsG.pc-online ? @tr("Live") : @tr("Waiting on :8080/api/pc-push"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: (12px * Theme.font-scale); }
                         }
                         HorizontalLayout {
                             spacing: 8px; height: 84px;
@@ -512,8 +512,8 @@ export component GadgetsApp inherits Rectangle {
                                 border-radius: 16px; background: Theme.container-lowest;
                                 VerticalLayout {
                                     alignment: center; spacing: 4px; padding: 6px;
-                                    Text { text: stat.k; color: Theme.on-surface-variant; font-family: Theme.body; font-size: 12px; font-weight: 600; horizontal-alignment: center; }
-                                    Text { text: stat.v; color: Theme.on-surface; font-family: Theme.display; font-size: 18px; font-weight: 700; horizontal-alignment: center; overflow: elide; }
+                                    Text { text: stat.k; color: Theme.on-surface-variant; font-family: Theme.body; font-size: (12px * Theme.font-scale); font-weight: 600; horizontal-alignment: center; }
+                                    Text { text: stat.v; color: Theme.on-surface; font-family: Theme.display; font-size: (18px * Theme.font-scale); font-weight: 700; horizontal-alignment: center; overflow: elide; }
                                 }
                             }
                         }
@@ -524,7 +524,7 @@ export component GadgetsApp inherits Rectangle {
                     height: 128px;
                     VerticalLayout {
                         padding: 16px; spacing: 10px;
-                        Text { text: @tr("PC Media Remote · ") + GadgetsG.pc-track; color: Theme.on-surface; font-family: Theme.body; font-size: 14px; font-weight: 600; overflow: elide; }
+                        Text { text: @tr("PC Media Remote · ") + GadgetsG.pc-track; color: Theme.on-surface; font-family: Theme.body; font-size: (14px * Theme.font-scale); font-weight: 600; overflow: elide; }
                         HorizontalLayout {
                             spacing: 8px; height: 54px;
                             MacroKey { icon: Icons.prev-f; label: @tr("Prev"); sub: ""; tap => { GadgetsG.pc-media("prev"); } }
@@ -550,8 +550,8 @@ export component GadgetsApp inherits Rectangle {
                             spacing: 8px;
                             VerticalLayout {
                                 horizontal-stretch: 1; alignment: center; spacing: 2px;
-                                Text { text: @tr("4G LTE Wi-Fi Hotspot Router"); color: Theme.on-surface; font-family: Theme.body; font-size: 15px; font-weight: 700; }
-                                Text { text: GadgetsG.hotspot-status; color: GadgetsG.hotspot-on ? Theme.primary : Theme.on-surface-variant; font-family: Theme.body; font-size: 12px; overflow: elide; }
+                                Text { text: @tr("4G LTE Wi-Fi Hotspot Router"); color: Theme.on-surface; font-family: Theme.body; font-size: (15px * Theme.font-scale); font-weight: 700; }
+                                Text { text: GadgetsG.hotspot-status; color: GadgetsG.hotspot-on ? Theme.primary : Theme.on-surface-variant; font-family: Theme.body; font-size: (12px * Theme.font-scale); overflow: elide; }
                             }
                             Switch { y: 4px; on: GadgetsG.hotspot-on; toggled(v) => { GadgetsG.toggle-hotspot(v, GadgetsG.hotspot-ssid, GadgetsG.hotspot-pass); } }
                         }
@@ -568,13 +568,13 @@ export component GadgetsApp inherits Rectangle {
                     height: GadgetsG.port-result != "" ? 182px : 132px;
                     VerticalLayout {
                         padding: 16px; spacing: 8px;
-                        Text { text: @tr("LAN Open Port Scanner (18 TCP Ports)"); color: Theme.on-surface; font-family: Theme.body; font-size: 15px; font-weight: 600; }
+                        Text { text: @tr("LAN Open Port Scanner (18 TCP Ports)"); color: Theme.on-surface; font-family: Theme.body; font-size: (15px * Theme.font-scale); font-weight: 600; }
                         HorizontalLayout {
                             spacing: 8px; height: 52px;
                             Field { horizontal-stretch: 1; placeholder: "192.168.1.1"; text <=> GadgetsG.port-host; accepted(h) => { GadgetsG.run-port-scan(h); } }
                             PillButton { label: GadgetsG.port-busy ? @tr("Scanning…") : @tr("Scan Ports"); icon: Icons.search; solid: true; clicked => { GadgetsG.run-port-scan(GadgetsG.port-host); } }
                         }
-                        if GadgetsG.port-result != "": Text { text: GadgetsG.port-result; color: Theme.primary; font-family: Theme.body; font-size: 12px; wrap: word-wrap; }
+                        if GadgetsG.port-result != "": Text { text: GadgetsG.port-result; color: Theme.primary; font-family: Theme.body; font-size: (12px * Theme.font-scale); wrap: word-wrap; }
                     }
                 }
 
@@ -583,13 +583,13 @@ export component GadgetsApp inherits Rectangle {
                     height: GadgetsG.wol-status != "" ? 156px : 132px;
                     VerticalLayout {
                         padding: 16px; spacing: 8px;
-                        Text { text: @tr("Wake-on-LAN (1-Tap Wake PC)"); color: Theme.on-surface; font-family: Theme.body; font-size: 15px; font-weight: 600; }
+                        Text { text: @tr("Wake-on-LAN (1-Tap Wake PC)"); color: Theme.on-surface; font-family: Theme.body; font-size: (15px * Theme.font-scale); font-weight: 600; }
                         HorizontalLayout {
                             spacing: 8px; height: 52px;
                             Field { horizontal-stretch: 1; placeholder: "AA:BB:CC:DD:EE:FF"; text <=> GadgetsG.wol-mac; accepted(m) => { GadgetsG.send-wol(m); } }
                             PillButton { label: @tr("Wake PC"); icon: Icons.power-f; solid: true; clicked => { GadgetsG.send-wol(GadgetsG.wol-mac); } }
                         }
-                        if GadgetsG.wol-status != "": Text { text: GadgetsG.wol-status; color: Theme.primary; font-family: Theme.body; font-size: 13px; overflow: elide; }
+                        if GadgetsG.wol-status != "": Text { text: GadgetsG.wol-status; color: Theme.primary; font-family: Theme.body; font-size: (13px * Theme.font-scale); overflow: elide; }
                     }
                 }
 
@@ -598,13 +598,13 @@ export component GadgetsApp inherits Rectangle {
                     height: GadgetsG.ping-result != "" ? 168px : 132px;
                     VerticalLayout {
                         padding: 16px; spacing: 8px;
-                        Text { text: @tr("Ping Host / Latency Check"); color: Theme.on-surface; font-family: Theme.body; font-size: 15px; font-weight: 600; }
+                        Text { text: @tr("Ping Host / Latency Check"); color: Theme.on-surface; font-family: Theme.body; font-size: (15px * Theme.font-scale); font-weight: 600; }
                         HorizontalLayout {
                             spacing: 8px; height: 52px;
                             Field { horizontal-stretch: 1; placeholder: "1.1.1.1 or 192.168.1.1"; text <=> GadgetsG.ping-host; accepted(h) => { GadgetsG.run-ping(h); } }
                             PillButton { label: GadgetsG.ping-busy ? @tr("…") : @tr("Ping"); solid: true; clicked => { GadgetsG.run-ping(GadgetsG.ping-host); } }
                         }
-                        if GadgetsG.ping-result != "": Text { text: GadgetsG.ping-result; color: Theme.on-surface-variant; font-family: Theme.body; font-size: 12px; wrap: word-wrap; }
+                        if GadgetsG.ping-result != "": Text { text: GadgetsG.ping-result; color: Theme.on-surface-variant; font-family: Theme.body; font-size: (12px * Theme.font-scale); wrap: word-wrap; }
                     }
                 }
 
@@ -614,10 +614,10 @@ export component GadgetsApp inherits Rectangle {
                     VerticalLayout {
                         padding: 16px; spacing: 6px;
                         HorizontalLayout {
-                            Text { text: @tr("Current Wi-Fi Credentials"); color: Theme.on-surface; font-family: Theme.body; font-size: 15px; font-weight: 600; vertical-alignment: center; horizontal-stretch: 1; }
+                            Text { text: @tr("Current Wi-Fi Credentials"); color: Theme.on-surface; font-family: Theme.body; font-size: (15px * Theme.font-scale); font-weight: 600; vertical-alignment: center; horizontal-stretch: 1; }
                             PillButton { label: @tr("Show & Copy"); icon: Icons.lock-f; active: true; clicked => { GadgetsG.show-wifi-pass(); } }
                         }
-                        if GadgetsG.wifi-pass-info != "": Text { text: GadgetsG.wifi-pass-info; color: Theme.primary; font-family: Theme.body; font-size: 13px; overflow: elide; }
+                        if GadgetsG.wifi-pass-info != "": Text { text: GadgetsG.wifi-pass-info; color: Theme.primary; font-family: Theme.body; font-size: (13px * Theme.font-scale); overflow: elide; }
                     }
                 }
 
@@ -629,8 +629,8 @@ export component GadgetsApp inherits Rectangle {
                         HorizontalLayout {
                             VerticalLayout {
                                 horizontal-stretch: 1;
-                                Text { text: @tr("Wi-Fi Channel & Signal Analyzer"); color: Theme.on-surface; font-family: Theme.body; font-size: 15px; font-weight: 600; }
-                                if GadgetsG.wifi-summary != "": Text { text: GadgetsG.wifi-summary; color: Theme.on-surface-variant; font-family: Theme.body; font-size: 12px; overflow: elide; }
+                                Text { text: @tr("Wi-Fi Channel & Signal Analyzer"); color: Theme.on-surface; font-family: Theme.body; font-size: (15px * Theme.font-scale); font-weight: 600; }
+                                if GadgetsG.wifi-summary != "": Text { text: GadgetsG.wifi-summary; color: Theme.on-surface-variant; font-family: Theme.body; font-size: (12px * Theme.font-scale); overflow: elide; }
                             }
                             PillButton { label: GadgetsG.wifi-scan-busy ? @tr("Scanning…") : @tr("Analyze"); icon: Icons.wifi-f; solid: true; clicked => { GadgetsG.run-wifi-analyze(); } }
                         }
@@ -639,10 +639,10 @@ export component GadgetsApp inherits Rectangle {
                             background: w.active ? Theme.primary-container : Theme.container-lowest;
                             HorizontalLayout {
                                 padding-left: 12px; padding-right: 12px; spacing: 8px;
-                                Text { text: w.ssid; color: w.active ? Theme.on-primary-container : Theme.on-surface; font-family: Theme.body; font-size: 13px; font-weight: 600; vertical-alignment: center; horizontal-stretch: 2; overflow: elide; }
-                                Text { text: w.band + " Ch" + w.chan; color: Theme.on-surface-variant; font-family: Theme.body; font-size: 12px; vertical-alignment: center; }
-                                Text { text: w.dbm; color: Theme.primary; font-family: Theme.body; font-size: 12px; font-weight: 600; vertical-alignment: center; }
-                                Text { text: w.crowded; color: Theme.on-surface-variant; font-family: Theme.body; font-size: 11px; vertical-alignment: center; }
+                                Text { text: w.ssid; color: w.active ? Theme.on-primary-container : Theme.on-surface; font-family: Theme.body; font-size: (13px * Theme.font-scale); font-weight: 600; vertical-alignment: center; horizontal-stretch: 2; overflow: elide; }
+                                Text { text: w.band + " Ch" + w.chan; color: Theme.on-surface-variant; font-family: Theme.body; font-size: (12px * Theme.font-scale); vertical-alignment: center; }
+                                Text { text: w.dbm; color: Theme.primary; font-family: Theme.body; font-size: (12px * Theme.font-scale); font-weight: 600; vertical-alignment: center; }
+                                Text { text: w.crowded; color: Theme.on-surface-variant; font-family: Theme.body; font-size: (11px * Theme.font-scale); vertical-alignment: center; }
                             }
                         }
                     }
@@ -656,8 +656,8 @@ export component GadgetsApp inherits Rectangle {
                         HorizontalLayout {
                             VerticalLayout {
                                 horizontal-stretch: 1;
-                                Text { text: @tr("Home LAN Device Scanner"); color: Theme.on-surface; font-family: Theme.body; font-size: 15px; font-weight: 600; }
-                                Text { text: @tr("Local IP: ") + (GadgetsG.tablet-ip != "" ? GadgetsG.tablet-ip : "--"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: 12px; }
+                                Text { text: @tr("Home LAN Device Scanner"); color: Theme.on-surface; font-family: Theme.body; font-size: (15px * Theme.font-scale); font-weight: 600; }
+                                Text { text: @tr("Local IP: ") + (GadgetsG.tablet-ip != "" ? GadgetsG.tablet-ip : "--"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: (12px * Theme.font-scale); }
                             }
                             PillButton { label: GadgetsG.lan-scan-busy ? @tr("Scanning…") : @tr("Scan LAN"); icon: Icons.refresh; active: true; clicked => { GadgetsG.run-lan-scan(); } }
                         }
@@ -665,9 +665,9 @@ export component GadgetsApp inherits Rectangle {
                             height: 34px; border-radius: 10px; background: lht.pressed ? Theme.primary-container : Theme.container-lowest;
                             HorizontalLayout {
                                 padding-left: 12px; padding-right: 12px; spacing: 8px;
-                                Text { text: h.ip; color: Theme.on-surface; font-family: Theme.body; font-size: 13px; font-weight: 600; vertical-alignment: center; horizontal-stretch: 1; }
-                                Text { text: h.mac; color: Theme.on-surface-variant; font-family: Theme.body; font-size: 12px; vertical-alignment: center; }
-                                Text { text: h.state; color: Theme.primary; font-family: Theme.body; font-size: 11px; vertical-alignment: center; }
+                                Text { text: h.ip; color: Theme.on-surface; font-family: Theme.body; font-size: (13px * Theme.font-scale); font-weight: 600; vertical-alignment: center; horizontal-stretch: 1; }
+                                Text { text: h.mac; color: Theme.on-surface-variant; font-family: Theme.body; font-size: (12px * Theme.font-scale); vertical-alignment: center; }
+                                Text { text: h.state; color: Theme.primary; font-family: Theme.body; font-size: (11px * Theme.font-scale); vertical-alignment: center; }
                             }
                             lht := TouchArea {
                                 clicked => {
@@ -689,10 +689,10 @@ export component GadgetsApp inherits Rectangle {
                     height: 148px;
                     VerticalLayout {
                         padding: 18px; spacing: 8px; alignment: center;
-                        Text { text: @tr("Waydroid Android is not installed"); color: Theme.primary; font-family: Theme.display; font-size: 18px; font-weight: 600; }
+                        Text { text: @tr("Waydroid Android is not installed"); color: Theme.primary; font-family: Theme.display; font-size: (18px * Theme.font-scale); font-weight: 600; }
                         Text {
                             text: @tr("Android container was removed to keep RAM free and performance smooth on SM-T295. Native Linux apps (Firefox, Chromium, GNOME Web, Code/Terminal) run directly with zero overhead.");
-                            color: Theme.on-surface-variant; font-family: Theme.body; font-size: 13px; wrap: word-wrap;
+                            color: Theme.on-surface-variant; font-family: Theme.body; font-size: (13px * Theme.font-scale); wrap: word-wrap;
                         }
                     }
                 }
@@ -710,19 +710,19 @@ export component GadgetsApp inherits Rectangle {
                             spacing: 8px;
                             VerticalLayout {
                                 horizontal-stretch: 1; spacing: 2px;
-                                Text { text: @tr("Waydroid Android 13 Lite · ") + GadgetsG.and-state; color: Theme.primary; font-family: Theme.body; font-size: 14px; font-weight: 700; overflow: elide; }
+                                Text { text: @tr("Waydroid Android 13 Lite · ") + GadgetsG.and-state; color: Theme.primary; font-family: Theme.body; font-size: (14px * Theme.font-scale); font-weight: 700; overflow: elide; }
                                 Text {
                                     text: (GadgetsG.and-gpu ? "Adreno 504 GPU" : "SwiftShader CPU")
                                         + " · " + (GadgetsG.and-full-ram ? "2GB Full" : "Go Lite")
                                         + " · " + GadgetsG.and-pkgs + " APKs"
                                         + (GadgetsG.and-ip != "" ? " · " + GadgetsG.and-ip : "");
-                                    color: Theme.on-surface-variant; font-family: Theme.body; font-size: 12px; overflow: elide;
+                                    color: Theme.on-surface-variant; font-family: Theme.body; font-size: (12px * Theme.font-scale); overflow: elide;
                                 }
                             }
                             PillButton { label: @tr("Restart"); icon: Icons.restart; active: true; clicked => { GadgetsG.and-ctl("restart"); } }
                             PillButton { label: @tr("Stop"); icon: Icons.stop; clicked => { GadgetsG.and-ctl("stop"); } }
                         }
-                        if GadgetsG.and-msg != "": Text { text: GadgetsG.and-msg; color: Theme.on-surface; font-family: Theme.body; font-size: 12px; overflow: elide; }
+                        if GadgetsG.and-msg != "": Text { text: GadgetsG.and-msg; color: Theme.on-surface; font-family: Theme.body; font-size: (12px * Theme.font-scale); overflow: elide; }
                     }
                 }
 
@@ -743,8 +743,8 @@ export component GadgetsApp inherits Rectangle {
                     height: 82px;
                     VerticalLayout {
                         x: 18px; width: parent.width - 100px; alignment: center; spacing: 2px;
-                        Text { text: @tr("Adreno 504 Hardware GPU"); color: Theme.on-surface; font-family: Theme.body; font-size: 15px; font-weight: 600; }
-                        Text { text: GadgetsG.and-gpu ? @tr("Mesa Freedreno + SkiaGL (smooth 60 FPS)") : @tr("SwiftShader CPU fallback (slow, high compat)"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: 12px; overflow: elide; }
+                        Text { text: @tr("Adreno 504 Hardware GPU"); color: Theme.on-surface; font-family: Theme.body; font-size: (15px * Theme.font-scale); font-weight: 600; }
+                        Text { text: GadgetsG.and-gpu ? @tr("Mesa Freedreno + SkiaGL (smooth 60 FPS)") : @tr("SwiftShader CPU fallback (slow, high compat)"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: (12px * Theme.font-scale); overflow: elide; }
                     }
                     Switch { x: parent.width - 68px; y: 25px; on: GadgetsG.and-gpu; toggled(v) => { GadgetsG.and-gpu-set(v); } }
                 }
@@ -754,8 +754,8 @@ export component GadgetsApp inherits Rectangle {
                     height: 82px;
                     VerticalLayout {
                         x: 18px; width: parent.width - 100px; alignment: center; spacing: 2px;
-                        Text { text: @tr("2 GB Full Android Heap (384 MB)"); color: Theme.on-surface; font-family: Theme.body; font-size: 15px; font-weight: 600; }
-                        Text { text: GadgetsG.and-full-ram ? @tr("3 apps in RAM · fixes heavy APK crashes") : @tr("Android Go Lite (96m/192m, min RAM)"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: 12px; overflow: elide; }
+                        Text { text: @tr("2 GB Full Android Heap (384 MB)"); color: Theme.on-surface; font-family: Theme.body; font-size: (15px * Theme.font-scale); font-weight: 600; }
+                        Text { text: GadgetsG.and-full-ram ? @tr("3 apps in RAM · fixes heavy APK crashes") : @tr("Android Go Lite (96m/192m, min RAM)"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: (12px * Theme.font-scale); overflow: elide; }
                     }
                     Switch { x: parent.width - 68px; y: 25px; on: GadgetsG.and-full-ram; toggled(v) => { GadgetsG.and-ram-set(v); } }
                 }
@@ -765,11 +765,11 @@ export component GadgetsApp inherits Rectangle {
                     height: GadgetsG.and-adb ? 96px : 78px;
                     VerticalLayout {
                         x: 18px; width: parent.width - 100px; alignment: center; spacing: 2px;
-                        Text { text: @tr("ADB over Network (Port 5555)"); color: Theme.on-surface; font-family: Theme.body; font-size: 15px; font-weight: 600; }
+                        Text { text: @tr("ADB over Network (Port 5555)"); color: Theme.on-surface; font-family: Theme.body; font-size: (15px * Theme.font-scale); font-weight: 600; }
                         Text {
                             text: GadgetsG.and-adb ? ("adb connect 172.16.42.1:5555" + (GadgetsG.tablet-ip != "" ? " · " + GadgetsG.tablet-ip + ":5555" : "")) : @tr("Debug & install APKs directly from PC via ADB");
                             color: GadgetsG.and-adb ? Theme.primary : Theme.on-surface-variant;
-                            font-family: Theme.body; font-size: 12px; wrap: word-wrap;
+                            font-family: Theme.body; font-size: (12px * Theme.font-scale); wrap: word-wrap;
                         }
                     }
                     Switch { x: parent.width - 68px; y: 23px; on: GadgetsG.and-adb; toggled(v) => { GadgetsG.and-adb-set(v); } }
@@ -780,7 +780,7 @@ export component GadgetsApp inherits Rectangle {
                     height: 108px;
                     VerticalLayout {
                         padding: 16px; spacing: 10px;
-                        Text { text: @tr("Android Screen Density (DPI: ") + GadgetsG.and-dpi + ")"; color: Theme.on-surface; font-family: Theme.body; font-size: 15px; font-weight: 600; }
+                        Text { text: @tr("Android Screen Density (DPI: ") + GadgetsG.and-dpi + ")"; color: Theme.on-surface; font-family: Theme.body; font-size: (15px * Theme.font-scale); font-weight: 600; }
                         Segmented {
                             items: ["160 Tab", "180", "213 Native", "260 Big"];
                             selected: GadgetsG.and-dpi <= 165 ? 0 : (GadgetsG.and-dpi <= 195 ? 1 : (GadgetsG.and-dpi <= 235 ? 2 : 3));
@@ -798,8 +798,8 @@ export component GadgetsApp inherits Rectangle {
                         HorizontalLayout {
                             VerticalLayout {
                                 horizontal-stretch: 1;
-                                Text { text: @tr("APK / XAPK Sideloader (~/Downloads)"); color: Theme.on-surface; font-family: Theme.body; font-size: 15px; font-weight: 600; }
-                                Text { text: GadgetsG.and-apks.length == 0 ? @tr("Drop .apk, .xapk or .apks in ~/Downloads") : @tr("1-tap install with auto-permissions & split-APK support"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: 12px; overflow: elide; }
+                                Text { text: @tr("APK / XAPK Sideloader (~/Downloads)"); color: Theme.on-surface; font-family: Theme.body; font-size: (15px * Theme.font-scale); font-weight: 600; }
+                                Text { text: GadgetsG.and-apks.length == 0 ? @tr("Drop .apk, .xapk or .apks in ~/Downloads") : @tr("1-tap install with auto-permissions & split-APK support"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: (12px * Theme.font-scale); overflow: elide; }
                             }
                             PillButton { label: @tr("Refresh"); icon: Icons.refresh; active: true; clicked => { GadgetsG.refresh-stats(); } }
                         }
@@ -807,7 +807,7 @@ export component GadgetsApp inherits Rectangle {
                             height: 38px; border-radius: 12px; background: Theme.container-lowest;
                             HorizontalLayout {
                                 padding-left: 12px; padding-right: 8px; spacing: 8px;
-                                Text { text: f; color: Theme.on-surface; font-family: Theme.body; font-size: 13px; font-weight: 600; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+                                Text { text: f; color: Theme.on-surface; font-family: Theme.body; font-size: (13px * Theme.font-scale); font-weight: 600; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
                                 PillButton { label: GadgetsG.and-busy ? @tr("…") : @tr("Install"); icon: Icons.download; solid: true; clicked => { GadgetsG.and-install-apk(f); } }
                             }
                         }
@@ -824,11 +824,11 @@ export component GadgetsApp inherits Rectangle {
                     height: 156px;
                     VerticalLayout {
                         padding: 16px; spacing: 6px;
-                        Text { text: @tr("Live SM-T295 Hardware Telemetry"); color: Theme.primary; font-family: Theme.body; font-size: 14px; font-weight: 700; }
-                        Text { text: "CPU: " + GadgetsG.lab-cpu; color: Theme.on-surface; font-family: Theme.body; font-size: 13px; font-weight: 600; overflow: elide; }
-                        Text { text: "GPU: " + GadgetsG.lab-gpu; color: Theme.on-surface; font-family: Theme.body; font-size: 13px; overflow: elide; }
-                        Text { text: "Power: " + GadgetsG.lab-bat; color: Theme.on-surface; font-family: Theme.body; font-size: 13px; overflow: elide; }
-                        Text { text: "SSH: " + GadgetsG.lab-ssh; color: Theme.primary; font-family: Theme.body; font-size: 12px; overflow: elide; }
+                        Text { text: @tr("Live SM-T295 Hardware Telemetry"); color: Theme.primary; font-family: Theme.body; font-size: (14px * Theme.font-scale); font-weight: 700; }
+                        Text { text: "CPU: " + GadgetsG.lab-cpu; color: Theme.on-surface; font-family: Theme.body; font-size: (13px * Theme.font-scale); font-weight: 600; overflow: elide; }
+                        Text { text: "GPU: " + GadgetsG.lab-gpu; color: Theme.on-surface; font-family: Theme.body; font-size: (13px * Theme.font-scale); overflow: elide; }
+                        Text { text: "Power: " + GadgetsG.lab-bat; color: Theme.on-surface; font-family: Theme.body; font-size: (13px * Theme.font-scale); overflow: elide; }
+                        Text { text: "SSH: " + GadgetsG.lab-ssh; color: Theme.primary; font-family: Theme.body; font-size: (12px * Theme.font-scale); overflow: elide; }
                     }
                 }
 
@@ -837,7 +837,7 @@ export component GadgetsApp inherits Rectangle {
                     height: 108px;
                     VerticalLayout {
                         padding: 16px; spacing: 10px;
-                        Text { text: @tr("CPU Frequency Governor (") + GadgetsG.lab-gov + ")"; color: Theme.on-surface; font-family: Theme.body; font-size: 15px; font-weight: 600; }
+                        Text { text: @tr("CPU Frequency Governor (") + GadgetsG.lab-gov + ")"; color: Theme.on-surface; font-family: Theme.body; font-size: (15px * Theme.font-scale); font-weight: 600; }
                         Segmented {
                             items: ["schedutil", "performance", "powersave"];
                             selected: GadgetsG.lab-gov == "performance" ? 1 : (GadgetsG.lab-gov == "powersave" ? 2 : 0);
@@ -852,7 +852,7 @@ export component GadgetsApp inherits Rectangle {
                     height: 230px;
                     VerticalLayout {
                         padding: 16px; spacing: 10px;
-                        Text { text: @tr("4G LTE Modem · ") + GadgetsG.lab-modem; color: Theme.on-surface; font-family: Theme.body; font-size: 14px; font-weight: 700; overflow: elide; }
+                        Text { text: @tr("4G LTE Modem · ") + GadgetsG.lab-modem; color: Theme.on-surface; font-family: Theme.body; font-size: (14px * Theme.font-scale); font-weight: 700; overflow: elide; }
                         Segmented {
                             items: [@tr("Auto 4G/3G"), @tr("4G LTE Only"), @tr("3G Only")];
                             selected <=> GadgetsG.lab-band;
@@ -881,7 +881,7 @@ export component GadgetsApp inherits Rectangle {
                         padding: 16px; spacing: 8px;
                         HorizontalLayout {
                             spacing: 8px;
-                            Text { text: @tr("Root Quick Inspector"); color: Theme.on-surface; font-family: Theme.body; font-size: 15px; font-weight: 700; vertical-alignment: center; horizontal-stretch: 1; }
+                            Text { text: @tr("Root Quick Inspector"); color: Theme.on-surface; font-family: Theme.body; font-size: (15px * Theme.font-scale); font-weight: 700; vertical-alignment: center; horizontal-stretch: 1; }
                             PillButton { label: @tr("Full Terminal"); icon: Icons.code-f; active: true; clicked => { GadgetsG.open-terminal(); } }
                             if GadgetsG.lab-out != "": PillButton { label: @tr("Copy"); icon: Icons.copy; clicked => { GadgetsG.lab-copy-out(); } }
                         }
@@ -907,7 +907,7 @@ export component GadgetsApp inherits Rectangle {
                                     width: parent.width;
                                     text: GadgetsG.lab-out;
                                     color: Theme.on-surface;
-                                    font-family: Theme.body; font-size: 11px; wrap: word-wrap;
+                                    font-family: Theme.body; font-size: (11px * Theme.font-scale); wrap: word-wrap;
                                 }
                             }
                         }
@@ -924,8 +924,8 @@ export component GadgetsApp inherits Rectangle {
                         padding: 16px; spacing: 12px;
                         VerticalLayout {
                             horizontal-stretch: 1; alignment: center; spacing: 2px;
-                            Text { text: @tr("Tablet Telemetry"); color: Theme.primary; font-family: Theme.body; font-size: 13px; font-weight: 700; }
-                            Text { text: @tr("RAM ") + Sys.mem-used + "/" + Sys.mem-total + " MB  ·  CPU " + GadgetsG.tablet-temp + "  ·  " + Sys.battery + "%"; color: Theme.on-surface; font-family: Theme.body; font-size: 14px; font-weight: 600; overflow: elide; }
+                            Text { text: @tr("Tablet Telemetry"); color: Theme.primary; font-family: Theme.body; font-size: (13px * Theme.font-scale); font-weight: 700; }
+                            Text { text: @tr("RAM ") + Sys.mem-used + "/" + Sys.mem-total + " MB  ·  CPU " + GadgetsG.tablet-temp + "  ·  " + Sys.battery + "%"; color: Theme.on-surface; font-family: Theme.body; font-size: (14px * Theme.font-scale); font-weight: 600; overflow: elide; }
                         }
                         PillButton { label: @tr("Clean RAM"); icon: Icons.leaf-f; solid: true; clicked => { Sys.clean-ram(); } }
                     }
@@ -935,7 +935,7 @@ export component GadgetsApp inherits Rectangle {
                     height: 108px;
                     VerticalLayout {
                         padding: 16px; spacing: 10px;
-                        Text { text: @tr("Performance Profile"); color: Theme.on-surface; font-family: Theme.body; font-size: 15px; font-weight: 600; }
+                        Text { text: @tr("Performance Profile"); color: Theme.on-surface; font-family: Theme.body; font-size: (15px * Theme.font-scale); font-weight: 600; }
                         Segmented {
                             items: [@tr("Cool"), @tr("Balanced"), @tr("60 FPS")];
                             selected: Sys.perf-profile;
@@ -949,7 +949,7 @@ export component GadgetsApp inherits Rectangle {
                     height: 108px;
                     VerticalLayout {
                         padding: 16px; spacing: 10px;
-                        Text { text: @tr("Battery Charge Limit Protection"); color: Theme.on-surface; font-family: Theme.body; font-size: 15px; font-weight: 600; }
+                        Text { text: @tr("Battery Charge Limit Protection"); color: Theme.on-surface; font-family: Theme.body; font-size: (15px * Theme.font-scale); font-weight: 600; }
                         Segmented {
                             items: [@tr("Off (100%)"), @tr("80%"), @tr("85%")];
                             selected: Sys.charge-limit == 80 ? 1 : (Sys.charge-limit == 85 ? 2 : 0);
@@ -965,7 +965,7 @@ export component GadgetsApp inherits Rectangle {
                         padding: 16px; spacing: 10px;
                         Text {
                             text: Sys.sleep-timer-min > 0 ? @tr("Sleep Timer · ") + Sys.sleep-timer-min + @tr(" min left") : @tr("Sleep Timer (Auto Stop Audio & Sleep)");
-                            color: Theme.on-surface; font-family: Theme.body; font-size: 15px; font-weight: 600;
+                            color: Theme.on-surface; font-family: Theme.body; font-size: (15px * Theme.font-scale); font-weight: 600;
                         }
                         Segmented {
                             items: [@tr("Off"), "15m", "30m", "45m", "60m"];
@@ -980,8 +980,8 @@ export component GadgetsApp inherits Rectangle {
                     height: 76px;
                     VerticalLayout {
                         x: 18px; width: parent.width - 100px; alignment: center; spacing: 2px;
-                        Text { text: @tr("System-wide Ad Blocker"); color: Theme.on-surface; font-family: Theme.body; font-size: 16px; font-weight: 600; }
-                        Text { text: @tr("Zero-RAM /etc/hosts ad & tracker blocking"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: 12px; }
+                        Text { text: @tr("System-wide Ad Blocker"); color: Theme.on-surface; font-family: Theme.body; font-size: (16px * Theme.font-scale); font-weight: 600; }
+                        Text { text: @tr("Zero-RAM /etc/hosts ad & tracker blocking"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: (12px * Theme.font-scale); }
                     }
                     Switch { x: parent.width - 68px; y: 22px; on: Sys.adblock-on; toggled(v) => { Sys.toggle("adblock"); } }
                 }
