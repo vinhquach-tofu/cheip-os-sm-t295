@@ -1,7 +1,7 @@
 # Maintainer: vinhquach-tofu <vinhquach-tofu@users.noreply.github.com>
 pkgname=cheip-device-samsung-gtolte
 pkgver=0.2.0
-pkgrel=7
+pkgrel=8
 pkgdesc="Cheip OS device integration for Samsung Galaxy Tab A 8.0 (2019) LTE (SM-T295)"
 url="https://github.com/cheipstudio-cmyk/cheip-os"
 arch="noarch"
@@ -34,6 +34,14 @@ depends="
 	mpv
 	py3-pillow
 	qmi-utils
+	cups
+	cups-client
+	cups-filters
+	cups-openrc
+	avahi
+	avahi-tools
+	avahi-openrc
+	font-noto-emoji
 "
 install="$pkgname.post-install $pkgname.post-upgrade"
 source="

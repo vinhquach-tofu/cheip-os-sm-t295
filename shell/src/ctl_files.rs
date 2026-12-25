@@ -28,6 +28,8 @@ pub struct FilesState {
     pub images: HashMap<PathBuf, Image>,
     pub viewer_list: Vec<Entry>,
     pub viewer_idx: usize,
+    /// The file open in the viewer (for Print); None when the viewer is closed
+    pub viewer_file: Option<PathBuf>,
     pub pdf: Option<(PathBuf, u32, u32)>,
     pub player: Option<Player>,
     pub video: bool,
@@ -107,6 +109,47 @@ fn plural(n: usize) -> String {
     format!("{n} {}", if n == 1 { "item" } else { "items" })
 }
 
+fn ext_lower(p: &Path) -> String {
+    p.extension().and_then(|x| x.to_str()).map(|x| x.to_ascii_lowercase()).unwrap_or_default()
+}
+
+fn is_sound_file(p: &Path) -> bool {
+    crate::feedback::CUSTOM_EXTS.contains(&ext_lower(p).as_str())
+}
+
+/// PDFs, images and plain text: what CUPS + cups-filters can hand to a
+/// driverless IPP/AirPrint printer without proprietary vendor drivers
+fn is_printable(p: &Path) -> bool {
+    matches!(ext_lower(p).as_str(), "pdf" | "png" | "jpg" | "jpeg" | "webp" | "bmp" | "gif" | "txt" | "text" | "md" | "log" | "csv")
+}
+
+fn safe_stem(p: &Path) -> String {
+    let s: String = p.file_stem().and_then(|x| x.to_str()).unwrap_or("sound")
+        .chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '_' { c } else { '_' }).take(40).collect();
+    if s.is_empty() { "sound".into() } else { s }
+}
+
+/// The file the Print action would send: the open viewer file, or the single
+/// selected file when no viewer is open
+fn print_target(f: &Files, fx: &FilesState) -> Option<PathBuf> {
+    if !f.get_viewer().is_empty() {
+        fx.viewer_file.clone()
+    } else if fx.sel.len() == 1 {
+        Some(fx.sel[0].clone())
+    } else {
+        None
+    }
+}
+
+/// Enable the ringtone/notification/print actions for the current target
+fn push_actions(ui: &AppWindow, fx: &FilesState) {
+    let f = ui.global::<Files>();
+    let target = print_target(&f, fx);
+    let viewing = !f.get_viewer().is_empty();
+    f.set_can_ringtone(!viewing && target.as_deref().map(is_sound_file).unwrap_or(false));
+    f.set_can_print(target.as_deref().map(is_printable).unwrap_or(false));
+}
+
 /// The selection count and, with one item, its name (for Rename)
 fn push_sel(ui: &AppWindow, fx: &FilesState) {
     let f = ui.global::<Files>();
@@ -115,6 +158,94 @@ fn push_sel(ui: &AppWindow, fx: &FilesState) {
     f.set_sel_name(one.into());
     f.set_clip_mode((if fx.clip.is_empty() { "" } else if fx.cut { "move" } else { "copy" }).into());
     f.set_clip_count(fx.clip.len() as i32);
+    push_actions(ui, fx);
+}
+
+/// Copy the selected audio file into ~/.local/share/cheip/sounds, remember it
+/// in the preferences and preview it once. kind is "ringtone" or "notif".
+fn set_custom_sound(ui: &AppWindow, st: &mut State, kind: &str) {
+    let Some(src) = st.fx.sel.first().cloned() else { return };
+    if !is_sound_file(&src) {
+        crate::controller::toast(ui, "Choose a .wav, .ogg, .mp3, .m4a or .flac audio file");
+        return;
+    }
+    let is_ring = kind == "ringtone";
+    if !st.live {
+        crate::controller::toast(ui, if is_ring { "Ringtone set (demo)" } else { "Notification sound set (demo)" });
+        return;
+    }
+    let dir = files::home().join(".local/share/cheip/sounds");
+    let dst = dir.join(format!("{kind}_{}.{}", safe_stem(&src), ext_lower(&src)));
+    let src2 = src.clone();
+    let weak = ui.as_weak();
+    std::thread::spawn(move || {
+        let res = std::fs::create_dir_all(&dir)
+            .and_then(|_| std::fs::copy(&src2, &dst).map(|_| dst.clone()))
+            .map_err(|e| e.to_string());
+        let _ = slint::invoke_from_event_loop(move || {
+            let Some(ui) = weak.upgrade() else { return };
+            match res {
+                Ok(dst) => {
+                    let ds = dst.to_string_lossy().to_string();
+                    if let Some(shared) = crate::controller::shared() {
+                        if let Ok(mut s) = shared.try_borrow_mut() {
+                            s.store.data.prefs.insert(if is_ring { "ringtone_custom" } else { "notif_custom" }.into(), ds.clone());
+                            s.store.save();
+                        }
+                    }
+                    crate::feedback::stop_custom();
+                    let sysg = ui.global::<Sys>();
+                    let (builtin, vol) = if is_ring {
+                        (crate::feedback::Sound::Ring(sysg.get_ringtone()), sysg.get_volume().max(0.3))
+                    } else {
+                        (crate::feedback::Sound::Tone(sysg.get_notif_tone()), 0.7)
+                    };
+                    if !crate::feedback::custom_play(&ds, vol, false, builtin) {
+                        crate::controller::play_system(builtin, vol);
+                    }
+                    crate::controller::toast(&ui, if is_ring {
+                        "Ringtone set: previewing once (it loops on calls)"
+                    } else {
+                        "Notification sound set: previewing"
+                    });
+                }
+                Err(e) => crate::controller::toast(&ui, &format!("Could not save sound: {e}")),
+            }
+        });
+    });
+}
+
+/// Send the open viewer file or the single selected file to the default (or
+/// first) CUPS printer. cupsd is started on demand by the helper.
+fn print_file(ui: &AppWindow, st: &mut State) {
+    let f = ui.global::<Files>();
+    let Some(p) = print_target(&f, &st.fx) else { return };
+    if !is_printable(&p) {
+        crate::controller::toast(ui, "This file type cannot be printed");
+        return;
+    }
+    if !st.live {
+        crate::controller::toast(ui, "Printing needs a real device");
+        return;
+    }
+    let Some(ps) = p.to_str().map(|x| x.to_string()) else { return };
+    crate::controller::toast(ui, "Sending to printer…");
+    let weak = ui.as_weak();
+    std::thread::spawn(move || {
+        let msg = match crate::system::helper_try(&["cups", "print", &ps]) {
+            Ok(o) if o.starts_with("ok|") => {
+                let parts: Vec<&str> = o.trim().split('|').collect();
+                format!("Sent to {}", parts.get(1).copied().filter(|x| !x.is_empty()).unwrap_or("printer"))
+            }
+            Ok(_) => "Print job sent".to_string(),
+            Err(e) => format!("Print failed: {e}"),
+        };
+        let _ = slint::invoke_from_event_loop(move || {
+            if let Some(ui) = weak.upgrade() {
+                crate::controller::toast(&ui, &msg);
+            }
+        });
+    });
 }
 
 /// Runs a file job on its own thread with the busy wheel up, then refreshes
@@ -374,6 +505,7 @@ fn open_category(ui: &AppWindow, st: &mut State, id: &str) {
 
 fn show_image(ui: &AppWindow, st: &mut State) {
     let Some(e) = st.fx.viewer_list.get(st.fx.viewer_idx).cloned() else { return };
+    st.fx.viewer_file = Some(e.path.clone());
     let f = ui.global::<Files>();
     f.set_viewer_title(e.name.clone().into());
     f.set_viewer_pos(format!("{} / {}", st.fx.viewer_idx + 1, st.fx.viewer_list.len()).into());
@@ -388,6 +520,7 @@ fn show_image(ui: &AppWindow, st: &mut State) {
     });
     f.set_viewer_image(img.unwrap_or_default());
     f.set_viewer("image".into());
+    push_actions(ui, &st.fx);
 }
 
 fn show_pdf_page(ui: &AppWindow, st: &mut State) {
@@ -518,6 +651,7 @@ pub fn wire(ui: &AppWindow, st: &Shared) {
                 if !ensure_player(&ui, &mut s) {
                     return;
                 }
+                s.fx.viewer_file = Some(e.path.clone());
                 f.set_audio_active(false);
                 f.set_audio_full(false);
                 s.fx.video = true;
@@ -553,28 +687,33 @@ pub fn wire(ui: &AppWindow, st: &Shared) {
                 let pages = media::pdf_pages(&e.path).unwrap_or(0);
                 f.set_viewer_title(e.name.clone().into());
                 if pages == 0 {
+                    s.fx.viewer_file = None;
                     f.set_viewer("none".into());
                     return;
                 }
+                s.fx.viewer_file = Some(e.path.clone());
                 s.fx.pdf = Some((e.path.clone(), 1, pages));
                 f.set_viewer_image(Image::default());
                 f.set_viewer("pdf".into());
                 show_pdf_page(&ui, &mut s);
             }
             Kind::Doc | Kind::Text => {
+                s.fx.viewer_file = Some(e.path.clone());
                 let text = if e.kind == Kind::Doc { media::office_text(&e.path).unwrap_or_default() } else { files::preview_text(&e.path) };
                 f.set_viewer_title(e.name.into());
                 f.set_viewer_pos("".into());
                 f.set_viewer_text(text.into());
                 f.set_viewer("text".into());
             }
-            Kind::Apk => show_apk(&ui, &mut s, &e.path),
+            Kind::Apk => { s.fx.viewer_file = None; show_apk(&ui, &mut s, &e.path); }
             Kind::Other => {
+                s.fx.viewer_file = None;
                 f.set_viewer_title(e.name.into());
                 f.set_viewer_pos("".into());
                 f.set_viewer("none".into());
             }
         }
+        push_actions(&ui, &s.fx);
     }));
     f.on_next(with!(ui, st, |ui, s| {
         let v = ui.global::<Files>().get_viewer();
@@ -616,6 +755,8 @@ pub fn wire(ui: &AppWindow, st: &Shared) {
         f.set_viewer_image(Image::default());
         f.set_viewer_text("".into());
         s.fx.pdf = None;
+        s.fx.viewer_file = None;
+        push_actions(&ui, &s.fx);
     }));
     f.on_play_pause(with!(ui, st, |ui, s| {
         if let Some(p) = s.fx.player.as_mut() {
@@ -748,6 +889,9 @@ pub fn wire(ui: &AppWindow, st: &Shared) {
             Err(e) => e,
         });
     }));
+    f.on_set_ringtone(with!(ui, st, |ui, s| { set_custom_sound(&ui, &mut s, "ringtone"); }));
+    f.on_set_notif_sound(with!(ui, st, |ui, s| { set_custom_sound(&ui, &mut s, "notif"); }));
+    f.on_print_file(with!(ui, st, |ui, s| { print_file(&ui, &mut s); }));
     f.on_remove_selected(with!(ui, st, |ui, s| {
         if s.fx.sel.is_empty() {
             return;

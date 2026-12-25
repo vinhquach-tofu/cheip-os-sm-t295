@@ -551,6 +551,9 @@ export component SettingsApp inherits Rectangle {
             label: r; on: Sys.notif-tone == i;
             clicked => { Sys.pref("notif_tone", i); Sys.preview-tone(i); }
         }
+        Header { text: @tr("   Custom sounds"); }
+        MainRow { icon: Icons.music; hue: 1; label: @tr("Phone ringtone from files"); detail: @tr("Pick a .wav, .ogg, .mp3, .m4a or .flac file"); clicked => { Settings.row-clicked("nav:ringtone"); } }
+        MainRow { icon: Icons.bell-f; hue: 2; label: @tr("Notification sound from files"); detail: @tr("Pick a custom sound or reset to built-in"); clicked => { Settings.row-clicked("nav:notifsound"); } }
         Rectangle { height: 14px; }
         SwitchItem { first: true; label: @tr("Vibrate when ringing"); detail: @tr("Also vibrate for calls"); on: Sys.vibrate-on-ring; toggled(v) => { Sys.vibrate-on-ring = v; Sys.pref("vibrate_ring", v ? 1 : 0); } }
         SwitchItem { label: @tr("Charging sound"); detail: @tr("When you plug in the charger"); on: Sys.snd-charge; toggled(v) => { Sys.pref("snd_charge", v ? 1 : 0); } }
@@ -636,11 +639,8 @@ export component SettingsApp inherits Rectangle {
             detail: @tr("Show floating FPS, CPU temperature, RAM & battery overlay");
             on: Sys.perf-hud; toggled(v) => { Settings.row-toggled("p:perf_hud", v); }
         }
-        MainRow { first: true; last: true; icon: Icons.clock-f; hue: 2; label: @tr("Always-On Display & StandBy"); detail: @tr("Clock styles, accent colors, media controls & pocket mode"); clicked => { Settings.open-page("aod"); } }
         Header { text: @tr("   Night Light"); }
-        SwitchItem { first: true; label: @tr("Night Light"); detail: @tr("Tints the screen amber, easier on the eyes"); on: Sys.night-alpha > 0.001; toggled(v) => { Settings.row-toggled("p:nightlight", v); } }
-        MainRow { last: true; icon: Icons.nightlight-f; hue: 1; label: @tr("Night Light settings"); detail: @tr("Intensity and schedule"); clicked => { Settings.row-clicked("nav:nightlight"); } }
-        MainRow { first: true; last: true; icon: Icons.gesture-f; hue: 3; label: @tr("Gestures"); detail: @tr("What pressing power twice opens"); clicked => { Settings.row-clicked("nav:gestures"); } }
+        MainRow { first: true; last: true; icon: Icons.nightlight-f; hue: 1; label: @tr("Night Light"); detail: @tr("Tint, intensity and schedule"); clicked => { Settings.row-clicked("nav:nightlight"); } }
         Header { text: @tr("   Display size"); }
         // everything on the screen smaller or larger: a step of this screen's own scale
         for r[i] in ["Small", "Default", "Large"]: RadioRow {
@@ -1445,6 +1445,34 @@ export component SettingsApp inherits Rectangle {
                 PillButton { label: @tr("Save"); solid: true; clicked => { if (nf.text != "") { Settings.name-done(nf.text); } } }
             }
             init => { nf.focus-it(); nf.select-all-text(); }
+        }
+    }
+    // A text asked from a row that runs an action (APN editor, SIM PIN, ...)
+    if Settings.prompt-open: Rectangle {
+        background: Theme.scrim.with-alpha(0.45);
+        TouchArea { clicked => { Settings.prompt-open = false; } }
+        Rectangle {
+            x: 24px; width: root.width - 48px; height: 210px;
+            y: max(40px, (root.height - self.height) / 2 - 80px);
+            border-radius: 28px; background: Theme.container-high;
+            TouchArea { }
+            Text {
+                x: 24px; y: 22px; width: parent.width - 48px;
+                text: Settings.prompt-title; overflow: elide;
+                color: Theme.on-surface; font-family: Theme.display; font-size: 22px; font-weight: 500;
+            }
+            pf := Field {
+                x: 20px; y: 68px; width: parent.width - 40px;
+                text: Settings.prompt-text; placeholder: Settings.prompt-hint;
+                kind: Settings.prompt-secret ? InputType.password : InputType.text;
+                accepted(t) => { Settings.prompt-done(t); }
+            }
+            HorizontalLayout {
+                x: 20px; y: 144px; width: parent.width - 40px; height: 44px; spacing: 8px; alignment: end;
+                PillButton { label: @tr("Cancel"); clicked => { Settings.prompt-open = false; } }
+                PillButton { label: @tr("Save"); solid: true; clicked => { Settings.prompt-done(pf.text); } }
+            }
+            init => { pf.focus-it(); pf.select-all-text(); }
         }
     }
     // Choice sheet: only mounted when open (zero idle ListView overhead)

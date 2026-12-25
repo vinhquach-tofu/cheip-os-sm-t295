@@ -210,6 +210,9 @@ export global Sys {
     in property <string> lock-left-glyph;
     in property <string> lock-right-glyph;
     in property <bool> lock-notifs: true;
+    // Lock screen notification style: 0 full list (cards), 1 icons only,
+    // 2 cards with hidden content (unlock to see), 3 don't show notifications
+    in property <int> lock-notif-style: 0;
     // the PIN or pattern typed on the lock screen: true when it is right
     pure callback lock-check(string) -> bool;
     // one icon per app with notifications, for the status bar and lock screen
@@ -318,6 +321,17 @@ export global Sys {
     callback android-toggle();
     in property <bool> android-warm: false;
     callback android-warm-set(bool);
+    // Developer options: pointer/tap overlay, network speed, edge lighting
+    in-out property <bool> show-taps: false;
+    in property <bool> tap-on: false;
+    in property <float> tap-x: 0;
+    in property <float> tap-y: 0;
+    in property <float> tap-dx: 0;
+    in property <float> tap-dy: 0;
+    in property <bool> net-speed-on: false;
+    in property <string> net-speed-text: "";
+    in-out property <bool> edge-light-on: false;
+    in-out property <int> edge-pulse: 0;
 }
 
 export struct WlLayer { x: length, y: length, w: length, h: length, img: image }
@@ -639,6 +653,15 @@ export global Phone {
     in property <string> modem-label: "Modem not available";
     in-out property <int> tab: 0;
     in-out property <string> dial: "";
+    // USSD session popup: carrier replies and interactive menus
+    in-out property <bool> ussd-open: false;
+    in property <string> ussd-code: "";
+    in property <string> ussd-text: "";
+    in-out property <string> ussd-entry: "";
+    in property <bool> ussd-interactive: false;
+    in property <bool> ussd-busy: false;
+    callback ussd-reply(string);
+    callback ussd-cancel();
     in property <[CallRow]> recents;
     in property <[ContactRow]> contacts;
     in property <bool> in-call: false;
@@ -1034,6 +1057,9 @@ export global Files {
     // copy or move waiting for a destination: "", "copy", "move"
     in property <string> clip-mode: "";
     in property <int> clip-count: 0;
+    // single-file actions: custom ringtone / notification sound, printing
+    in property <bool> can-ringtone: false;
+    in property <bool> can-print: false;
     // a file job running on its own thread
     in property <bool> busy: false;
     in property <string> busy-label: "";
@@ -1045,6 +1071,9 @@ export global Files {
     callback paste();
     callback rename-selected(string);
     callback remove-selected();
+    callback set-ringtone();
+    callback set-notif-sound();
+    callback print-file();
     // Installatore APK
     in-out property <bool> apk-shown: false;
     in property <string> apk-label: "";
@@ -1095,6 +1124,14 @@ export global Settings {
     in property <string> name-title;
     in property <string> name-text;
     callback name-done(string);
+    // a text asked from a row that runs an action (APN, PIN, ...)
+    in-out property <bool> prompt-open: false;
+    in property <string> prompt-title;
+    in property <string> prompt-text;
+    in property <string> prompt-hint;
+    in property <bool> prompt-secret: false;
+    in property <string> prompt-key;
+    callback prompt-done(string);
     in-out property <string> page: "";
     // Lock screen setup: 1 choose a PIN, 2 a pattern; verify the current one first
     in-out property <int> lock-setup: 0;

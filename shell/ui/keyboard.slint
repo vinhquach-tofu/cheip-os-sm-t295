@@ -37,6 +37,8 @@ export global Kbd {
     in-out property <bool> selecting: false;
     // the list of copied texts in place of the keys
     in-out property <bool> clip-open: false;
+    // the emoji picker: only in messaging apps (enter-mode == "send"), never in Code
+    in-out property <bool> emoji-open: false;
     // a copied text tapped in the list: typed into the field
     callback paste-clip(string);
     // Multi-language keyboard engine (EN, VI Telex/VNI, FR, DE, ES, RU, JA, KO)
@@ -269,6 +271,8 @@ export component Keyboard inherits Rectangle {
     property <length> bot-h: root.compact ? 46px : 68px;
     property <length> gap: root.compact ? 5px : 8px;
     property <length> keys-h: 3 * root.row-h + root.bot-h + 3 * root.gap;
+    // emoji picker category: smileys, hearts, objects, animals
+    property <string> ecat: "smileys";
     background: Theme.container;
     init => { Kbd.kw = root.width; }
     changed width => { Kbd.kw = root.width; }
@@ -283,13 +287,14 @@ export component Keyboard inherits Rectangle {
         HorizontalLayout {
             height: root.bar-h;
             spacing: 4px;
-            EditKey { icon: Icons.text; label: @tr("Select all"); on: Kbd.selecting; tap => { Kbd.edit("a"); Kbd.selecting = true; Kbd.clip-open = false; Kbd.lang-picker = false; } }
+            EditKey { icon: Icons.text; label: @tr("Select all"); on: Kbd.selecting; tap => { Kbd.edit("a"); Kbd.selecting = true; Kbd.clip-open = false; Kbd.lang-picker = false; Kbd.emoji-open = false; } }
             if Kbd.selecting: EditKey { icon: Icons.copy; label: @tr("Copy"); tap => { Kbd.edit("c"); Kbd.selecting = false; } }
             if Kbd.selecting: EditKey { label: @tr("Cut"); tap => { Kbd.edit("x"); Kbd.selecting = false; } }
             if Kbd.clips.length > 0 && !Kbd.selecting: EditKey { icon: Icons.paste; label: @tr("Paste"); tap => { Kbd.paste-clip(Kbd.clips[0]); } }
             Rectangle { }
-            EditKey { icon: Icons.world-f; label: Kbd.active-short; on: Kbd.lang-picker || Kbd.active-lang != "en"; tap => { Kbd.lang-picker = !Kbd.lang-picker; Kbd.clip-open = false; } }
-            if Kbd.clips.length > 0: EditKey { icon: Icons.history; label: Kbd.selecting ? "" : @tr("Clipboard"); on: Kbd.clip-open; tap => { Kbd.clip-open = !Kbd.clip-open; Kbd.lang-picker = false; Kbd.selecting = false; } }
+            EditKey { icon: Icons.world-f; label: Kbd.active-short; on: Kbd.lang-picker || Kbd.active-lang != "en"; tap => { Kbd.lang-picker = !Kbd.lang-picker; Kbd.clip-open = false; Kbd.emoji-open = false; } }
+            if Kbd.enter-mode == "send": EditKey { icon: Icons.emoji; label: ""; on: Kbd.emoji-open; tap => { Kbd.emoji-open = !Kbd.emoji-open; Kbd.clip-open = false; Kbd.lang-picker = false; Kbd.selecting = false; } }
+            if Kbd.clips.length > 0: EditKey { icon: Icons.history; label: Kbd.selecting ? "" : @tr("Clipboard"); on: Kbd.clip-open; tap => { Kbd.clip-open = !Kbd.clip-open; Kbd.lang-picker = false; Kbd.emoji-open = false; Kbd.selecting = false; } }
         }
 
         // Inline quick keyboard language picker (tap Globe or language pill)
@@ -347,9 +352,50 @@ export component Keyboard inherits Rectangle {
             }
         }
 
-        if !Kbd.clip-open && !Kbd.lang-picker: Row { keys: Kbd.symbols ? (Kbd.sym2 ? ["~","`","|","\\","^","%","$","£","¥","°"] : ["1","2","3","4","5","6","7","8","9","0"]) : Kbd.row1; }
-        if !Kbd.clip-open && !Kbd.lang-picker: Row { inset: Kbd.symbols || Kbd.row2.length >= 10 ? 0px : 14px; keys: Kbd.symbols ? (Kbd.sym2 ? ["<",">","[","]","{","}","¢","§","©","¶"] : ["@","#","€","_","&","-","+","(",")","/"]) : Kbd.row2; }
-        if !Kbd.clip-open && !Kbd.lang-picker: HorizontalLayout {
+        // Emoji picker (messaging apps only): compact panel with categories,
+        // Backspace and ABC to return to the letters
+        if Kbd.emoji-open && Kbd.enter-mode == "send" && !Kbd.clip-open && !Kbd.lang-picker: Rectangle {
+            height: root.keys-h;
+            VerticalLayout {
+                spacing: 6px;
+                HorizontalLayout {
+                    height: 34px; spacing: 5px;
+                    for c in [{ k: "smileys", t: @tr("Smileys") }, { k: "hearts", t: @tr("Hearts") }, { k: "objects", t: @tr("Reactions") }, { k: "animals", t: @tr("Animals") }]: Rectangle {
+                        horizontal-stretch: 1; min-width: 50px; border-radius: 12px;
+                        background: root.ecat == c.k ? Theme.primary : (cat.pressed ? Theme.container-highest : Theme.container-high);
+                        Text { text: c.t; color: root.ecat == c.k ? Theme.on-primary : Theme.on-surface; font-family: Theme.body; font-size: 12px; font-weight: 600; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
+                        cat := TouchArea { clicked => { root.ecat = c.k; Kbd.click(); } }
+                    }
+                }
+                Flickable {
+                    width: parent.width; height: parent.height - 40px;
+                    content-height: eg.preferred-height + 8px;
+                    eg := GridLayout {
+                        width: parent.width;
+                        spacing: 4px;
+                        for e in (root.ecat == "hearts" ? ["❤️","🧡","💛","💚","💙","💜","🖤","🤍","💕","💞","💓","💗","💖","💘","💝","😍","🥰","😘","😻","💔","❣️","💋","👋","👍","👎","👏","🙏","🙌","👌","✌️","🤞","🤟"] : root.ecat == "objects" ? ["🔥","⭐","✨","🎉","🎊","🎁","💯","✅","❌","⚡","💡","🎵","🎶","📷","📱","💻","⏰","☕","🍕","🍔","⚽","🎮","🏆","🚀","🌈","☀️","🌙","💤","💬","📌","🔔","❤"] : root.ecat == "animals" ? ["🐶","🐱","🐭","🐹","🐰","🦊","🐻","🐼","🐨","🐯","🦁","🐮","🐷","🐸","🐵","🐔","🐧","🐦","🐤","🦄","🐝","🦋","🐌","🐢","🐍","🐙","🐬","🐳","🐟","🌸","🌹","🌻"] : ["😀","😃","😄","😁","😆","😅","😂","🤣","😊","😇","🙂","🙃","😉","😌","😍","🥰","😘","😗","😙","😚","😋","😛","😝","😜","🤪","🤨","🧐","🤓","😎","🤩","🥳","😏","😒","😞","😔","😟","😕","🙁","☹️","😣","😖","😫","😩","🥺","😢","😭","😤","😠","😡","🤬","🤯","😳","🥵","🥶","😱","😨","😰","😥","😓","🤗","🤔","🤭","🤫","🤥","😶","😐","😑","😬","🙄","😯","😦","😧","😮","😲","🥱","😴","🤤","😪","😵","🤐","🥴","🤢","🤮","🤧","😷","🤒","🤕"]): Rectangle {
+                            height: 42px; border-radius: 12px;
+                            background: et.pressed ? Theme.primary-container : Theme.container-high;
+                            Text { text: e; font-size: 23px; font-family: "Noto Color Emoji"; horizontal-alignment: center; vertical-alignment: center; }
+                            et := TouchArea {
+                                pointer-event(ev) => { if (ev.kind == PointerEventKind.down) { Kbd.click(); } }
+                                clicked => { Kbd.key(e); }
+                            }
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    height: root.bot-h; spacing: 5px;
+                    KeyCap { horizontal-stretch: 1.4; tall: true; label: @tr("ABC"); accent: true; tap => { Kbd.emoji-open = false; Kbd.symbols = false; } }
+                    KeyCap { horizontal-stretch: 2.0; tall: true; label: Kbd.active-label; tap => { Kbd.key(" "); } }
+                    KeyCap { horizontal-stretch: 1.5; tall: true; icon: Icons.backspace; accent: true; repeat: true; tap => { Kbd.key(Key.Backspace); } }
+                }
+            }
+        }
+
+        if !Kbd.clip-open && !Kbd.lang-picker && !Kbd.emoji-open: Row { keys: Kbd.symbols ? (Kbd.sym2 ? ["~","`","|","\\","^","%","$","£","¥","°"] : ["1","2","3","4","5","6","7","8","9","0"]) : Kbd.row1; }
+        if !Kbd.clip-open && !Kbd.lang-picker && !Kbd.emoji-open: Row { inset: Kbd.symbols || Kbd.row2.length >= 10 ? 0px : 14px; keys: Kbd.symbols ? (Kbd.sym2 ? ["<",">","[","]","{","}","¢","§","©","¶"] : ["@","#","€","_","&","-","+","(",")","/"]) : Kbd.row2; }
+        if !Kbd.clip-open && !Kbd.lang-picker && !Kbd.emoji-open: HorizontalLayout {
             spacing: 5px;
             KeyCap {
                 horizontal-stretch: 1.5;
@@ -364,7 +410,7 @@ export component Keyboard inherits Rectangle {
             Row { horizontal-stretch: 7; keys: Kbd.symbols ? (Kbd.sym2 ? ["=","÷","×","«","»","•","…"] : ["*","\"","'",":",";","!","?"]) : Kbd.row3; }
             KeyCap { horizontal-stretch: 1.5; icon: Icons.backspace; accent: true; repeat: true; tap => { Kbd.key(Key.Backspace); Kbd.selecting = false; } }
         }
-        if !Kbd.clip-open && !Kbd.lang-picker: HorizontalLayout {
+        if !Kbd.clip-open && !Kbd.lang-picker && !Kbd.emoji-open: HorizontalLayout {
             height: root.bot-h;
             spacing: 5px;
             KeyCap { horizontal-stretch: 1.4; tall: true; label: Kbd.symbols ? @tr("ABC") : "?123"; accent: true; tap => { Kbd.symbols = !Kbd.symbols; Kbd.sym2 = false; Kbd.shift = false; } }
