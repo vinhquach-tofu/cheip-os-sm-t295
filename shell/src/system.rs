@@ -17,6 +17,23 @@ fn class_dirs(class: &str) -> Vec<PathBuf> {
     v
 }
 
+/// Mount point of the microSD card, if one is mounted (mmcblk1*)
+pub fn sd_mount() -> Option<PathBuf> {
+    let s = fs::read_to_string("/proc/mounts").ok()?;
+    for l in s.lines() {
+        let mut it = l.split_whitespace();
+        let dev = it.next().unwrap_or("");
+        let mp = it.next().unwrap_or("");
+        if dev.starts_with("/dev/mmcblk1") && !mp.is_empty() {
+            let p = PathBuf::from(mp.replace("\\040", " "));
+            if p.is_dir() {
+                return Some(p);
+            }
+        }
+    }
+    None
+}
+
 /// True when the kernel exposes a real hardware fuel gauge (`capacity` sysfs)
 /// such as pmi632-battery on SM-T295 (no voltage-curve rate-limiting needed).
 pub fn has_hw_fuel_gauge() -> bool {
@@ -1675,12 +1692,24 @@ pub fn has_windows_boot() -> bool {
         .unwrap_or(false))
 }
 
-/// The helper's output (Android queries): None when it failed
-pub fn helper_out(args: &[&str]) -> Option<String> {
+/// Like helper_out, but keeps the first line of stderr so the UI can say
+/// what actually went wrong (printer not configured, lpadmin refused, ...)
+pub fn helper_try(args: &[&str]) -> Result<String, String> {
     let mut full = vec!["/usr/libexec/cheip/cheip-helper"];
     full.extend_from_slice(args);
-    let o = Command::new("doas").args(&full).output().ok()?;
-    o.status.success().then(|| String::from_utf8_lossy(&o.stdout).into_owned())
+    let o = Command::new("doas").args(&full).output().map_err(|e| e.to_string())?;
+    if o.status.success() {
+        Ok(String::from_utf8_lossy(&o.stdout).into_owned())
+    } else {
+        let e = String::from_utf8_lossy(&o.stderr);
+        let line = e.lines().map(|l| l.trim()).find(|l| !l.is_empty()).unwrap_or("command failed");
+        Err(line.chars().take(140).collect())
+    }
+}
+
+/// The helper's output (Android queries): None when it failed
+pub fn helper_out(args: &[&str]) -> Option<String> {
+    helper_try(args).ok()
 }
 
 /// Android's keyboard on text fields: one setting inside Android, set once
@@ -2130,27 +2159,174 @@ pub fn saver_words() -> String {
 
 /// Volume ALSA 0..1 (la shell gira fuori dalla sessione utente, niente PipeWire)
 pub fn volume() -> Option<f32> {
-    let ctl = mixer_control()?;
+    let names = scontrol_names()?;
+    let ctl = pick_control(&names)?;
     if ctl.starts_with("RX4 Digital") || ctl.starts_with("RX3 Digital") {
-        // Codec digital gain (WCD9306/9302): read in dB from RX1, the slider
-        // maps -40..0 dB (the summed speaker path runs 6 dB lower)
+        // Codec digital gain (WCD9306/9302 or SM-T295): read in dB from RX1.
+        // The Lumia speaker sums both channels and sits lower; SM-T295 uses
+        // 0 dB (value 84) as its top for RX1/RX2/RX3.
+        let top = if is_sm_t295_audio(&names) { 0 } else { HP_TOP_DB };
         let out = Command::new("amixer").args(["get", "RX1 Digital"]).output().ok()?;
-        return parse_db(&String::from_utf8_lossy(&out.stdout)).map(|db| db_to_level(db - HP_TOP_DB as f32));
+        return parse_db(&String::from_utf8_lossy(&out.stdout)).map(|db| db_to_level(db - top as f32));
     }
     let out = Command::new("amixer").args(["-M", "get", &ctl]).output().ok()?;
     parse_volume(&String::from_utf8_lossy(&out.stdout))
 }
 
-/// The volume control of the current output: Master on a sound card, the
-/// headphones' own A2DP control when the sound goes to Bluetooth (bluealsa)
-fn mixer_control() -> Option<String> {
+/// Simple mixer control names reported by amixer for the default card
+fn scontrol_names() -> Option<Vec<String>> {
     let out = Command::new("amixer").arg("scontrols").output().ok()?;
     let names: Vec<String> = String::from_utf8_lossy(&out.stdout)
         .lines()
         .filter_map(|l| l.split_once('\'').map(|(_, r)| r.rsplit_once('\'').map(|(n, _)| n.to_string()).unwrap_or_default()))
         .filter(|n| !n.is_empty())
         .collect();
-    pick_control(&names)
+    if names.is_empty() { None } else { Some(names) }
+}
+
+/// SM-T295 (SDM429 + dual AW87319 speaker amps) exposes "Speaker Amp Left
+/// Mode" and "Speaker Switch"; the Lumia WCD9306/9302 codecs do not.
+pub fn is_sm_t295_audio(names: &[String]) -> bool {
+    names.iter().any(|n| n == "Speaker Amp Left Mode") && names.iter().any(|n| n == "Speaker Switch")
+}
+
+/// SM-T295 audio card id from /proc/asound/cards (" 0 [samsunggtowifi ]: ...")
+fn sm_t295_card() -> Option<String> {
+    let cards = fs::read_to_string("/proc/asound/cards").ok()?;
+    for l in cards.lines() {
+        if l.contains("samsung-gtowifi") || l.contains("samsunggtowifi") {
+            if let Some((_, r)) = l.split_once('[') {
+                if let Some((id, _)) = r.split_once(']') {
+                    let id = id.trim();
+                    if !id.is_empty() {
+                        return Some(id.to_string());
+                    }
+                }
+            }
+        }
+    }
+    None
+}
+
+/// True when headphones are plugged into the SM-T295 3.5 mm jack. Mainline
+/// exposes it as the "samsung-gtowifi Headset Jack" input device with EV_SW
+/// bits (SW_HEADPHONE_INSERT = bit 2); there is no ALSA jack kcontrol and no
+/// /sys/class/switch entry. EVIOCGSW reads the current switch state.
+#[cfg(all(unix, feature = "native"))]
+pub fn headphone_plugged() -> bool {
+    use std::os::unix::io::AsRawFd;
+    let Ok(dir) = fs::read_dir("/dev/input") else { return false };
+    for e in dir.flatten() {
+        let fname = e.file_name();
+        let Some(fname) = fname.to_str() else { continue };
+        if !fname.starts_with("event") {
+            continue;
+        }
+        let Ok(f) = fs::File::open(e.path()) else { continue };
+        let fd = f.as_raw_fd();
+        let mut name = [0u8; 256];
+        // EVIOCGNAME(256) = _IOC(_IOC_READ, 'E', 0x06, 256)
+        let n = unsafe { libc::ioctl(fd, 0x8100_4506u32 as _, name.as_mut_ptr()) };
+        if n <= 0 {
+            continue;
+        }
+        let dev = String::from_utf8_lossy(&name[..(n as usize).min(name.len()).saturating_sub(1)]).to_string();
+        if !dev.contains("Headset") {
+            continue;
+        }
+        let mut sw: libc::c_ulong = 0;
+        // EVIOCGSW(sizeof(unsigned long)) = _IOC(_IOC_READ, 'E', 0x18, size)
+        let sz = std::mem::size_of::<libc::c_ulong>() as u64;
+        let req = (2u64 << 30) | (sz << 16) | ((b'E' as u64) << 8) | 0x18;
+        if unsafe { libc::ioctl(fd, req as _, &mut sw) } == 0 {
+            return (sw & (1 << 2)) != 0;
+        }
+    }
+    false
+}
+
+#[cfg(not(all(unix, feature = "native")))]
+pub fn headphone_plugged() -> bool {
+    false
+}
+
+/// Last jack state the SM-T295 playback route was set for: 2 = not set yet.
+static SM_T295_JACK: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(2);
+
+/// Route the SM-T295 codec for the current output. The mainline card
+/// (samsunggtowifi: MSM8916 WCD + dual AW87319) has no UCM profile that raw
+/// ALSA apps apply, so mpv/aplay/GStreamer left `RX3 MIX1 INP1` at ZERO and
+/// `SPK DAC Switch` off: the speaker was completely silent. Speaker: RX3 fed
+/// by RX1/RX2, SPK DAC on, amp mode Speaker, Speaker Switch on. Headphones:
+/// RX1/RX2 -> RDAC2/HPHL/HPHR, SPK DAC off, RX3 inputs ZERO. Digital volumes
+/// (0 dB = 84 top on RX1/RX2/RX3) are set separately by set_volume().
+fn sm_t295_apply(jack: bool) {
+    let Some(card) = sm_t295_card() else { return };
+    let mut script = String::from(
+        "cset name='PRI_MI2S_RX Audio Mixer MultiMedia1' 1\n\
+         cset name='RX1 MIX1 INP1' RX1\n\
+         cset name='RX2 MIX1 INP1' RX2\n\
+         cset name='RDAC2 MUX' RX2\n\
+         cset name='HPHL' Switch\n\
+         cset name='HPHR' Switch\n",
+    );
+    if jack {
+        script.push_str(
+            "cset name='SPK DAC Switch' off\n\
+             cset name='RX3 MIX1 INP1' ZERO\n\
+             cset name='RX3 MIX1 INP2' ZERO\n\
+             cset name='Speaker Switch' off\n\
+             cset name='Headphones Switch' on\n",
+        );
+    } else {
+        script.push_str(
+            "cset name='RX3 MIX1 INP1' RX1\n\
+             cset name='RX3 MIX1 INP2' RX2\n\
+             cset name='SPK DAC Switch' on\n\
+             cset name='Speaker Amp Left Mode' Speaker\n\
+             cset name='Speaker Amp Right Mode' Speaker\n\
+             cset name='Headphones Switch' off\n\
+             cset name='Speaker Switch' on\n",
+        );
+    }
+    if let Ok(mut child) = Command::new("amixer")
+        .args(["-q", "-c", &card, "-s"])
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+    {
+        use std::io::Write;
+        if let Some(mut stdin) = child.stdin.take() {
+            let _ = stdin.write_all(script.as_bytes());
+        }
+        let _ = child.wait();
+    }
+}
+
+/// Apply the SM-T295 playback route (no-op on other codecs). `force` re-applies
+/// it even if the jack state did not change (after a call or a BT handoff).
+pub fn sm_t295_route(force: bool) {
+    let Some(names) = scontrol_names() else { return };
+    if !is_sm_t295_audio(&names) {
+        return;
+    }
+    let jack = headphone_plugged();
+    let cur = if jack { 1u8 } else { 0u8 };
+    if !force && SM_T295_JACK.load(std::sync::atomic::Ordering::Relaxed) == cur {
+        return;
+    }
+    SM_T295_JACK.store(cur, std::sync::atomic::Ordering::Relaxed);
+    sm_t295_apply(jack);
+}
+
+/// Cheap once-a-second check from the shell clock: follows the headphone jack.
+pub fn sm_t295_jack_tick() {
+    let jack = headphone_plugged();
+    let cur = if jack { 1u8 } else { 0u8 };
+    if SM_T295_JACK.load(std::sync::atomic::Ordering::Relaxed) != cur {
+        sm_t295_route(true);
+    }
 }
 
 pub fn pick_control(names: &[String]) -> Option<String> {
@@ -2197,14 +2373,17 @@ const HP_TOP_DB: i32 = -4;
 const SPK_TOP_DB: i32 = -12;
 
 pub fn set_volume(v: f32) {
-    let Some(ctl) = mixer_control() else { return };
+    let Some(names) = scontrol_names() else { return };
+    let Some(ctl) = pick_control(&names) else { return };
     if ctl.starts_with("RX4 Digital") || ctl.starts_with("RX3 Digital") {
         // Speaker (RX4 on the WCD9306, RX3 on the WCD9302) and headphones or
         // earpiece (RX1, RX2) together, so the level does not jump when the
-        // output changes. The speaker sums both channels: 6 dB less there
+        // output changes. On the Lumia the speaker sums both channels and
+        // runs 6 dB lower; SM-T295 keeps 0 dB (84) on all three paths.
+        let (hp_top, spk_top) = if is_sm_t295_audio(&names) { (0, 0) } else { (HP_TOP_DB, SPK_TOP_DB) };
         let raw = level_to_db(v);
-        let d = if raw <= -84 { -84 } else { raw + HP_TOP_DB };
-        let spk = if raw <= -84 { -84 } else { raw + SPK_TOP_DB };
+        let d = if raw <= -84 { -84 } else { raw + hp_top };
+        let spk = if raw <= -84 { -84 } else { raw + spk_top };
         let spk_ctl = if ctl.starts_with("RX4") { "RX4 Digital" } else { "RX3 Digital" };
         // "--": a level like -16dB was read as options and amixer refused
         // every change (the volume never moved on the codec, 05/12)
@@ -2334,6 +2513,12 @@ pub fn audio_route() {
     let have = fs::read_to_string(ASOUND_CONF).ok().and_then(|t| t.lines().next().map(str::to_string));
     if have.as_deref() != Some(want.as_str()) {
         helper(&["audio-route", bt.as_deref().unwrap_or("phone")]);
+    }
+    if bt.is_none() {
+        sm_t295_route(false);
+    } else {
+        // Bluetooth owns the ALSA default: re-apply the codec route when it goes away
+        SM_T295_JACK.store(2, std::sync::atomic::Ordering::Relaxed);
     }
 }
 

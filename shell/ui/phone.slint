@@ -24,7 +24,7 @@ component Key inherits Rectangle {
     }
     if root.letters != "": Text {
         y: root.height * 0.64; width: root.width; height: root.height * 0.3;
-        text: root.letters; color: Theme.on-surface-variant; font-family: Theme.body; font-size: 10px; font-weight: 600; letter-spacing: 1.5px;
+        text: root.letters; color: Theme.on-surface-variant; font-family: Theme.body; font-size: (10px * Theme.font-scale); font-weight: 600; letter-spacing: 1.5px;
         horizontal-alignment: center; vertical-alignment: top;
     }
     ta := TouchArea {
@@ -61,12 +61,12 @@ component PersonRow inherits Rectangle {
     }
     VerticalLayout {
         x: 74px; width: root.width - 74px - (root.call-button ? 64px : 12px) - (root.trailing != "" ? tr.preferred-width + 8px : 0px); alignment: center; spacing: 2px;
-        Text { text: root.name; color: root.alert ? Theme.error : Theme.on-surface; font-family: Theme.body; font-size: 16px; font-weight: 500; overflow: elide; }
-        if root.detail != "": Text { text: root.detail; color: root.alert ? Theme.error.with-alpha(0.8) : Theme.on-surface-variant; font-family: Theme.body; font-size: 13px; overflow: elide; }
+        Text { text: root.name; color: root.alert ? Theme.error : Theme.on-surface; font-family: Theme.body; font-size: (16px * Theme.font-scale); font-weight: 500; overflow: elide; }
+        if root.detail != "": Text { text: root.detail; color: root.alert ? Theme.error.with-alpha(0.8) : Theme.on-surface-variant; font-family: Theme.body; font-size: (13px * Theme.font-scale); overflow: elide; }
     }
     tr := Text {
         x: root.width - self.width - (root.call-button ? 64px : 16px); height: root.height;
-        text: root.trailing; color: Theme.on-surface-variant; font-family: Theme.body; font-size: 12px; vertical-alignment: center;
+        text: root.trailing; color: Theme.on-surface-variant; font-family: Theme.body; font-size: (12px * Theme.font-scale); vertical-alignment: center;
     }
     ta := TouchArea { clicked => { root.clicked(); } }
     if root.call-button: RoundButton {
@@ -90,7 +90,7 @@ component SheetAction inherits Rectangle {
     }
     Text {
         y: 54px; width: root.width; horizontal-alignment: center; overflow: elide;
-        text: root.label; color: Theme.on-surface; font-family: Theme.body; font-size: 12px; font-weight: 600;
+        text: root.label; color: Theme.on-surface; font-family: Theme.body; font-size: (12px * Theme.font-scale); font-weight: 600;
     }
     sa := TouchArea { clicked => { root.clicked(); } }
 }
@@ -147,7 +147,7 @@ export component PhoneApp inherits Rectangle {
         x: parent.width - self.width - 68px; y: root.land ? 30px : 46px; height: 28px;
         width: min(wt.preferred-width + 24px, root.width * 0.45);
         border-radius: 14px; background: Theme.container-high;
-        wt := Text { x: 12px; width: parent.width - 24px; text: Phone.modem-label; color: Theme.on-surface-variant; font-family: Theme.body; font-size: 11px; overflow: elide; horizontal-alignment: center; }
+        wt := Text { x: 12px; width: parent.width - 24px; text: Phone.modem-label; color: Theme.on-surface-variant; font-family: Theme.body; font-size: (11px * Theme.font-scale); overflow: elide; horizontal-alignment: center; }
     }
 
     // Tastierino
@@ -184,7 +184,7 @@ export component PhoneApp inherits Rectangle {
             // backspace: tap removes a digit, long press clears
             if kp.compact && !root.land && Phone.matches.length > 0: Text {
                 x: 20px; y: parent.height - 20px; width: parent.width - 84px; horizontal-alignment: center; overflow: elide;
-                text: Phone.matches[0].name; color: Theme.primary; font-family: Theme.body; font-size: 11px; font-weight: 600;
+                text: Phone.matches[0].name; color: Theme.primary; font-family: Theme.body; font-size: (11px * Theme.font-scale); font-weight: 600;
             }
             if Phone.dial != "": bs := Rectangle {
                 x: parent.width - 58px; y: (parent.height - 48px) / 2; width: 48px; height: 48px; border-radius: bsa.pressed ? 14px : 24px;
@@ -212,10 +212,10 @@ export component PhoneApp inherits Rectangle {
             Avatar { x: 8px; y: 6px; size: 40px; initial: Phone.matches[0].initial; }
             VerticalLayout {
                 x: 58px; width: parent.width - 58px - 12px; alignment: center; spacing: 1px;
-                Text { text: Phone.matches[0].name; color: Theme.on-secondary-container; font-family: Theme.body; font-size: 15px; font-weight: 600; overflow: elide; }
+                Text { text: Phone.matches[0].name; color: Theme.on-secondary-container; font-family: Theme.body; font-size: (15px * Theme.font-scale); font-weight: 600; overflow: elide; }
                 Text {
                     text: Phone.matches[0].number + (Phone.matches.length > 1 ? "  ·  " + (Phone.matches.length - 1) + @tr(" more") : "");
-                    color: Theme.on-secondary-container.with-alpha(0.75); font-family: Theme.body; font-size: 12px; overflow: elide;
+                    color: Theme.on-secondary-container.with-alpha(0.75); font-family: Theme.body; font-size: (12px * Theme.font-scale); overflow: elide;
                 }
             }
             mta := TouchArea { clicked => { Phone.dial = Phone.matches[0].number; Phone.dial-search(Phone.dial); } }
@@ -260,7 +260,7 @@ export component PhoneApp inherits Rectangle {
                     spacing: 2px;
                     if c.day != "": Text {
                         height: 40px; vertical-alignment: bottom; text: c.day;
-                        color: Theme.primary; font-family: Theme.body; font-size: 13px; font-weight: 700;
+                        color: Theme.primary; font-family: Theme.body; font-size: (13px * Theme.font-scale); font-weight: 700;
                     }
                     if c.day != "": Rectangle { height: 6px; }
                     PersonRow {
@@ -301,7 +301,7 @@ export component PhoneApp inherits Rectangle {
                         if c.section == "Favorites": VerticalLayout { alignment: end; padding-bottom: 2px; Icon { d: Icons.star-f; size: 14px; tint: Theme.primary; } }
                         Text {
                             vertical-alignment: bottom; text: c.section;
-                            color: Theme.primary; font-family: Theme.body; font-size: 13px; font-weight: 700;
+                            color: Theme.primary; font-family: Theme.body; font-size: (13px * Theme.font-scale); font-weight: 700;
                         }
                     }
                     if c.section != "": Rectangle { height: 6px; }
@@ -351,12 +351,12 @@ export component PhoneApp inherits Rectangle {
         Avatar { x: (sh.width - 80px) / 2; y: 28px; size: 80px; initial: root.sheet.initial; }
         Text {
             x: 24px; y: 120px; width: sh.width - 48px; horizontal-alignment: center; overflow: elide;
-            text: root.sheet.name; color: Theme.on-surface; font-family: Theme.display; font-size: 24px; font-weight: 500;
+            text: root.sheet.name; color: Theme.on-surface; font-family: Theme.display; font-size: (24px * Theme.font-scale); font-weight: 500;
         }
         Text {
             x: 24px; y: 154px; width: sh.width - 48px; horizontal-alignment: center; overflow: elide;
             text: root.sheet-known ? root.sheet.number : @tr("Not in your contacts");
-            color: Theme.on-surface-variant; font-family: Theme.body; font-size: 14px;
+            color: Theme.on-surface-variant; font-family: Theme.body; font-size: (14px * Theme.font-scale);
         }
         HorizontalLayout {
             x: 12px; y: 194px; width: sh.width - 24px; height: 76px;
@@ -376,7 +376,7 @@ export component PhoneApp inherits Rectangle {
             HorizontalLayout {
                 alignment: center; spacing: 8px;
                 VerticalLayout { alignment: center; Icon { d: Icons.trash; size: 20px; tint: Theme.error; } }
-                Text { text: @tr("Delete contact"); color: Theme.error; font-family: Theme.body; font-size: 14px; font-weight: 600; vertical-alignment: center; }
+                Text { text: @tr("Delete contact"); color: Theme.error; font-family: Theme.body; font-size: (14px * Theme.font-scale); font-weight: 600; vertical-alignment: center; }
             }
             dta := TouchArea { clicked => { root.confirm-delete = true; } }
         }
@@ -384,12 +384,12 @@ export component PhoneApp inherits Rectangle {
             x: 16px; y: 290px; width: sh.width - 32px; height: 52px; spacing: 8px;
             Rectangle {
                 border-radius: 26px; background: nta.pressed ? Theme.container-highest : Theme.container-high;
-                Text { text: @tr("Keep"); color: Theme.on-surface; font-family: Theme.body; font-size: 14px; font-weight: 600; }
+                Text { text: @tr("Keep"); color: Theme.on-surface; font-family: Theme.body; font-size: (14px * Theme.font-scale); font-weight: 600; }
                 nta := TouchArea { clicked => { root.confirm-delete = false; } }
             }
             Rectangle {
                 border-radius: 26px; background: yta.pressed ? Theme.error.darker(0.1) : Theme.error;
-                Text { width: parent.width - 16px; horizontal-alignment: center; overflow: elide; text: @tr("Delete ") + root.sheet.name; color: Theme.on-error; font-family: Theme.body; font-size: 14px; font-weight: 600; }
+                Text { width: parent.width - 16px; horizontal-alignment: center; overflow: elide; text: @tr("Delete ") + root.sheet.name; color: Theme.on-error; font-family: Theme.body; font-size: (14px * Theme.font-scale); font-weight: 600; }
                 yta := TouchArea { clicked => { Phone.remove-contact(root.sheet.number); root.sheet-open = false; root.confirm-delete = false; } }
             }
         }
@@ -404,7 +404,7 @@ export component PhoneApp inherits Rectangle {
         Text {
             x: 60px; y: 32px; height: 44px; width: form.width - 60px - save.width - 24px; vertical-alignment: center; overflow: elide;
             text: root.form-old == "" ? @tr("New contact") : @tr("Edit contact");
-            color: Theme.on-surface; font-family: Theme.display; font-size: 22px; font-weight: 500;
+            color: Theme.on-surface; font-family: Theme.display; font-size: (22px * Theme.font-scale); font-weight: 500;
         }
         save := PillButton {
             x: form.width - self.width - 16px; y: 34px; label: @tr("Save"); solid: true;
@@ -431,8 +431,8 @@ export component PhoneApp inherits Rectangle {
                     width: 92px; height: 52px; border-radius: Theme.r-lg; background: pk.pressed ? Theme.primary-container : Theme.secondary-container;
                     HorizontalLayout {
                         alignment: center; spacing: 4px;
-                        Text { text: Phone.prefix-cc; color: Theme.on-secondary-container; font-family: Theme.body; font-size: 12px; font-weight: 700; vertical-alignment: center; }
-                        Text { text: Phone.prefix; color: Theme.on-secondary-container; font-family: Theme.body; font-size: 16px; font-weight: 600; vertical-alignment: center; }
+                        Text { text: Phone.prefix-cc; color: Theme.on-secondary-container; font-family: Theme.body; font-size: (12px * Theme.font-scale); font-weight: 700; vertical-alignment: center; }
+                        Text { text: Phone.prefix; color: Theme.on-secondary-container; font-family: Theme.body; font-size: (16px * Theme.font-scale); font-weight: 600; vertical-alignment: center; }
                     }
                     pk := TouchArea { clicked => { Phone.country-search(""); root.picking = true; } }
                 }
@@ -440,14 +440,14 @@ export component PhoneApp inherits Rectangle {
             }
             Text {
                 text: @tr("Numbers starting with + or 00 keep their own country code");
-                color: Theme.on-surface-variant; font-family: Theme.body; font-size: 12px; wrap: word-wrap;
+                color: Theme.on-surface-variant; font-family: Theme.body; font-size: (12px * Theme.font-scale); wrap: word-wrap;
             }
         }
         // Country list with search
         if root.picking: Rectangle {
             y: 196px; height: form.height - 196px;
             background: Theme.surface;
-            Text { x: 16px; y: 6px; text: @tr("Country code"); color: Theme.on-surface; font-family: Theme.display; font-size: 20px; font-weight: 500; }
+            Text { x: 16px; y: 6px; text: @tr("Country code"); color: Theme.on-surface; font-family: Theme.display; font-size: (20px * Theme.font-scale); font-weight: 500; }
             Field {
                 x: 16px; y: 42px; width: parent.width - 32px;
                 placeholder: @tr("Search country or code");
@@ -460,9 +460,9 @@ export component PhoneApp inherits Rectangle {
                     y: i * 56px; height: 56px; width: parent.width;
                     border-radius: 16px;
                     background: ct.pressed ? Theme.container-highest : (c.dial == Phone.prefix && c.cc == Phone.prefix-cc ? Theme.secondary-container : transparent);
-                    Text { x: 14px; text: c.cc; width: 34px; color: Theme.primary; font-family: Theme.body; font-size: 13px; font-weight: 700; vertical-alignment: center; }
-                    Text { x: 52px; width: parent.width - 130px; text: c.name; color: Theme.on-surface; font-family: Theme.body; font-size: 16px; vertical-alignment: center; overflow: elide; }
-                    Text { x: parent.width - 74px; width: 60px; text: c.dial; color: Theme.on-surface-variant; font-family: Theme.body; font-size: 15px; horizontal-alignment: right; vertical-alignment: center; }
+                    Text { x: 14px; text: c.cc; width: 34px; color: Theme.primary; font-family: Theme.body; font-size: (13px * Theme.font-scale); font-weight: 700; vertical-alignment: center; }
+                    Text { x: 52px; width: parent.width - 130px; text: c.name; color: Theme.on-surface; font-family: Theme.body; font-size: (16px * Theme.font-scale); vertical-alignment: center; overflow: elide; }
+                    Text { x: parent.width - 74px; width: 60px; text: c.dial; color: Theme.on-surface-variant; font-family: Theme.body; font-size: (15px * Theme.font-scale); horizontal-alignment: right; vertical-alignment: center; }
                     ct := TouchArea { clicked => { Phone.prefix = c.dial; Phone.prefix-cc = c.cc; root.picking = false; } }
                 }
             }
@@ -487,7 +487,7 @@ component CallToggle inherits Rectangle {
     }
     Text {
         y: 74px; width: root.width; horizontal-alignment: center; overflow: elide;
-        text: root.label; color: Theme.on-surface-variant; font-family: Theme.body; font-size: 12px; font-weight: 600;
+        text: root.label; color: Theme.on-surface-variant; font-family: Theme.body; font-size: (12px * Theme.font-scale); font-weight: 600;
     }
     accessible-role: button; accessible-label: root.label;
     cta := TouchArea { clicked => { root.clicked(); } }
@@ -523,7 +523,7 @@ export component CallOverlay inherits Rectangle {
     if Phone.call-name != Phone.call-number && !root.small-head: Text {
         x: 24px; width: root.lw - 48px; y: root.top + root.av + (root.land ? 54px : 64px);
         text: Phone.call-number; overflow: elide;
-        color: Theme.on-surface-variant; font-family: Theme.body; font-size: 15px;
+        color: Theme.on-surface-variant; font-family: Theme.body; font-size: (15px * Theme.font-scale);
         horizontal-alignment: center;
     }
     Text {
@@ -532,13 +532,13 @@ export component CallOverlay inherits Rectangle {
         text: Phone.incoming ? (Sys.ringer == 2 ? @tr("Incoming call, silent") : @tr("Incoming call"))
             : Phone.call-held ? @tr("On hold")
             : (Phone.call-time != "" ? Phone.call-time : Phone.call-state);
-        color: Phone.call-held ? Theme.tertiary : Theme.primary; font-family: Theme.body; font-size: 15px; font-weight: 600;
+        color: Phone.call-held ? Theme.tertiary : Theme.primary; font-family: Theme.body; font-size: (15px * Theme.font-scale); font-weight: 600;
         horizontal-alignment: center; overflow: elide;
     }
     // landscape keypad: the tones typed under the name
     if root.pad && root.land: Text {
         x: 24px; width: root.lw - 48px; y: root.top + root.av + 100px; height: 40px;
-        text: Phone.call-tones; color: Theme.on-surface; font-family: Theme.display; font-size: 28px;
+        text: Phone.call-tones; color: Theme.on-surface; font-family: Theme.display; font-size: (28px * Theme.font-scale);
         horizontal-alignment: center; vertical-alignment: center; overflow: elide;
     }
     property <length> btn-y: root.land ? (root.height - 72px) / 2 : root.height - 160px;
@@ -551,7 +551,7 @@ export component CallOverlay inherits Rectangle {
     }
     if Phone.incoming: Text {
         x: root.land ? root.rx + root.rw * 0.28 - 60px : 40px; width: 120px; y: root.btn-y + 80px; horizontal-alignment: center;
-        text: @tr("Decline"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: 13px; font-weight: 600;
+        text: @tr("Decline"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: (13px * Theme.font-scale); font-weight: 600;
     }
     // Rispondi: pulsa mentre squilla
     if Phone.incoming: Rectangle {
@@ -570,7 +570,7 @@ export component CallOverlay inherits Rectangle {
     }
     if Phone.incoming: Text {
         x: root.land ? root.rx + root.rw * 0.72 - 60px : parent.width - 160px; width: 120px; y: root.btn-y + 80px; horizontal-alignment: center;
-        text: @tr("Answer"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: 13px; font-weight: 600;
+        text: @tr("Answer"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: (13px * Theme.font-scale); font-weight: 600;
     }
     // keypad during the call: tones for menus ("press 1 for...")
     if root.pad && !root.land: Rectangle {
@@ -578,7 +578,7 @@ export component CallOverlay inherits Rectangle {
         background: Theme.surface;
         Text {
             x: 24px; y: 0; width: parent.width - 48px; height: 48px;
-            text: Phone.call-tones; color: Theme.on-surface; font-family: Theme.display; font-size: 32px;
+            text: Phone.call-tones; color: Theme.on-surface; font-family: Theme.display; font-size: (32px * Theme.font-scale);
             horizontal-alignment: center; vertical-alignment: center; overflow: elide;
         }
         for d[i] in ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"]: Key {
@@ -629,5 +629,67 @@ export component CallOverlay inherits Rectangle {
         accessible-role: button; accessible-label: @tr("Hide keypad");
         Icon { d: Icons.expand-more; tint: Theme.on-surface; size: 26px; }
         hta := TouchArea { clicked => { Phone.call-pad = false; } }
+    }
+
+    // ---------- USSD session: carrier reply or interactive menu ----------
+    if Phone.ussd-open: Rectangle {
+        width: root.width; height: root.height;
+        background: #00000080;
+        // absorb taps so they never reach the dialer underneath
+        TouchArea { }
+        Rectangle {
+            x: 16px; width: parent.width - 32px;
+            y: max(24px, (parent.height - self.height) / 2);
+            height: min(parent.height - 48px, 460px);
+            border-radius: Theme.r-xl;
+            background: Theme.surface;
+            drop-shadow-blur: (Theme.lite || Theme.flat) ? 0px : 24px;
+            drop-shadow-color: #00000050;
+
+            Text {
+                x: 20px; y: 18px; width: parent.width - 40px;
+                text: Phone.ussd-code == "" ? @tr("USSD") : Phone.ussd-code;
+                color: Theme.on-surface; font-family: Theme.display; font-size: (20px * Theme.font-scale); font-weight: 500; overflow: elide;
+            }
+            Rectangle {
+                x: 20px; y: 56px; width: parent.width - 40px;
+                height: parent.height - 56px - (Phone.ussd-interactive ? 132px : 68px);
+                border-radius: Theme.r-lg;
+                background: Theme.container-high;
+                clip: true;
+                Flickable {
+                    width: parent.width; height: parent.height;
+                    content-height: ut.preferred-height + 24px;
+                    interactive: true;
+                    ut := Text {
+                        x: 12px; y: 12px; width: parent.width - 24px;
+                        text: Phone.ussd-busy && Phone.ussd-text == "" ? @tr("Sending…") : Phone.ussd-text;
+                        color: Theme.on-surface; font-family: Theme.body; font-size: (15px * Theme.font-scale);
+                        wrap: word-wrap;
+                    }
+                }
+            }
+            if Phone.ussd-interactive: Field {
+                x: 20px; y: parent.height - 120px; width: parent.width - 40px;
+                height: 48px;
+                placeholder: @tr("Reply");
+                text <=> Phone.ussd-entry;
+                accepted(t) => { if (!Phone.ussd-busy) { Phone.ussd-reply(t); } }
+            }
+            HorizontalLayout {
+                x: 20px; width: parent.width - 40px; height: 48px;
+                y: parent.height - 60px;
+                alignment: end; spacing: 8px;
+                PillButton {
+                    label: @tr("Close");
+                    clicked => { Phone.ussd-cancel(); }
+                }
+                if Phone.ussd-interactive: PillButton {
+                    label: Phone.ussd-busy ? @tr("Sending…") : @tr("Send");
+                    solid: true;
+                    clicked => { if (!Phone.ussd-busy) { Phone.ussd-reply(Phone.ussd-entry); } }
+                }
+            }
+        }
     }
 }

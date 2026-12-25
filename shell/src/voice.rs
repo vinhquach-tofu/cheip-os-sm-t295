@@ -40,7 +40,7 @@ const EARPIECE_OFF_CS: &[(&str, &str)] = &[("DAC1 Switch", "0"), ("RX1 MIX1 INP1
 const SPEAKER_ON_CS: &[(&str, &str)] = &[
     ("RX3 MIX1 INP1", "RX1"),
     ("RX3 MIX1 INP2", "RX2"),
-    ("RX3 Digital Volume", "78"),
+    ("RX3 Digital Volume", "84"),
     ("CLASS_H_DSM MUX", "RX_SPKR"),
     ("SPK DRV Volume", "7"),
     ("SPK DAC Switch", "1"),
@@ -63,7 +63,6 @@ const COMMON_MM1: &[(&str, &str)] = &[
     ("HPHR", "Switch"),
     ("RX1 Digital Volume", "84"),
     ("RX2 Digital Volume", "84"),
-    ("DEC1 Volume", "84"),
     ("ADC1 Volume", "6"),
 ];
 
@@ -194,6 +193,9 @@ pub fn stop() {
     let Some((card, _, is_mm1)) = pcm() else { return };
     if is_mm1 {
         cset(card, STOP_MM1);
+        // Hand the codec back to HiFi playback: restore the speaker (RX3 /
+        // SPK DAC) or headphone (HPHL/HPHR) route for the current jack state.
+        crate::system::sm_t295_route(true);
     } else {
         cset(card, STOP_CS);
         cset(card, EARPIECE_OFF_CS);

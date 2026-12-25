@@ -25,7 +25,7 @@ export component TabletSplash inherits Rectangle {
     }
     Text {
         text: "Cheip OS"; color: #f2f5f3; width: root.width; y: root.height * 0.42 + root.size * 0.7;
-        horizontal-alignment: center; font-family: Theme.display; font-size: 32px; font-weight: 600;
+        horizontal-alignment: center; font-family: Theme.display; font-size: (32px * Theme.font-scale); font-weight: 600;
     }
 }
 
@@ -99,7 +99,7 @@ export component BootSplash inherits Rectangle {
         y: root.cy + root.logo * 1.05 + (root.phase >= 2 ? 0px : 24px);
         text: @tr("Cheip OS");
         horizontal-alignment: center;
-        font-family: Theme.display; font-weight: 700; font-size: 34px;
+        font-family: Theme.display; font-weight: 700; font-size: (34px * Theme.font-scale);
         letter-spacing: -0.5px;
         color: #f2f5f3;
         opacity: root.phase >= 2 && root.phase < 3 ? 1 : 0;

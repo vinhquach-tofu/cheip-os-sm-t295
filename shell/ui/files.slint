@@ -50,8 +50,8 @@ component FileListRow inherits Rectangle {
     if !root.item.selected && root.item.kind != 0: Thumb { x: 0; y: 10px; width: 44px; height: 44px; item: root.item; radius: root.item.kind == 5 ? 22px : 10px; }
     VerticalLayout {
         x: 58px; width: parent.width - 66px; alignment: center; spacing: 2px;
-        Text { text: root.item.name; color: root.item.selected ? Theme.on-secondary-container : Theme.text; font-family: Theme.body; font-size: 15px; overflow: elide; }
-        Text { text: root.item.info; color: root.item.selected ? Theme.on-secondary-container : Theme.muted; font-family: Theme.body; font-size: 12px; overflow: elide; }
+        Text { text: root.item.name; color: root.item.selected ? Theme.on-secondary-container : Theme.text; font-family: Theme.body; font-size: (15px * Theme.font-scale); overflow: elide; }
+        Text { text: root.item.info; color: root.item.selected ? Theme.on-secondary-container : Theme.muted; font-family: Theme.body; font-size: (12px * Theme.font-scale); overflow: elide; }
     }
     ta := TouchArea {
         pointer-event(ev) => { if (ev.kind == PointerEventKind.down) { root.long = false; } }
@@ -80,7 +80,7 @@ component NameDialog inherits Rectangle {
         Text {
             x: 24px; y: 22px; width: parent.width - 48px;
             text: root.title; overflow: elide;
-            color: Theme.on-surface; font-family: Theme.display; font-size: 22px; font-weight: 500;
+            color: Theme.on-surface; font-family: Theme.display; font-size: (22px * Theme.font-scale); font-weight: 500;
         }
         f := Field {
             x: 20px; y: 66px; width: parent.width - 40px;
@@ -148,15 +148,15 @@ export component FilesApp inherits Rectangle {
                 x: 16px; y: 16px; width: 40px; height: 40px; border-radius: 20px; background: Theme.raised;
                 Icon { d: Icons.disk; size: 18px; }
             }
-            Text { x: 68px; y: 18px; text: @tr("Internal storage"); color: Theme.text; font-family: Theme.body; font-size: 15px; font-weight: 600; }
-            Text { x: 68px; y: 38px; width: parent.width - 84px; overflow: elide; text: Files.storage; color: Theme.muted; font-family: Theme.body; font-size: 12px; }
+            Text { x: 68px; y: 18px; text: @tr("Internal storage"); color: Theme.text; font-family: Theme.body; font-size: (15px * Theme.font-scale); font-weight: 600; }
+            Text { x: 68px; y: 38px; width: parent.width - 84px; overflow: elide; text: Files.storage; color: Theme.muted; font-family: Theme.body; font-size: (12px * Theme.font-scale); }
             Rectangle {
                 x: 16px; y: 70px; width: parent.width - 32px; height: 6px; border-radius: 3px; background: Theme.raised; clip: true;
                 Rectangle { x: 0; width: parent.width * Files.storage-ratio; background: Theme.accent; }
             }
             sta := TouchArea { clicked => { Files.open-storage(); } }
         }
-        Text { x: 16px; y: 210px; text: @tr("Categories"); color: Theme.muted; font-family: Theme.body; font-size: 13px; font-weight: 600; }
+        Text { x: 16px; y: 210px; text: @tr("Categories"); color: Theme.muted; font-family: Theme.body; font-size: (13px * Theme.font-scale); font-weight: 600; }
         for c[i] in Files.categories: Rectangle {
             x: root.wide ? 16px : 16px + mod(i, 2) * (root.cell2 + 10px);
             y: root.wide ? 230px + i * 62px : 238px + floor(i / 2) * 82px;
@@ -168,12 +168,12 @@ export component FilesApp inherits Rectangle {
                 x: 14px; y: root.wide ? 8px : 16px; width: 40px; height: 40px; border-radius: 20px; background: Theme.accent;
                 Icon { d: c.glyph; tint: Theme.on-primary; size: 18px; }
             }
-            Text { x: 64px; y: root.wide ? 10px : 17px; text: c.label; color: Theme.text; font-family: Theme.body; font-size: 14px; font-weight: 600; }
-            Text { x: 64px; y: root.wide ? 30px : 37px; width: parent.width - 72px; text: c.detail; color: Theme.muted; font-family: Theme.body; font-size: 11px; overflow: elide; }
+            Text { x: 64px; y: root.wide ? 10px : 17px; text: c.label; color: Theme.text; font-family: Theme.body; font-size: (14px * Theme.font-scale); font-weight: 600; }
+            Text { x: 64px; y: root.wide ? 30px : 37px; width: parent.width - 72px; text: c.detail; color: Theme.muted; font-family: Theme.body; font-size: (11px * Theme.font-scale); overflow: elide; }
             cta := TouchArea { clicked => { Files.open-category(c.id); } }
         }
         if Files.scanning && !root.wide: Text {
-            x: 16px; y: 490px; text: @tr("Indexing files…"); color: Theme.faint; font-family: Theme.body; font-size: 12px;
+            x: 16px; y: 490px; text: @tr("Indexing files…"); color: Theme.faint; font-family: Theme.body; font-size: (12px * Theme.font-scale);
         }
     }
 
@@ -197,12 +197,12 @@ export component FilesApp inherits Rectangle {
         Text {
             x: 56px; y: 30px; height: 44px; width: parent.width - (Files.view == "folder" ? 120px : 72px);
             text: Files.view == "folder" ? Files.path-label : Files.title;
-            color: Theme.text; font-family: Theme.display; font-weight: 700; font-size: 24px;
+            color: Theme.text; font-family: Theme.display; font-weight: 700; font-size: (24px * Theme.font-scale);
             vertical-alignment: center; overflow: elide;
         }
         Text {
             x: 56px; y: 66px; width: parent.width - 72px; overflow: elide;
-            text: Files.count-label; color: Theme.faint; font-family: Theme.body; font-size: 11px;
+            text: Files.count-label; color: Theme.faint; font-family: Theme.body; font-size: (11px * Theme.font-scale);
         }
         if Files.view == "folder": RoundButton {
             x: parent.width - 60px; y: 30px; icon: Icons.plus;
@@ -217,7 +217,7 @@ export component FilesApp inherits Rectangle {
         Text {
             x: 56px; y: 30px; height: 44px; width: parent.width - 56px - all.width - 24px;
             text: Files.sel-count + @tr(" selected"); overflow: elide;
-            color: Theme.on-surface; font-family: Theme.display; font-weight: 500; font-size: 22px; vertical-alignment: center;
+            color: Theme.on-surface; font-family: Theme.display; font-weight: 500; font-size: (22px * Theme.font-scale); vertical-alignment: center;
         }
         all := PillButton {
             x: parent.width - self.width - 16px; y: 32px;
@@ -283,8 +283,8 @@ export component FilesApp inherits Rectangle {
                 x: (parent.width - 36px) / 2; y: (root.cell2 * 9 / 16 - 36px) / 2; width: 36px; height: 36px; border-radius: 18px; background: #000000a0;
                 Icon { d: Icons.play; size: 16px; x: 11px; }
             }
-            Text { x: 0; y: root.cell2 * 9 / 16 + 6px; width: parent.width; text: e.name; color: Theme.text; font-family: Theme.body; font-size: 12px; overflow: elide; }
-            Text { x: 0; y: root.cell2 * 9 / 16 + 22px; text: e.info; color: Theme.muted; font-family: Theme.body; font-size: 11px; }
+            Text { x: 0; y: root.cell2 * 9 / 16 + 6px; width: parent.width; text: e.name; color: Theme.text; font-family: Theme.body; font-size: (12px * Theme.font-scale); overflow: elide; }
+            Text { x: 0; y: root.cell2 * 9 / 16 + 22px; text: e.info; color: Theme.muted; font-family: Theme.body; font-size: (11px * Theme.font-scale); }
             TouchArea { clicked => { Files.open(i); } }
         }
     }
@@ -295,7 +295,7 @@ export component FilesApp inherits Rectangle {
     if Files.view != "home" && Files.entries.length == 0: Text {
         x: 32px; y: 300px; width: parent.width - 64px; horizontal-alignment: center; wrap: word-wrap;
         text: root.clipping ? @tr("Empty folder. Paste here, or open another one") : @tr("Nothing here");
-        color: Theme.muted; font-family: Theme.body; font-size: 14px;
+        color: Theme.muted; font-family: Theme.body; font-size: (14px * Theme.font-scale);
     }
 
     // Mini player
@@ -309,14 +309,46 @@ export component FilesApp inherits Rectangle {
         }
         VerticalLayout {
             x: 64px; width: parent.width - 170px; alignment: center; spacing: 2px;
-            Text { text: Files.track-title; color: Theme.text; font-family: Theme.body; font-size: 14px; font-weight: 600; overflow: elide; }
-            Text { text: Files.track-artist; color: Theme.muted; font-family: Theme.body; font-size: 12px; overflow: elide; }
+            Text { text: Files.track-title; color: Theme.text; font-family: Theme.body; font-size: (14px * Theme.font-scale); font-weight: 600; overflow: elide; }
+            Text { text: Files.track-artist; color: Theme.muted; font-family: Theme.body; font-size: (12px * Theme.font-scale); overflow: elide; }
         }
         TouchArea { clicked => { Files.audio-full = true; } }
         RoundButton { x: parent.width - 100px; y: 10px; icon: Files.playing ? Icons.pause : Icons.play; outlined: false; clicked => { Files.play-pause(); } }
         RoundButton { x: parent.width - 54px; y: 10px; icon: Icons.close; outlined: false; tint: Theme.muted; clicked => { Files.stop-audio(); } }
         Rectangle {
             x: 20px; y: parent.height - 3px; width: (parent.width - 40px) * Files.progress; height: 2px; background: Theme.accent;
+        }
+    }
+
+    // Extra actions for a single selected file: custom ringtone/notification
+    // sound for audio files, printing for PDFs, images and plain text
+    if root.selecting && Files.sel-count == 1 && (Files.can-ringtone || Files.can-print): Rectangle {
+        x: 12px; y: parent.height - 148px - (Files.audio-active && !Files.audio-full ? 72px : 0px); width: parent.width - 24px; height: 56px;
+        border-radius: 20px; background: Theme.container-high;
+        drop-shadow-blur: Theme.lite || Theme.flat ? 0px : 8px; drop-shadow-color: #00000040;
+        HorizontalLayout {
+            padding-left: 6px; padding-right: 6px; spacing: 4px;
+            if Files.can-ringtone: Rectangle {
+                border-radius: 16px;
+                background: crta.pressed ? Theme.state-pressed : transparent;
+                Icon { x: (parent.width - 20px) / 2; y: 7px; d: Icons.music; size: 20px; tint: Theme.on-surface; }
+                Text { y: 30px; width: parent.width - 4px; horizontal-alignment: center; overflow: elide; text: @tr("Set ringtone"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: (11px * Theme.font-scale); font-weight: 600; }
+                crta := TouchArea { clicked => { Files.set-ringtone(); } }
+            }
+            if Files.can-ringtone: Rectangle {
+                border-radius: 16px;
+                background: cnta.pressed ? Theme.state-pressed : transparent;
+                Icon { x: (parent.width - 20px) / 2; y: 7px; d: Icons.bell-f; size: 20px; tint: Theme.on-surface; }
+                Text { y: 30px; width: parent.width - 4px; horizontal-alignment: center; overflow: elide; text: @tr("Notification"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: (11px * Theme.font-scale); font-weight: 600; }
+                cnta := TouchArea { clicked => { Files.set-notif-sound(); } }
+            }
+            if Files.can-print: Rectangle {
+                border-radius: 16px;
+                background: cpta.pressed ? Theme.state-pressed : transparent;
+                Icon { x: (parent.width - 20px) / 2; y: 7px; d: Icons.doc-f; size: 20px; tint: Theme.on-surface; }
+                Text { y: 30px; width: parent.width - 4px; horizontal-alignment: center; overflow: elide; text: @tr("Print"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: (11px * Theme.font-scale); font-weight: 600; }
+                cpta := TouchArea { clicked => { Files.print-file(); } }
+            }
         }
     }
 
@@ -339,7 +371,7 @@ export component FilesApp inherits Rectangle {
                 Icon { y: 10px; d: a.icon; size: 22px; tint: i == 3 ? Theme.error : Theme.on-surface; }
                 Text {
                     y: 38px; width: parent.width - 4px; horizontal-alignment: center; overflow: elide;
-                    text: a.label; color: Theme.on-surface-variant; font-family: Theme.body; font-size: 12px; font-weight: 600;
+                    text: a.label; color: Theme.on-surface-variant; font-family: Theme.body; font-size: (12px * Theme.font-scale); font-weight: 600;
                 }
                 ata := TouchArea {
                     enabled: a.on;
@@ -363,17 +395,17 @@ export component FilesApp inherits Rectangle {
         clipbar-text := Text {
             x: 18px; y: 12px; width: parent.width - 36px - paste.width - cancel.width;
             text: (Files.clip-mode == "move" ? @tr("Move ") : @tr("Copy ")) + Files.clip-count + (Files.clip-count == 1 ? @tr(" item") : @tr(" items"));
-            color: Theme.inverse-on-surface; font-family: Theme.body; font-size: 15px; font-weight: 600; overflow: elide;
+            color: Theme.inverse-on-surface; font-family: Theme.body; font-size: (15px * Theme.font-scale); font-weight: 600; overflow: elide;
         }
         Text {
             x: 18px; y: 34px; width: parent.width - 36px - paste.width - cancel.width;
             text: Files.view == "folder" ? @tr("Pick a folder") : @tr("Open a folder first");
-            color: Theme.inverse-on-surface.with-alpha(0.7); font-family: Theme.body; font-size: 12px; overflow: elide;
+            color: Theme.inverse-on-surface.with-alpha(0.7); font-family: Theme.body; font-size: (12px * Theme.font-scale); overflow: elide;
         }
         cancel := Rectangle {
             x: parent.width - self.width - paste.width - 14px; y: 14px; width: cl.preferred-width + 24px; height: 40px; border-radius: 20px;
             background: cta2.pressed ? Theme.inverse-primary.with-alpha(0.2) : transparent;
-            cl := Text { text: @tr("Cancel"); color: Theme.inverse-primary; font-family: Theme.body; font-size: 14px; font-weight: 600; }
+            cl := Text { text: @tr("Cancel"); color: Theme.inverse-primary; font-family: Theme.body; font-size: (14px * Theme.font-scale); font-weight: 600; }
             cta2 := TouchArea { clicked => { Files.cancel-clip(); } }
         }
         paste := Rectangle {
@@ -381,7 +413,7 @@ export component FilesApp inherits Rectangle {
             opacity: Files.view == "folder" ? 1 : 0.4;
             background: pta.pressed ? Theme.inverse-primary.darker(0.1) : Theme.inverse-primary;
             Icon { x: 12px; d: Icons.paste; size: 18px; tint: Theme.inverse-surface; }
-            pl := Text { x: 36px; text: @tr("Paste here"); color: Theme.inverse-surface; font-family: Theme.body; font-size: 14px; font-weight: 600; vertical-alignment: center; height: parent.height; }
+            pl := Text { x: 36px; text: @tr("Paste here"); color: Theme.inverse-surface; font-family: Theme.body; font-size: (14px * Theme.font-scale); font-weight: 600; vertical-alignment: center; height: parent.height; }
             pta := TouchArea { enabled: Files.view == "folder"; clicked => { Files.paste(); } }
         }
     }
@@ -401,11 +433,11 @@ export component FilesApp inherits Rectangle {
                 x: 24px; y: 56px; width: parent.width - 48px; height: self.preferred-height;
                 text: Files.sel-count == 1 ? @tr("Delete ") + Files.sel-name + "?" : @tr("Delete ") + Files.sel-count + @tr(" items?");
                 horizontal-alignment: center;
-                color: Theme.on-surface; font-family: Theme.display; font-size: 20px; font-weight: 500; wrap: word-wrap;
+                color: Theme.on-surface; font-family: Theme.display; font-size: (20px * Theme.font-scale); font-weight: 500; wrap: word-wrap;
             }
             cs := Text {
                 x: 24px; y: ct.y + ct.height + 6px; width: parent.width - 48px; height: self.preferred-height; horizontal-alignment: center;
-                text: @tr("This can't be undone"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: 14px; wrap: word-wrap;
+                text: @tr("This can't be undone"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: (14px * Theme.font-scale); wrap: word-wrap;
             }
             HorizontalLayout {
                 x: 20px; y: parent.height - 60px; width: parent.width - 40px; height: 40px; spacing: 8px; alignment: end;
@@ -435,7 +467,7 @@ export component FilesApp inherits Rectangle {
             CheipLoader { y: 24px; size: 64px; }
             Text {
                 x: 20px; y: 108px; width: parent.width - 40px; horizontal-alignment: center; overflow: elide;
-                text: Files.busy-label; color: Theme.on-surface; font-family: Theme.body; font-size: 15px; font-weight: 500;
+                text: Files.busy-label; color: Theme.on-surface; font-family: Theme.body; font-size: (15px * Theme.font-scale); font-weight: 500;
             }
         }
     }
@@ -447,7 +479,7 @@ export component FilesApp inherits Rectangle {
         border-radius: 12px; background: Theme.inverse-surface;
         stx := Text {
             x: 16px; width: parent.width - 32px; wrap: word-wrap;
-            text: Files.status; color: Theme.inverse-on-surface; font-family: Theme.body; font-size: 14px; vertical-alignment: center;
+            text: Files.status; color: Theme.inverse-on-surface; font-family: Theme.body; font-size: (14px * Theme.font-scale); vertical-alignment: center;
         }
         TouchArea { clicked => { Files.status = ""; } }
         Timer { interval: 3500ms; running: !Shell.screen-off; triggered => { Files.status = ""; } }
@@ -469,17 +501,17 @@ export component FilesApp inherits Rectangle {
         }
         Text {
             x: 24px; y: base + 24px; width: parent.width - 48px;
-            text: Files.track-title; color: Theme.text; font-family: Theme.display; font-weight: 700; font-size: 24px;
+            text: Files.track-title; color: Theme.text; font-family: Theme.display; font-weight: 700; font-size: (24px * Theme.font-scale);
             horizontal-alignment: center; overflow: elide;
         }
         Text {
             x: 24px; y: base + 58px; width: parent.width - 48px;
-            text: Files.track-artist; color: Theme.muted; font-family: Theme.body; font-size: 14px;
+            text: Files.track-artist; color: Theme.muted; font-family: Theme.body; font-size: (14px * Theme.font-scale);
             horizontal-alignment: center; overflow: elide;
         }
         Seek { x: 24px; y: base + 88px; width: parent.width - 48px; value: Files.progress; seek(f) => { Files.seek(f); } }
-        Text { x: 24px; y: base + 114px; text: Files.pos-label; color: Theme.muted; font-family: Theme.body; font-size: 11px; }
-        Text { x: parent.width - 24px - self.width; y: base + 114px; text: Files.dur-label; color: Theme.muted; font-family: Theme.body; font-size: 11px; }
+        Text { x: 24px; y: base + 114px; text: Files.pos-label; color: Theme.muted; font-family: Theme.body; font-size: (11px * Theme.font-scale); }
+        Text { x: parent.width - 24px - self.width; y: base + 114px; text: Files.dur-label; color: Theme.muted; font-family: Theme.body; font-size: (11px * Theme.font-scale); }
         RoundButton { x: parent.width / 2 - 108px; y: base + 150px; size: 56px; icon: Icons.prev; outlined: false; clicked => { Files.track-prev(); } }
         Rectangle {
             x: (parent.width - 72px) / 2; y: base + 142px; width: 72px; height: 72px; border-radius: 36px;
@@ -545,14 +577,14 @@ export component FilesApp inherits Rectangle {
                 vt := Text {
                     x: 24px; y: 28px; width: parent.width - 48px;
                     text: Files.viewer-text; wrap: word-wrap;
-                    color: #1d1f1e; font-family: Theme.body; font-size: 15px;
+                    color: #1d1f1e; font-family: Theme.body; font-size: (15px * Theme.font-scale);
                 }
             }
         }
         if Files.viewer == "none": Text {
             y: 280px; width: parent.width;
             text: @tr("No preview for this file type");
-            color: Theme.muted; font-family: Theme.body; font-size: 13px; horizontal-alignment: center;
+            color: Theme.muted; font-family: Theme.body; font-size: (13px * Theme.font-scale); horizontal-alignment: center;
         }
 
         // Tocco: mostra/nasconde i controlli, scorrimento laterale per cambiare
@@ -608,6 +640,11 @@ export component FilesApp inherits Rectangle {
             opacity: root.chrome || Files.viewer == "text" ? 1 : 0;
             animate opacity { duration: Theme.fast; }
             RoundButton { x: 8px; y: 30px; icon: Icons.back; outlined: false; clicked => { Files.close-viewer(); root.chrome = true; } }
+            // Print the document, image or PDF that is open (PDF/images/text)
+            if Files.can-print: RoundButton {
+                x: parent.width - 52px - pos-t.width - 8px - 52px; y: 30px; icon: Icons.doc-f; outlined: false;
+                clicked => { Files.print-file(); }
+            }
             // Turn the screen (photos, videos, pages, documents): the same as
             // auto-rotate, for when it is off or the sensor is missing
             RoundButton {
@@ -615,13 +652,13 @@ export component FilesApp inherits Rectangle {
                 clicked => { Shell.rotate-screen(); }
             }
             Text {
-                x: 56px; y: 30px; height: 44px; width: parent.width - 196px;
-                text: Files.viewer-title; color: Files.viewer == "text" ? Theme.text : #ffffff; font-family: Theme.body; font-size: 15px; font-weight: 600;
+                x: 56px; y: 30px; height: 44px; width: parent.width - 196px - (Files.can-print ? 52px : 0px);
+                text: Files.viewer-title; color: Files.viewer == "text" ? Theme.text : #ffffff; font-family: Theme.body; font-size: (15px * Theme.font-scale); font-weight: 600;
                 vertical-alignment: center; overflow: elide;
             }
             pos-t := Text {
                 x: parent.width - self.width - 16px; y: 30px; height: 44px;
-                text: Files.viewer-pos; color: Files.viewer == "text" ? Theme.muted : #ffffffb0; font-family: Theme.body; font-size: 13px;
+                text: Files.viewer-pos; color: Files.viewer == "text" ? Theme.muted : #ffffffb0; font-family: Theme.body; font-size: (13px * Theme.font-scale);
                 vertical-alignment: center;
             }
         }
@@ -639,8 +676,8 @@ export component FilesApp inherits Rectangle {
             Rectangle {
                 y: parent.height - 92px; height: 92px; background: #00000099;
                 Seek { x: 20px; y: 16px; width: parent.width - 40px; value: Files.progress; seek(f) => { Files.seek(f); } }
-                Text { x: 20px; y: 44px; text: Files.pos-label; color: Theme.text; font-family: Theme.body; font-size: 12px; }
-                Text { x: parent.width - 20px - self.width; y: 44px; text: Files.dur-label; color: Theme.text; font-family: Theme.body; font-size: 12px; }
+                Text { x: 20px; y: 44px; text: Files.pos-label; color: Theme.text; font-family: Theme.body; font-size: (12px * Theme.font-scale); }
+                Text { x: parent.width - 20px - self.width; y: 44px; text: Files.dur-label; color: Theme.text; font-family: Theme.body; font-size: (12px * Theme.font-scale); }
             }
         }
 
@@ -652,7 +689,7 @@ export component FilesApp inherits Rectangle {
             Rectangle {
                 x: (parent.width - 200px) / 2; width: 200px; height: 52px; border-radius: 26px; background: Theme.raised;
                 RoundButton { x: 4px; y: 4px; icon: Icons.back; outlined: false; clicked => { Files.prev(); } }
-                Text { text: Files.viewer-pos; color: Theme.text; font-family: Theme.body; font-size: 13px; }
+                Text { text: Files.viewer-pos; color: Theme.text; font-family: Theme.body; font-size: (13px * Theme.font-scale); }
                 RoundButton { x: parent.width - 48px; y: 4px; icon: Icons.fwd; outlined: false; clicked => { Files.next(); } }
             }
         }
@@ -674,13 +711,13 @@ export component FilesApp inherits Rectangle {
         Icon { x: 40px; y: 52px; d: Icons.android-f; size: 32px; tint: Theme.on-tertiary-container; }
         VerticalLayout {
             x: 104px; y: 36px; width: parent.width - 128px; height: 64px; alignment: center; spacing: 2px;
-            Text { text: Files.apk-label; color: Theme.on-surface; font-family: Theme.display; font-size: 22px; font-weight: 500; overflow: elide; }
-            Text { text: Files.apk-package; color: Theme.on-surface-variant; font-family: Theme.body; font-size: 13px; overflow: elide; }
+            Text { text: Files.apk-label; color: Theme.on-surface; font-family: Theme.display; font-size: (22px * Theme.font-scale); font-weight: 500; overflow: elide; }
+            Text { text: Files.apk-package; color: Theme.on-surface-variant; font-family: Theme.body; font-size: (13px * Theme.font-scale); overflow: elide; }
         }
         Text {
             x: 24px; y: 120px; width: parent.width - 48px;
             text: Files.apk-version + "\n" + Files.apk-details;
-            color: Theme.on-surface-variant; font-family: Theme.body; font-size: 14px; wrap: word-wrap;
+            color: Theme.on-surface-variant; font-family: Theme.body; font-size: (14px * Theme.font-scale); wrap: word-wrap;
         }
         if Files.apk-note != "": Rectangle {
             x: 16px; y: 186px; width: parent.width - 32px; height: 72px; border-radius: 16px;
@@ -690,14 +727,14 @@ export component FilesApp inherits Rectangle {
                 x: 48px; width: parent.width - 60px; height: parent.height;
                 text: Files.apk-note; wrap: word-wrap; vertical-alignment: center;
                 color: Files.apk-compat ? Theme.on-secondary-container : Theme.on-error-container;
-                font-family: Theme.body; font-size: 13px;
+                font-family: Theme.body; font-size: (13px * Theme.font-scale);
             }
         }
         if Files.apk-msg != "": Text {
             x: 24px; y: 272px; width: parent.width - 48px;
             text: Files.apk-msg; wrap: word-wrap;
             color: Files.apk-state == "error" ? Theme.error : Theme.primary;
-            font-family: Theme.body; font-size: 14px; font-weight: 500;
+            font-family: Theme.body; font-size: (14px * Theme.font-scale); font-weight: 500;
         }
         // Barra di avanzamento indeterminata durante l'installazione
         if Files.apk-state == "installing": Rectangle {

@@ -108,8 +108,11 @@ pub enum ToUi {
     /// the buffer type the shell's image takes (no copy on the UI side)
     Frame { id: u32, buf: slint::SharedPixelBuffer<slint::Rgba8Pixel> },
     Closed { id: u32 },
-    /// The app wants text (a field got focus) or not any more
-    Keyboard(bool),
+    /// The app wants text (a field got focus) or not any more. `resume` is
+    /// set when the keyboard was only hidden for a non-typing popup (or a
+    /// brief focus change) and the same text field wants it again: the shell
+    /// reopens it without waiting for a fresh tap in the app.
+    Keyboard { on: bool, resume: bool },
     /// A new GPU frame of the window, shown without a copy: the shell makes
     /// it a texture. Give `token` back (ToWl::Release) once it is replaced
     Dma { id: u32, w: i32, h: i32, fourcc: u32, modifier: u64, fd: std::os::fd::OwnedFd, offset: u32, stride: u32, token: u64 },
@@ -276,6 +279,13 @@ struct State {
     seat: Seat<State>,
     wins: Vec<Win>,
     popups: Vec<(PopupSurface, u32)>,
+    /// Popups that are menus/dropdowns (opened by a touch on a button while a
+    /// text field was already active): the keyboard hides while one of these
+    /// belongs to the focused window. Typing popovers (a search popover that
+    /// holds the entry, autocomplete/suggestion lists opened while typing)
+    /// are not listed here, so GTK4/libadwaita apps such as Pipeline keep the
+    /// keyboard open when Search is tapped.
+    kb_blockers: Vec<(PopupSurface, u32)>,
     next_id: u32,
     shown: Option<u32>,
     size: (i32, i32),
@@ -293,6 +303,15 @@ struct State {
     ti_seen: usize,
     ti_focus: Option<WlSurface>,
     kb_wanted: bool,
+    /// The keyboard was hidden because of a blocking menu popup while a text
+    /// field stayed active: reopen it when the menu closes.
+    kb_paused: bool,
+    /// When the keyboard was last hidden while a field was active (a popup
+    /// closing/reopening during an animation must not kill the keyboard).
+    kb_hidden_at: Option<Instant>,
+    /// Last touch in the app while a text field was already active: a popup
+    /// opened right after it is a menu/dropdown, not a typing popover.
+    touch_on_text: Option<Instant>,
     /// the frame last handed to the shell: window, when, and whether the
     /// shell got anything to draw (frame callbacks wait for it)
     awaiting: Option<(u32, Instant, bool)>,
@@ -533,6 +552,8 @@ impl XdgShellHandler for State {
         }
         if let Some(i) = self.wins.iter().position(|w| w.top == surface) {
             let id = self.wins.remove(i).id;
+            self.popups.retain(|(_, pid)| *pid != id);
+            self.kb_blockers.retain(|(_, pid)| *pid != id);
             (self.ui)(ToUi::Closed { id });
         }
     }
@@ -542,6 +563,24 @@ impl XdgShellHandler for State {
         let g = self.popup_geometry(&surface, &positioner);
         surface.with_pending_state(|s| s.geometry = g);
         let _ = surface.send_configure();
+        // A menu/dropdown opened from a touch on a button while a text field
+        // is already focused: hide the keyboard while it is up. A popup that
+        // shows up while typing (autocomplete/suggestions) or right after a
+        // tap that was not on an active field (Pipeline's Search page opening
+        // its entry, a search popover holding the entry) is part of typing:
+        // it must never hide the keyboard.
+        let blocking = self.text_active()
+            && self.touch_on_text.is_some_and(|t| t.elapsed() < Duration::from_millis(1500));
+        if std::env::var_os("CHEIP_WL_DEBUG").is_some() {
+            eprintln!(
+                "text input: popup {}x{} anchor {}x{}, active {}, blocking {blocking}",
+                positioner.rect_size.w,
+                positioner.rect_size.h,
+                positioner.anchor_rect.size.w,
+                positioner.anchor_rect.size.h,
+                self.text_active()
+            );
+        }
         // the popup belongs to the window its parent surface is part of
         let mut parent = surface.get_parent_surface();
         let mut id = None;
@@ -558,10 +597,14 @@ impl XdgShellHandler for State {
             parent = get_parent(&p);
         }
         if let Some(id) = id {
+            if blocking {
+                self.kb_blockers.push((surface.clone(), id));
+            }
             self.popups.push((surface, id));
         }
     }
     fn popup_destroyed(&mut self, surface: PopupSurface) {
+        self.kb_blockers.retain(|(p, _)| p != &surface);
         if let Some(i) = self.popups.iter().position(|(p, _)| *p == surface) {
             let (_, id) = self.popups.remove(i);
             if let Some(w) = self.wins.iter_mut().find(|w| w.id == id) {
@@ -1103,6 +1146,12 @@ impl State {
                 let loc: Point<f64, Logical> = (x, y).into();
                 match kind {
                     0 => {
+                        // A popup that opens right after this touch, while a
+                        // text field was already active, is a menu/dropdown.
+                        // A touch on an inactive field (or before Search has
+                        // focused its entry) does not arm that: the popover
+                        // that follows belongs to typing.
+                        self.touch_on_text = if self.text_active() { Some(Instant::now()) } else { None };
                         let focus = self.surface_at(id, x, y);
                         if let Some(f) = &focus {
                             self.touch_focus.insert(slot, f.clone());
@@ -1130,6 +1179,8 @@ impl State {
                 touch.frame(self);
             }
             ToWl::Text(s) if self.text_active() => {
+                // typing: popups opened from here on are suggestions, not menus
+                self.touch_on_text = None;
                 if let Some(ti) = self.seat.user_data().get::<TextInputHandle>() {
                     ti.with_active_text_input(|t, _| t.commit_string(Some(s.clone())));
                     ti.done(false);
@@ -1139,14 +1190,19 @@ impl State {
             // ignored delete_surrounding_text, and a hardware keyboard sends
             // the key with an input method active too
             ToWl::Text(s) => {
+                self.touch_on_text = None;
                 for c in s.chars() {
                     if let Some((code, shift)) = keycode(c) {
                         self.key(code, shift, t);
                     }
                 }
             }
-            ToWl::Key(code) => self.key(code, false, t),
+            ToWl::Key(code) => {
+                self.touch_on_text = None;
+                self.key(code, false, t);
+            }
             ToWl::Chord(mods, code) => {
+                self.touch_on_text = None;
                 let Some(k) = self.seat.get_keyboard() else { return };
                 use smithay::backend::input::KeyState;
                 for m in &mods {
@@ -1229,18 +1285,39 @@ impl State {
                 ti.set_focus(focus.clone());
             }
             ti.enter();
-            self.ti_focus = focus;
+            self.ti_focus = focus.clone();
             self.ti_seen = n;
         }
-        // a menu or a dropdown open: no keyboard over it (GTK keeps the text
-        // field active behind its popovers, and the keyboard covered the list)
-        let want = self.text_active() && self.popups.is_empty();
-        if want != self.kb_wanted && std::env::var_os("CHEIP_WL_DEBUG").is_some() {
-            eprintln!("text input: active {want}, focused instances {n}");
-        }
+        // A non-typing menu/dropdown belonging to the focused window hides the
+        // keyboard while it is up. Typing popovers (GTK4/libadwaita search
+        // popovers holding the entry, autocomplete/suggestion lists) and
+        // popups of other windows do not: hiding on every popup made the
+        // keyboard close as soon as Pipeline's Search was tapped.
+        let focus_id = focus.as_ref().and_then(|f| {
+            self.wins
+                .iter()
+                .find(|w| w.top.wl_surface() == f || w.under.iter().any(|u| u.wl_surface() == f))
+                .map(|w| w.id)
+        });
+        let blocked = focus_id.is_some_and(|id| self.kb_blockers.iter().any(|(_, pid)| *pid == id));
+        let active = self.text_active();
+        let want = active && !blocked;
         if want != self.kb_wanted {
+            // Reopening after a blocking menu closed, or after a brief focus
+            // change during a GTK SearchBar reveal animation, must not wait
+            // for a fresh tap in the app.
+            let resume = want
+                && (self.kb_paused
+                    || self.kb_hidden_at.is_some_and(|t| t.elapsed() < Duration::from_millis(2000)));
+            if std::env::var_os("CHEIP_WL_DEBUG").is_some() {
+                eprintln!("text input: active {want}, focused instances {n}, blocked by menu {blocked}, resume {resume}");
+            }
+            if !want && self.kb_wanted {
+                self.kb_hidden_at = Some(Instant::now());
+            }
+            self.kb_paused = !want && active;
             self.kb_wanted = want;
-            (self.ui)(ToUi::Keyboard(want));
+            (self.ui)(ToUi::Keyboard { on: want, resume });
         }
     }
 
@@ -1468,6 +1545,10 @@ pub fn start(ui: impl Fn(ToUi) + Send + 'static) -> Option<Handle> {
                 ti_seen: 0,
                 ti_focus: None,
                 kb_wanted: false,
+                kb_paused: false,
+                kb_hidden_at: None,
+                touch_on_text: None,
+                kb_blockers: Vec::new(),
                 awaiting: None,
                 last_layout: Vec::new(),
             };

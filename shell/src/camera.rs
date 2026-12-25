@@ -155,9 +155,26 @@ pub fn flip_method(deg: u32, mirror: bool) -> &'static str {
     }
 }
 
+static SD_DIR: std::sync::Mutex<Option<PathBuf>> = std::sync::Mutex::new(None);
+
+/// Where the camera saves when the user chose the microSD card (Settings >
+/// microSD card): Some(mount) for the card, None for internal storage
+pub fn set_sd_dir(dir: Option<PathBuf>) {
+    if let Ok(mut d) = SD_DIR.lock() {
+        *d = dir;
+    }
+}
+
+fn save_base() -> PathBuf {
+    match SD_DIR.lock().ok().and_then(|d| d.clone()) {
+        Some(m) => m.join("Cheip"),
+        None => crate::files::home(),
+    }
+}
+
 /// ~/Pictures/IMG_20261207_153012.jpg (a _2, _3... when taken in the same second)
 pub fn new_path(dir: &str, prefix: &str, ext: &str) -> PathBuf {
-    let d = crate::files::home().join(dir);
+    let d = save_base().join(dir);
     let _ = std::fs::create_dir_all(&d);
     let stamp = chrono::Local::now().format("%Y%m%d_%H%M%S").to_string();
     let mut p = d.join(format!("{prefix}_{stamp}.{ext}"));
@@ -172,15 +189,21 @@ pub fn new_path(dir: &str, prefix: &str, ext: &str) -> PathBuf {
 /// The newest photo or video the camera saved, for the thumbnail
 pub fn latest() -> Option<PathBuf> {
     let mut best: Option<(std::time::SystemTime, PathBuf)> = None;
-    for (dir, pre) in [("Pictures", "IMG_"), ("Videos", "VID_")] {
-        let Ok(rd) = std::fs::read_dir(crate::files::home().join(dir)) else { continue };
-        for e in rd.flatten() {
-            if !e.file_name().to_string_lossy().starts_with(pre) {
-                continue;
-            }
-            let Ok(t) = e.metadata().and_then(|m| m.modified()) else { continue };
-            if best.as_ref().is_none_or(|(bt, _)| t > *bt) {
-                best = Some((t, e.path()));
+    let mut bases = vec![crate::files::home()];
+    if let Some(m) = SD_DIR.lock().ok().and_then(|d| d.clone()) {
+        bases.insert(0, m.join("Cheip"));
+    }
+    for base in bases {
+        for (dir, pre) in [("Pictures", "IMG_"), ("Videos", "VID_")] {
+            let Ok(rd) = std::fs::read_dir(base.join(dir)) else { continue };
+            for e in rd.flatten() {
+                if !e.file_name().to_string_lossy().starts_with(pre) {
+                    continue;
+                }
+                let Ok(t) = e.metadata().and_then(|m| m.modified()) else { continue };
+                if best.as_ref().is_none_or(|(bt, _)| t > *bt) {
+                    best = Some((t, e.path()));
+                }
             }
         }
     }

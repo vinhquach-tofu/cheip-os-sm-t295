@@ -22,16 +22,16 @@ component EventCard inherits Rectangle {
     }
     Text {
         x: 26px; y: 40px; width: 70px; visible: root.show-day;
-        text: root.e.time; color: Theme.on-surface-variant; font-family: Theme.body; font-size: 13px;
+        text: root.e.time; color: Theme.on-surface-variant; font-family: Theme.body; font-size: (13px * Theme.font-scale);
     }
     Text {
         x: 104px; y: 13px; width: parent.width - 118px;
-        text: root.e.title; color: Theme.on-surface; font-family: Theme.body; font-size: 16px; font-weight: 500; overflow: elide;
+        text: root.e.title; color: Theme.on-surface; font-family: Theme.body; font-size: (16px * Theme.font-scale); font-weight: 500; overflow: elide;
     }
     HorizontalLayout {
         x: 104px; y: 40px; height: 18px; spacing: 5px; alignment: start;
         Icon { d: root.e.remind > 0 ? Icons.bell : Icons.bell-off; size: 15px; tint: Theme.on-surface-variant; }
-        Text { text: root.e.remind-label; color: Theme.on-surface-variant; font-family: Theme.body; font-size: 13px; vertical-alignment: center; }
+        Text { text: root.e.remind-label; color: Theme.on-surface-variant; font-family: Theme.body; font-size: (13px * Theme.font-scale); vertical-alignment: center; }
     }
     ta := TouchArea { clicked => { root.open(); } }
 }
@@ -70,12 +70,12 @@ export component CalendarApp inherits Rectangle {
     Text {
         x: 20px; y: 38px; width: root.width - 20px - (Cal.on-today ? 140px : 204px);
         text: Cal.month-label; overflow: elide;
-        color: Theme.on-surface; font-family: Theme.display; font-size: 26px; font-weight: 500;
+        color: Theme.on-surface; font-family: Theme.display; font-size: (26px * Theme.font-scale); font-weight: 500;
     }
     if !Cal.on-today: Rectangle {
         x: root.width - 200px; y: 44px; width: 64px; height: 32px; border-radius: 16px;
         background: tdy.pressed ? Theme.container-highest : Theme.secondary-container;
-        Text { text: @tr("Today"); color: Theme.on-secondary-container; font-family: Theme.body; font-size: 13px; font-weight: 600; }
+        Text { text: @tr("Today"); color: Theme.on-secondary-container; font-family: Theme.body; font-size: (13px * Theme.font-scale); font-weight: 600; }
         tdy := TouchArea { clicked => { Cal.today(); } }
     }
     RoundButton { x: root.width - 136px; y: 38px; icon: Icons.back; clicked => { Cal.prev-month(); } }
@@ -84,7 +84,7 @@ export component CalendarApp inherits Rectangle {
 
     for d[i] in [@tr("Monday" => "M"), @tr("Tuesday" => "T"), @tr("Wednesday" => "W"), @tr("Thursday" => "T"), @tr("Friday" => "F"), @tr("Saturday" => "S"), @tr("Sunday" => "S")]: Text {
         x: 12px + i * root.cell-w; y: root.grid-y - 26px; width: root.cell-w;
-        text: d; color: i >= 5 ? Theme.primary : Theme.on-surface-variant; font-family: Theme.body; font-size: 12px; font-weight: 600;
+        text: d; color: i >= 5 ? Theme.primary : Theme.on-surface-variant; font-family: Theme.body; font-size: (12px * Theme.font-scale); font-weight: 600;
         horizontal-alignment: center;
     }
 
@@ -112,7 +112,7 @@ export component CalendarApp inherits Rectangle {
             y: parent.height / 2 - 11px;
             text: c.n;
             color: c.selected ? Theme.on-primary : (c.today ? Theme.primary : Theme.on-surface);
-            font-family: Theme.body; font-size: 15px;
+            font-family: Theme.body; font-size: (15px * Theme.font-scale);
             font-weight: (c.selected || c.today) ? 700 : 400;
         }
         if c.has-events: Rectangle {
@@ -130,7 +130,7 @@ export component CalendarApp inherits Rectangle {
         Text {
             x: 22px; y: 18px; width: parent.width - 44px;
             text: Cal.selected-label + (Cal.events.length > 0 ? "  ·  " + Cal.events.length + (Cal.events.length == 1 ? @tr(" event") : @tr(" events")) : "");
-            color: Theme.on-surface; font-family: Theme.body; font-size: 15px; font-weight: 600; overflow: elide;
+            color: Theme.on-surface; font-family: Theme.body; font-size: (15px * Theme.font-scale); font-weight: 600; overflow: elide;
         }
         Flickable {
             y: 50px; height: parent.height - 50px;
@@ -140,10 +140,10 @@ export component CalendarApp inherits Rectangle {
                 for e in Cal.events: EventCard { e: e; open => { root.edit(e); } }
                 if Cal.events.length == 0: Text {
                     height: 44px; x: 10px; text: @tr("Nothing planned. Tap + to add an event"); color: Theme.on-surface-variant;
-                    font-family: Theme.body; font-size: 14px; vertical-alignment: center;
+                    font-family: Theme.body; font-size: (14px * Theme.font-scale); vertical-alignment: center;
                 }
                 if Cal.events.length == 0 && Cal.upcoming.length > 0: Text {
-                    height: 36px; text: @tr("Coming up"); color: Theme.primary; font-family: Theme.body; font-size: 13px; font-weight: 700; vertical-alignment: bottom;
+                    height: 36px; text: @tr("Coming up"); color: Theme.primary; font-family: Theme.body; font-size: (13px * Theme.font-scale); font-weight: 700; vertical-alignment: bottom;
                 }
                 if Cal.events.length == 0: VerticalLayout {
                     spacing: 8px;
@@ -166,8 +166,8 @@ export component CalendarApp inherits Rectangle {
         open: root.editing > -2;
         sheet-height: 396px;
         closed => { root.editing = -2; }
-        Text { x: 24px; y: 26px; text: root.editing == -1 ? @tr("New event") : @tr("Edit event"); color: Theme.on-surface; font-family: Theme.display; font-size: 22px; font-weight: 500; }
-        Text { x: 24px; y: 58px; text: root.ev-day != "" ? root.ev-day : Cal.selected-label; color: Theme.on-surface-variant; font-family: Theme.body; font-size: 13px; }
+        Text { x: 24px; y: 26px; text: root.editing == -1 ? @tr("New event") : @tr("Edit event"); color: Theme.on-surface; font-family: Theme.display; font-size: (22px * Theme.font-scale); font-weight: 500; }
+        Text { x: 24px; y: 58px; text: root.ev-day != "" ? root.ev-day : Cal.selected-label; color: Theme.on-surface-variant; font-family: Theme.body; font-size: (13px * Theme.font-scale); }
         if root.editing >= 0: RoundButton {
             x: parent.width - 60px; y: 24px; icon: Icons.trash; tint: Theme.error;
             clicked => { Cal.delete-event(root.editing); root.editing = -2; }
@@ -177,18 +177,18 @@ export component CalendarApp inherits Rectangle {
             x: 16px; y: 150px; width: parent.width - 32px; height: 60px; border-radius: 20px;
             background: tt.pressed ? Theme.container-highest : Theme.container-high;
             Icon { x: 18px; d: Icons.clock; size: 22px; tint: Theme.primary; }
-            Text { x: 54px; height: parent.height; vertical-alignment: center; text: @tr("Time"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: 15px; }
+            Text { x: 54px; height: parent.height; vertical-alignment: center; text: @tr("Time"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: (15px * Theme.font-scale); }
             Text {
                 x: parent.width - self.width - 20px; height: parent.height; vertical-alignment: center;
                 text: (root.ev-hour < 10 ? "0" : "") + root.ev-hour + ":" + (root.ev-minute < 10 ? "0" : "") + root.ev-minute;
-                color: Theme.on-surface; font-family: Theme.display; font-size: 24px; font-weight: 500;
+                color: Theme.on-surface; font-family: Theme.display; font-size: (24px * Theme.font-scale); font-weight: 500;
             }
             tt := TouchArea { clicked => { tp.hour = root.ev-hour; tp.minute = root.ev-minute; tp.picking-min = false; root.picking = true; } }
         }
         HorizontalLayout {
             x: 20px; y: 224px; width: parent.width - 40px; height: 22px; spacing: 6px; alignment: start;
             Icon { d: Icons.bell; size: 18px; tint: Theme.primary; }
-            Text { text: @tr("Reminder"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: 14px; vertical-alignment: center; }
+            Text { text: @tr("Reminder"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: (14px * Theme.font-scale); vertical-alignment: center; }
         }
         Segmented {
             x: 16px; y: 252px; width: parent.width - 32px;
@@ -260,7 +260,7 @@ component CheckLine inherits Rectangle {
         visible: !root.editing;
         text: root.item.text; wrap: word-wrap;
         color: root.item.done ? Theme.on-surface-variant : Theme.on-surface;
-        font-family: Theme.body; font-size: 16px;
+        font-family: Theme.body; font-size: (16px * Theme.font-scale);
     }
     // strike-through on the first line of a done item
     if root.item.done && !root.editing: Rectangle {
@@ -268,12 +268,12 @@ component CheckLine inherits Rectangle {
         width: min(label.width, strike.preferred-width);
         background: Theme.on-surface-variant;
     }
-    strike := Text { visible: false; text: root.item.text; font-family: Theme.body; font-size: 16px; }
+    strike := Text { visible: false; text: root.item.text; font-family: Theme.body; font-size: (16px * Theme.font-scale); }
     if !root.editing: TouchArea { x: 52px; width: root.width - 100px; clicked => { root.start-edit(); } }
     if root.editing: inp := TextInput {
         x: 52px; y: 12px; width: root.width - 52px - 48px; height: 24px;
         text: root.item.text; single-line: true;
-        color: Theme.on-surface; font-family: Theme.body; font-size: 16px;
+        color: Theme.on-surface; font-family: Theme.body; font-size: (16px * Theme.font-scale);
         init => { self.focus(); self.select-all(); }
         accepted => { root.commit(self.text); }
         changed has-focus => {
@@ -321,7 +321,7 @@ export component NotesApp inherits Rectangle {
     Text {
         x: 24px; y: 40px; width: root.width - 90px;
         text: @tr("Notes"); overflow: elide;
-        color: Theme.on-surface; font-family: Theme.display; font-size: 30px; font-weight: 500;
+        color: Theme.on-surface; font-family: Theme.display; font-size: (30px * Theme.font-scale); font-weight: 500;
     }
     AppGear { x: root.width - 60px; y: 38px; app: "notes"; }
 
@@ -347,10 +347,10 @@ export component NotesApp inherits Rectangle {
                 padding: 16px; spacing: 6px; alignment: start;
                 HorizontalLayout {
                     spacing: 6px;
-                    Text { text: n.title; color: n.pinned ? Theme.on-primary-container : Theme.on-surface; font-family: Theme.display; font-weight: 500; font-size: 17px; overflow: elide; }
+                    Text { text: n.title; color: n.pinned ? Theme.on-primary-container : Theme.on-surface; font-family: Theme.display; font-weight: 500; font-size: (17px * Theme.font-scale); overflow: elide; }
                     if n.pinned: Icon { d: Icons.pin-f; size: 16px; tint: Theme.on-primary-container; }
                 }
-                if !n.checklist: Text { text: n.body; color: Theme.on-surface-variant; font-family: Theme.body; font-size: 13px; wrap: word-wrap; overflow: elide; height: 72px; }
+                if !n.checklist: Text { text: n.body; color: Theme.on-surface-variant; font-family: Theme.body; font-size: (13px * Theme.font-scale); wrap: word-wrap; overflow: elide; height: 72px; }
                 if n.checklist: VerticalLayout {
                     spacing: 4px; height: 72px; alignment: start;
                     for c in n.preview: HorizontalLayout {
@@ -359,11 +359,11 @@ export component NotesApp inherits Rectangle {
                         Text {
                             text: c.text; overflow: elide; vertical-alignment: center;
                             color: c.done ? Theme.on-surface-variant.with-alpha(0.7) : Theme.on-surface-variant;
-                            font-family: Theme.body; font-size: 13px;
+                            font-family: Theme.body; font-size: (13px * Theme.font-scale);
                         }
                     }
-                    if n.more > 0: Text { text: "+" + n.more + @tr(" more"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: 12px; overflow: elide; }
-                    if n.preview.length == 0: Text { text: @tr("Empty list"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: 13px; }
+                    if n.more > 0: Text { text: "+" + n.more + @tr(" more"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: (12px * Theme.font-scale); overflow: elide; }
+                    if n.preview.length == 0: Text { text: @tr("Empty list"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: (13px * Theme.font-scale); }
                 }
             }
             nta := TouchArea { clicked => { root.open-note(n); } }
@@ -388,7 +388,7 @@ export component NotesApp inherits Rectangle {
         animate y, opacity { duration: 260ms; easing: Theme.ease; }
         background: ota.pressed ? Theme.secondary-container.darker(0.08) : Theme.secondary-container;
         Icon { x: 18px; d: opt.icon; size: 22px; tint: Theme.on-secondary-container; }
-        ol := Text { x: 52px; text: opt.label; color: Theme.on-secondary-container; font-family: Theme.body; font-size: 15px; font-weight: 600; vertical-alignment: center; height: parent.height; }
+        ol := Text { x: 52px; text: opt.label; color: Theme.on-secondary-container; font-family: Theme.body; font-size: (15px * Theme.font-scale); font-weight: 600; vertical-alignment: center; height: parent.height; }
         ota := TouchArea {
             clicked => {
                 root.menu = false;
@@ -426,37 +426,37 @@ export component NotesApp inherits Rectangle {
         t := TextInput {
             x: 20px; y: 92px; width: parent.width - 40px; height: 40px;
             visible: !root.list-open;
-            color: Theme.on-surface; font-family: Theme.display; font-weight: 500; font-size: 28px;
+            color: Theme.on-surface; font-family: Theme.display; font-weight: 500; font-size: (28px * Theme.font-scale);
             single-line: true;
             changed has-focus => { if (self.has-focus) { KbField.rect(self.absolute-position.x, self.absolute-position.y, self.width, self.height); } }
         }
         if !root.list-open && t.text == "": Text {
             x: 20px; y: 92px; height: 40px; vertical-alignment: center; text: @tr("Title");
-            color: Theme.on-surface-variant; font-family: Theme.display; font-size: 28px;
+            color: Theme.on-surface-variant; font-family: Theme.display; font-size: (28px * Theme.font-scale);
         }
         b := TextInput {
             x: 20px; y: 140px; width: parent.width - 40px; height: parent.height - 160px;
             visible: !root.list-open;
-            color: Theme.on-surface; font-family: Theme.body; font-size: 16px;
+            color: Theme.on-surface; font-family: Theme.body; font-size: (16px * Theme.font-scale);
             single-line: false; wrap: word-wrap;
             changed has-focus => { if (self.has-focus) { KbField.rect(self.absolute-position.x, self.absolute-position.y, self.width, self.height); } }
         }
         if !root.list-open && b.text == "": Text {
-            x: 20px; y: 140px; text: @tr("Note"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: 16px;
+            x: 20px; y: 140px; text: @tr("Note"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: (16px * Theme.font-scale);
         }
 
         // checklist
         lt := TextInput {
             x: 20px; y: 92px; width: parent.width - 40px; height: 40px;
             visible: root.list-open;
-            color: Theme.on-surface; font-family: Theme.display; font-weight: 500; font-size: 28px;
+            color: Theme.on-surface; font-family: Theme.display; font-weight: 500; font-size: (28px * Theme.font-scale);
             single-line: true;
             accepted => { Notes.set-title(root.editing, self.text); add.focus(); }
             changed has-focus => { if (self.has-focus) { KbField.rect(self.absolute-position.x, self.absolute-position.y, self.width, self.height); } }
         }
         if root.list-open && lt.text == "": Text {
             x: 20px; y: 92px; height: 40px; vertical-alignment: center; text: @tr("Title");
-            color: Theme.on-surface-variant; font-family: Theme.display; font-size: 28px;
+            color: Theme.on-surface-variant; font-family: Theme.display; font-size: (28px * Theme.font-scale);
         }
         Flickable {
             x: 8px; y: 140px; width: parent.width - 16px; height: parent.height - 140px;
@@ -477,12 +477,12 @@ export component NotesApp inherits Rectangle {
                     Icon { x: 13px; d: Icons.plus; size: 22px; tint: Theme.on-surface-variant; }
                     if add.text == "": Text {
                         x: 52px; height: parent.height; vertical-alignment: center;
-                        text: @tr("Add item"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: 16px;
+                        text: @tr("Add item"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: (16px * Theme.font-scale);
                     }
                     add := TextInput {
                         x: 52px; width: parent.width - 100px; height: parent.height;
                         vertical-alignment: center; single-line: true;
-                        color: Theme.on-surface; font-family: Theme.body; font-size: 16px;
+                        color: Theme.on-surface; font-family: Theme.body; font-size: (16px * Theme.font-scale);
                         accepted => { if (self.text != "") { Notes.add-item(root.editing, self.text); self.text = ""; } }
                         changed has-focus => { if (self.has-focus) { KbField.rect(self.absolute-position.x, self.absolute-position.y, self.width, self.height); } }
                     }
@@ -497,7 +497,7 @@ export component NotesApp inherits Rectangle {
                     Text {
                         x: 16px; y: 18px; width: parent.width - 32px; overflow: elide;
                         text: Notes.cur-done.length == 1 ? @tr("1 ticked item") : Notes.cur-done.length + @tr(" ticked items");
-                        color: Theme.on-surface-variant; font-family: Theme.body; font-size: 14px; font-weight: 600;
+                        color: Theme.on-surface-variant; font-family: Theme.body; font-size: (14px * Theme.font-scale); font-weight: 600;
                     }
                 }
                 for r in Notes.cur-done: CheckLine {
@@ -524,7 +524,7 @@ component CamChip inherits Rectangle {
     background: ct.pressed ? #ffffff30 : #00000080;
     animate background { duration: 120ms; }
     if root.label == "": Icon { d: root.icon; size: 22px; tint: root.lit ? Theme.primary : #fff; }
-    if root.label != "": Text { text: root.label; color: root.lit ? Theme.primary : #fff; font-family: Theme.body; font-size: 13px; font-weight: 600; }
+    if root.label != "": Text { text: root.label; color: root.lit ? Theme.primary : #fff; font-family: Theme.body; font-size: (13px * Theme.font-scale); font-weight: 600; }
     ct := TouchArea { clicked => { root.clicked(); } }
 }
 
@@ -605,7 +605,7 @@ export component CameraApp inherits Rectangle {
         if !Cam.available || Cam.message != "" || !Cam.live: Text {
             x: 16px; width: parent.width - 32px;
             text: !Cam.available || Cam.message != "" ? Cam.message : @tr("Starting camera…");
-            color: #999; font-family: Theme.body; font-size: 13px; wrap: word-wrap;
+            color: #999; font-family: Theme.body; font-size: (13px * Theme.font-scale); wrap: word-wrap;
             horizontal-alignment: center;
         }
         // the level: a line that stays with the horizon, lit when the
@@ -626,11 +626,11 @@ export component CameraApp inherits Rectangle {
         // self-timer
         if Cam.counting > 0: Text {
             text: Cam.counting; color: Theme.primary;
-            font-family: Theme.display; font-size: 96px; font-weight: 500;
+            font-family: Theme.display; font-size: (96px * Theme.font-scale); font-weight: 500;
         }
         if Cam.recording: Rectangle {
             x: 12px; y: 12px; width: 92px; height: 28px; border-radius: 14px; background: #ea4335;
-            Text { text: "●  " + Cam.rec-time; color: #fff; font-family: Theme.body; font-size: 13px; font-weight: 600; }
+            Text { text: "●  " + Cam.rec-time; color: #fff; font-family: Theme.body; font-size: (13px * Theme.font-scale); font-weight: 600; }
         }
         // the shutter's flash while the photo is taken
         Rectangle {
@@ -669,7 +669,7 @@ export component CameraApp inherits Rectangle {
             animate background { duration: 160ms; }
             Text {
                 text: m; color: Cam.mode == i ? Theme.primary : #b8b8b8;
-                font-family: Theme.body; font-size: 14px; font-weight: Cam.mode == i ? 700 : 500;
+                font-family: Theme.body; font-size: (14px * Theme.font-scale); font-weight: Cam.mode == i ? 700 : 500;
             }
             TouchArea { clicked => { Cam.set-mode(i); } }
         }
@@ -713,7 +713,7 @@ export component CameraApp inherits Rectangle {
         Image { y: 30px; width: parent.width; height: parent.height - 30px - 56px; source: Cam.review-image; image-fit: contain; }
         Text {
             y: parent.height - 48px; height: 32px; width: parent.width;
-            text: Cam.review-title; color: #ccc; font-family: Theme.body; font-size: 12px;
+            text: Cam.review-title; color: #ccc; font-family: Theme.body; font-size: (12px * Theme.font-scale);
             horizontal-alignment: center; vertical-alignment: center;
         }
         TouchArea { clicked => { Cam.close-review(); } }
@@ -773,7 +773,7 @@ export component WlView inherits Rectangle {
             y: parent.height / 2 + 68px;
             x: 32px; width: parent.width - 64px;
             text: Shell.wl-status; horizontal-alignment: center; wrap: word-wrap;
-            color: Theme.on-surface-variant; font-family: Theme.body; font-size: 14px;
+            color: Theme.on-surface-variant; font-family: Theme.body; font-size: (14px * Theme.font-scale);
         }
     }
     ta := TouchArea {

@@ -27,8 +27,8 @@ component OptLine inherits Group {
         width: parent.width - (root.o.kind == 0 ? 100px : 40px);
         height: root.o.kind == 1 ? (root.sub ? 48px : 28px) : parent.height;
         alignment: center; spacing: 2px;
-        Text { text: root.o.label; color: Theme.on-surface; font-family: Theme.body; font-size: 17px; overflow: elide; }
-        if root.sub: Text { text: root.o.hint; color: Theme.on-surface-variant; font-family: Theme.body; font-size: 14px; overflow: elide; }
+        Text { text: root.o.label; color: Theme.on-surface; font-family: Theme.body; font-size: (17px * Theme.font-scale); overflow: elide; }
+        if root.sub: Text { text: root.o.hint; color: Theme.on-surface-variant; font-family: Theme.body; font-size: (14px * Theme.font-scale); overflow: elide; }
     }
     if root.o.kind == 2: Icon { x: parent.width - 44px; d: Icons.chevron; size: 22px; tint: Theme.on-surface-variant; }
     ta := TouchArea {
@@ -52,14 +52,14 @@ component Fact inherits Group {
     height: max(68px, vl.preferred-height + 24px);
     vl := VerticalLayout {
         x: 20px; width: parent.width - 40px; alignment: center; spacing: 3px;
-        Text { text: root.label; color: Theme.on-surface; font-family: Theme.body; font-size: 17px; }
-        Text { text: root.value; color: Theme.on-surface-variant; font-family: Theme.body; font-size: 14px; wrap: word-wrap; }
+        Text { text: root.label; color: Theme.on-surface; font-family: Theme.body; font-size: (17px * Theme.font-scale); }
+        Text { text: root.value; color: Theme.on-surface-variant; font-family: Theme.body; font-size: (14px * Theme.font-scale); wrap: word-wrap; }
     }
 }
 
 component Head inherits Text {
     height: 44px;
-    color: Theme.primary; font-family: Theme.body; font-size: 14px; font-weight: 600;
+    color: Theme.primary; font-family: Theme.body; font-size: (14px * Theme.font-scale); font-weight: 600;
     vertical-alignment: bottom;
 }
 
@@ -82,8 +82,8 @@ export component AppOptsPage inherits Rectangle {
                     fill: Theme.primary-container;
                 }
                 if AppOpts.glyph != "": Icon { x: (parent.width - 44px) / 2; y: 22px; d: AppOpts.glyph; size: 44px; tint: Theme.on-primary-container; }
-                Text { y: 102px; width: parent.width; text: AppOpts.name; color: Theme.on-surface; font-family: Theme.display; font-weight: 500; font-size: 26px; horizontal-alignment: center; overflow: elide; }
-                Text { y: 138px; width: parent.width; text: @tr("Version ") + AppOpts.version; color: Theme.on-surface-variant; font-family: Theme.body; font-size: 14px; horizontal-alignment: center; }
+                Text { y: 102px; width: parent.width; text: AppOpts.name; color: Theme.on-surface; font-family: Theme.display; font-weight: 500; font-size: (26px * Theme.font-scale); horizontal-alignment: center; overflow: elide; }
+                Text { y: 138px; width: parent.width; text: @tr("Version ") + AppOpts.version; color: Theme.on-surface-variant; font-family: Theme.body; font-size: (14px * Theme.font-scale); horizontal-alignment: center; }
             }
             HorizontalLayout {
                 alignment: center; spacing: 10px; height: 60px; padding-bottom: 12px;
@@ -101,7 +101,7 @@ export component AppOptsPage inherits Rectangle {
                 cr := Text {
                     x: 20px; width: parent.width - 40px; y: 16px;
                     text: @tr("Made with the help of {} on GitHub. Thank you!", AppOpts.credits);
-                    color: Theme.on-surface-variant; font-family: Theme.body; font-size: 15px; wrap: word-wrap;
+                    color: Theme.on-surface-variant; font-family: Theme.body; font-size: (15px * Theme.font-scale); wrap: word-wrap;
                 }
             }
         }

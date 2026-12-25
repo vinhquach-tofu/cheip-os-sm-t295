@@ -3,7 +3,7 @@
 use crate::controller::{push_apps, push_toggles, toast, Shared, State};
 use crate::with;
 use crate::*;
-use chrono::{Local, Timelike};
+use chrono::{Datelike, Local, Timelike};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
@@ -17,6 +17,100 @@ pub fn is_dark(mode: i32) -> bool {
         0 => true,
         1 => false,
         _ => crate::style::auto_dark(Local::now().hour()),
+    }
+}
+
+/// Number of built-in wallpapers (Style.wallpapers)
+pub fn wallpaper_count() -> i32 {
+    11
+}
+
+/// True while the scheduled "night" period is active: the Auto theme schedule
+/// picked in Wallpaper & home (time of day 19:00-07:00, sunset to sunrise, or
+/// the default automatic hours when none was chosen)
+fn night_now(st: &State) -> bool {
+    let now = Local::now();
+    let mins = now.hour() as i32 * 60 + now.minute() as i32;
+    match st.store.data.prefs.get("auto_theme").map(|v| v.as_str()) {
+        Some("time") => !(7 * 60..19 * 60).contains(&mins),
+        Some("sunset") => {
+            let sun = crate::ctl_weather::current_latlon()
+                .and_then(|(la, lo)| crate::night::sun_times(la, lo, now.ordinal(), now.offset().local_minus_utc() / 60))
+                .unwrap_or((7 * 60, 19 * 60 + 30));
+            crate::night::inside(mins, sun.0, sun.1)
+        }
+        _ => crate::style::auto_dark(now.hour()),
+    }
+}
+
+fn theme_dark(st: &State) -> bool {
+    let c = &st.store.data.style;
+    c.scheme == crate::style::AMOLED
+        || match c.theme_mode {
+            0 => true,
+            1 => false,
+            _ => night_now(st),
+        }
+}
+
+/// Automatic theme and wallpaper: called from the 30 s timer, does nothing
+/// (and saves nothing) unless one of the two automatic choices is set
+pub fn auto_tick(ui: &AppWindow) {
+    let Some(st) = crate::controller::shared() else { return };
+    let (want_dark, auto_wall, wall_cur, has_saved) = {
+        let Ok(s) = st.try_borrow() else { return };
+        let p = &s.store.data.prefs;
+        (
+            theme_dark(&s),
+            p.get("auto_wall").cloned().unwrap_or_else(|| "off".into()),
+            s.store.data.style.wallpaper,
+            p.contains_key("wall_before_auto"),
+        )
+    };
+    // Auto dark/light theme: only while the theme itself is set to Auto
+    if ui.global::<Style>().get_theme_mode() == 2 && ui.global::<Theme>().get_dark() != want_dark {
+        if let Ok(mut s) = st.try_borrow_mut() {
+            apply_from(ui, &s);
+            sync_dark_toggle(ui, &mut s);
+        }
+    }
+    // Scheduled wallpaper: use the chosen wallpaper during the night period,
+    // put the previous one back when the day period starts
+    // the preference stores the choice index in the list (1 = Petal, the first
+    // built-in wallpaper), so the wallpaper number is one less
+    if let Ok(sel) = auto_wall.parse::<i32>() {
+        let idx = sel - 1;
+        if sel >= 1 && idx < wallpaper_count() {
+            if want_dark {
+                if wall_cur != idx {
+                    if let Ok(mut s) = st.try_borrow_mut() {
+                        if !s.store.data.prefs.contains_key("wall_before_auto") {
+                            let cur = s.store.data.style.wallpaper.to_string();
+                            s.store.data.prefs.insert("wall_before_auto".into(), cur);
+                            s.store.save();
+                        }
+                    }
+                    ui.global::<Style>().invoke_set_wallpaper(idx);
+                }
+            } else if has_saved {
+                let prev = {
+                    let Ok(mut s) = st.try_borrow_mut() else { return };
+                    let p = s.store.data.prefs.remove("wall_before_auto").unwrap_or_default();
+                    s.store.save();
+                    p.parse::<i32>().unwrap_or(0)
+                };
+                ui.global::<Style>().invoke_set_wallpaper(prev);
+            }
+        }
+    } else if has_saved {
+        // Auto wallpaper switched off: restore the wallpaper from before
+        let prev = {
+            let Ok(mut s) = st.try_borrow_mut() else { return };
+            let p = s.store.data.prefs.remove("wall_before_auto").unwrap_or_default();
+            s.store.save();
+            p.parse::<i32>().unwrap_or(0)
+        };
+        ui.global::<Style>().invoke_set_wallpaper(prev);
     }
 }
 
@@ -38,7 +132,7 @@ pub fn apply_from(ui: &AppWindow, st: &State) {
     let g = ui.global::<Style>();
     // source() reads the scheme (AMOLED takes the Lumia colours)
     g.set_scheme(c.scheme);
-    crate::style::apply(ui, is_dark(c.theme_mode) || c.scheme == crate::style::AMOLED, c.wallpaper, c.palette, c.scheme);
+    crate::style::apply(ui, theme_dark(st), c.wallpaper, c.palette, c.scheme);
     g.set_theme_mode(c.theme_mode);
     g.set_wallpaper(c.wallpaper);
     g.set_palette(c.palette);
@@ -54,7 +148,7 @@ pub fn apply_from(ui: &AppWindow, st: &State) {
 }
 
 fn sync_dark_toggle(ui: &AppWindow, st: &mut State) {
-    let dark = is_dark(st.store.data.style.theme_mode) || st.store.data.style.scheme == crate::style::AMOLED;
+    let dark = theme_dark(st);
     if let Some(t) = st.toggles.iter_mut().find(|t| t.id == "dark") {
         t.on = dark;
     }

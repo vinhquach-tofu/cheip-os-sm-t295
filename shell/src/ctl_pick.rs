@@ -114,7 +114,7 @@ pub fn ask(ui: &AppWindow, title: &str, folder: bool, multiple: bool, start: &st
     let roots: Vec<PickEntry> = ROOTS
         .iter()
         .map(|r| {
-            let path = home.join(r);
+            let path = if *r == "Downloads" { files::downloads() } else { home.join(r) };
             let _ = std::fs::create_dir_all(&path);
             let k = match *r {
                 "Pictures" | "DCIM" => Kind::Image,
@@ -132,7 +132,7 @@ pub fn ask(ui: &AppWindow, title: &str, folder: bool, multiple: bool, start: &st
     p.set_multiple(multiple);
     CHOSEN.with(|c| c.borrow_mut().clear());
     ASK.with(|a| *a.borrow_mut() = Some(Box::new(answer)));
-    let dir = home.join(if ROOTS.contains(&start) { start } else { "Downloads" });
+    let dir = if start == "Downloads" || !ROOTS.contains(&start) { files::downloads() } else { home.join(start) };
     show(ui, &dir);
     p.set_open(true);
 }
@@ -147,7 +147,7 @@ pub fn ask_image(ui: &AppWindow, title: &str, answer: impl FnOnce(Option<String>
     let roots: Vec<PickEntry> = ["Pictures", "Downloads", "DCIM", "Documents"]
         .iter()
         .map(|r| {
-            let path = home.join(r);
+            let path = if *r == "Downloads" { files::downloads() } else { home.join(r) };
             let _ = std::fs::create_dir_all(&path);
             let k = match *r {
                 "Pictures" | "DCIM" => Kind::Image,

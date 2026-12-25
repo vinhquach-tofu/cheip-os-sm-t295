@@ -8,12 +8,50 @@ use crate::*;
 use chrono::{Local, Timelike};
 use slint::{ComponentHandle, Model};
 
+/// Generation counter for the USSD popup: bumping it invalidates replies from
+/// a request or menu the user already closed.
+static USSD_GEN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
 fn now_ts() -> i64 {
     Local::now().timestamp()
 }
 
 fn name_or_number(st: &State, number: &str) -> String {
     st.store.contact_name(number).unwrap_or_else(|| number.to_string())
+}
+
+/// Only the digits (and a leading +) of a phone number, so +84 912 345 678
+/// and 0912345678 can be compared by their tail
+fn num_digits(s: &str) -> String {
+    let plus = s.trim_start().starts_with('+');
+    let d: String = s.chars().filter(|c| c.is_ascii_digit()).collect();
+    if plus { format!("+{d}") } else { d }
+}
+
+/// True when this number is in the Call & SMS blocklist (pref "blocklist",
+/// comma separated). A stored number matches an exact number or the tail of
+/// a longer one with the same last 7+ digits (country code prefixes).
+pub fn blocked_number(st: &State, number: &str) -> bool {
+    let Some(list) = st.store.data.prefs.get("blocklist") else { return false };
+    let who = num_digits(number);
+    if who.is_empty() {
+        return false;
+    }
+    for b in list.split(',') {
+        let bn = num_digits(b);
+        if bn.is_empty() {
+            continue;
+        }
+        if bn == who {
+            return true;
+        }
+        let tail = |x: &str| x.trim_start_matches('+').to_string();
+        let (a, c) = (tail(&bn), tail(&who));
+        if a.len() >= 7 && c.len() >= 7 && (a.ends_with(&c) || c.ends_with(&a)) {
+            return true;
+        }
+    }
+    false
 }
 
 pub fn contact_row(c: &crate::store::Contact) -> ContactRow {
@@ -349,6 +387,11 @@ fn end_call(ui: &AppWindow, st: &mut State) {
 fn store_incoming(ui: &AppWindow, st: &mut State, list: Vec<modem::Sms>) {
     let mut fresh = 0;
     for sms in list {
+        // Blocked number: drop the message, nothing is stored or shown
+        if blocked_number(st, &sms.number) {
+            modem::delete_sms(&sms.path);
+            continue;
+        }
         let ts = chrono::DateTime::parse_from_rfc3339(&sms.timestamp).map(|d| d.timestamp()).unwrap_or_else(|_| now_ts());
         let is_open = crate::store::same_number(&sms.number, &st.open_thread);
         let added = st.store.add_message(Message { number: sms.number.clone(), text: sms.text.clone(), ts, outgoing: false, read: is_open, ..Default::default() });
@@ -515,21 +558,45 @@ pub fn wire(ui: &AppWindow, st: &Shared) {
                 return;
             }
             drop(s);
-            crate::controller::toast(&ui, &format!("Sending USSD {code}…"));
+            let p = ui.global::<Phone>();
+            let gen = USSD_GEN.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
+            p.set_ussd_code(code.clone().into());
+            p.set_ussd_text("".into());
+            p.set_ussd_entry("".into());
+            p.set_ussd_interactive(false);
+            p.set_ussd_busy(true);
+            p.set_ussd_open(true);
             std::thread::spawn(move || {
-                let res = modem::ussd(&code);
+                let res = modem::ussd_ex(&code);
                 let _ = slint::invoke_from_event_loop(move || {
                     let (Some(ui), Some(st)) = (crate::controller::ui_handle(), crate::controller::shared()) else { return };
+                    if USSD_GEN.load(std::sync::atomic::Ordering::SeqCst) != gen {
+                        // The user already closed this popup: make sure a menu
+                        // that arrived late does not stay open in the modem.
+                        if matches!(&res, Ok(reply) if reply.interactive) {
+                            std::thread::spawn(|| { let _ = modem::cancel_ussd(); });
+                        }
+                        return;
+                    }
+                    let p = ui.global::<Phone>();
+                    p.set_ussd_busy(false);
                     match res {
                         Ok(reply) => {
-                            let short: String = reply.chars().take(120).collect();
-                            crate::controller::toast(&ui, &short);
+                            p.set_ussd_text(reply.text.clone().into());
+                            p.set_ussd_interactive(reply.interactive);
+                            if reply.interactive {
+                                // carrier menu waiting for input: keep the popup open
+                                return;
+                            }
+                            // plain reply: the session is already closed by ussd_ex
+                            p.set_ussd_open(false);
                             if let Ok(mut s) = st.try_borrow_mut() {
-                                crate::controller::post(&ui, &mut s, "phone", &format!("USSD {code}"), &reply, crate::feedback::Sound::Notification);
+                                crate::controller::post(&ui, &mut s, "phone", &format!("USSD {code}"), &reply.text, crate::feedback::Sound::Notification);
                             }
                         }
                         Err(err) => {
-                            let short: String = err.chars().take(90).collect();
+                            p.set_ussd_open(false);
+                            let short: String = err.chars().take(120).collect();
                             crate::controller::toast(&ui, &short);
                         }
                     }
@@ -584,6 +651,71 @@ pub fn wire(ui: &AppWindow, st: &Shared) {
             }
         }
         end_call(&ui, &mut s);
+    }));
+
+    p.on_ussd_reply(with!(ui, st, |ui, s, input| {
+        let p = ui.global::<Phone>();
+        let input = input.trim().to_string();
+        if p.get_ussd_busy() || input.is_empty() {
+            return;
+        }
+        if !s.live || crate::radios::blocked() {
+            crate::controller::toast(&ui, "Modem not ready for USSD");
+            return;
+        }
+        let code = p.get_ussd_code().to_string();
+        let gen = USSD_GEN.load(std::sync::atomic::Ordering::SeqCst);
+        p.set_ussd_busy(true);
+        p.set_ussd_entry("".into());
+        drop(s);
+        std::thread::spawn(move || {
+            let res = modem::respond_ussd(&input);
+            let _ = slint::invoke_from_event_loop(move || {
+                let (Some(ui), Some(st)) = (crate::controller::ui_handle(), crate::controller::shared()) else { return };
+                if USSD_GEN.load(std::sync::atomic::Ordering::SeqCst) != gen {
+                    if matches!(&res, Ok(reply) if reply.interactive) {
+                        std::thread::spawn(|| { let _ = modem::cancel_ussd(); });
+                    }
+                    return;
+                }
+                let p = ui.global::<Phone>();
+                p.set_ussd_busy(false);
+                match res {
+                    Ok(reply) => {
+                        p.set_ussd_text(reply.text.clone().into());
+                        p.set_ussd_interactive(reply.interactive);
+                        if reply.interactive {
+                            // another menu step is waiting for the user
+                            return;
+                        }
+                        p.set_ussd_open(false);
+                        if let Ok(mut s) = st.try_borrow_mut() {
+                            crate::controller::post(&ui, &mut s, "phone", &format!("USSD {code}"), &reply.text, crate::feedback::Sound::Notification);
+                        }
+                    }
+                    Err(err) => {
+                        // the carrier ended the session or the reply failed: the
+                        // modem session is already cancelled by respond_ussd
+                        p.set_ussd_open(false);
+                        let short: String = err.chars().take(120).collect();
+                        crate::controller::toast(&ui, &short);
+                    }
+                }
+            });
+        });
+    }));
+    p.on_ussd_cancel(with!(ui, st, |ui, s| {
+        USSD_GEN.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        let p = ui.global::<Phone>();
+        p.set_ussd_open(false);
+        p.set_ussd_busy(false);
+        p.set_ussd_entry("".into());
+        p.set_ussd_interactive(false);
+        if s.live {
+            drop(s);
+            // close any lingering session so the next *101# works immediately
+            std::thread::spawn(|| { let _ = modem::cancel_ussd(); });
+        }
     }));
 
     let m = ui.global::<Msg>();
@@ -845,6 +977,10 @@ pub fn timers(ui: &AppWindow, st: &Shared) -> Vec<slint::Timer> {
             let active = list.into_iter().find(|c| c.state != "terminated" && c.state != "unknown");
             match (s.call.is_some(), active) {
                 (false, Some(c)) if c.incoming && c.state == "ringing-in" => {
+                    if blocked_number(&s, &c.number) {
+                        modem::hangup(&c.path);
+                        return;
+                    }
                     s.call = Some(CallState { path: c.path, number: c.number, incoming: true, answered_at: None, started_at: now_ts() });
                 }
                 (true, Some(c)) => {

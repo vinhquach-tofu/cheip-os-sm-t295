@@ -207,9 +207,58 @@ fn prewarm_android() {
 /// An Android window is on screen (never frozen under it)
 static ANDROID_SHOWN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-/// Open a web page in the browser: Cheip Web is one instance, a second
-/// start hands the address to the open window
+thread_local! {
+    /// A file or link to hand to the next Linux app that opens
+    static PENDING_ARG: RefCell<Option<String>> = const { RefCell::new(None) };
+}
+
+/// The next Linux app opened gets this file or link as its argument
+pub fn set_pending_arg(arg: String) {
+    PENDING_ARG.with(|a| *a.borrow_mut() = Some(arg));
+}
+
+fn take_pending_arg() -> Option<String> {
+    PENDING_ARG.with(|a| a.borrow_mut().take())
+}
+
+/// The user's preferred Linux app for a kind of file or link (Settings >
+/// Apps), if one is chosen and still installed and able to open it
+pub fn default_handler_from(store: &crate::store::Store, kind: &str) -> Option<String> {
+    let id = store.data.prefs.get(&format!("def_{kind}"))?;
+    if id.is_empty() || !crate::linux_apps::handler_ok(id, kind) {
+        return None;
+    }
+    Some(id.clone())
+}
+
+pub fn default_handler(kind: &str) -> Option<String> {
+    let st = crate::controller::shared()?;
+    let s = st.try_borrow().ok()?;
+    default_handler_from(&s.store, kind)
+}
+
+/// Open a Linux app with a file or link once the current state borrow is
+/// released (Settings and Files callbacks run inside a state borrow)
+pub fn open_with_arg_soon(ui: &AppWindow, id: String, arg: String) {
+    let w = ui.as_weak();
+    slint::Timer::single_shot(std::time::Duration::from_millis(0), move || {
+        let Some(ui) = w.upgrade() else { return };
+        set_pending_arg(arg);
+        let sz = ui.window().size().to_logical(ui.window().scale_factor());
+        ui.global::<Shell>().invoke_open_app(id.into(), sz.width / 2.0 - 28.0, sz.height / 2.0 - 28.0, 56.0);
+    });
+}
+
+/// Open a web page: the user's chosen browser if any (Settings > Apps >
+/// Default apps), else Cheip Web. A second start hands the address over
 pub fn open_url(ui: &AppWindow, url: &str) {
+    if let Some(id) = default_handler("web") {
+        set_pending_arg(url.to_string());
+        let g = ui.global::<Shell>();
+        let w = ui.window().size().to_logical(ui.window().scale_factor());
+        g.invoke_open_app(id.into(), w.width / 2.0 - 28.0, w.height / 2.0 - 28.0, 56.0);
+        return;
+    }
     let Some(prog) = program("browser") else { return };
     let socket = WL.with(|w| w.borrow().handle.as_ref().map(|h| h.socket.clone()));
     let Some(socket) = socket else { return };
@@ -653,10 +702,16 @@ fn on_event(ui: &AppWindow, ev: ToUi) {
         // Only after a tap in the app: a page that puts the cursor in a field
         // by itself (YouTube, search pages) opened the keyboard over half the
         // screen as soon as the browser opened (04/12)
-        ToUi::Keyboard(on) => {
+        // `resume` means the keyboard was only hidden for a non-typing menu
+        // popup or a brief focus change (GTK SearchBar reveal) while the field
+        // stayed active: reopen it at once, even long after the last tap.
+        ToUi::Keyboard { on, resume } => {
             KB_WANT.with(|k| k.set(on));
             let tapped = LAST_TAP.with(|t| t.get().map(|t| t.elapsed() < std::time::Duration::from_millis(3000)).unwrap_or(false));
-            if g.get_wl_app() && g.get_app_open() && (!on || tapped) {
+            if std::env::var_os("CHEIP_WL_DEBUG").is_some() {
+                eprintln!("wayland keyboard: on {on}, resume {resume}, tapped {tapped}, wl_app {}", g.get_wl_app());
+            }
+            if g.get_wl_app() && g.get_app_open() && (!on || resume || tapped) {
                 g.set_wl_kb(on);
             }
         }
@@ -746,8 +801,17 @@ pub fn open(ui: &AppWindow, app: &str, android: bool) {
         crate::ctl_browser::connect();
         crate::ctl_browser::wake();
     }
-    // a Linux app from the Store: its desktop file says how to start it
-    let linux = if app.starts_with("linux.") { crate::linux_apps::launch(app) } else { None };
+    // a Linux app from the Store: its desktop file says how to start it;
+    // a file or link chosen for it (default apps) is its last argument
+    let pending_arg = take_pending_arg();
+    let linux = if app.starts_with("linux.") {
+        match pending_arg.as_deref() {
+            Some(arg) => crate::linux_apps::launch_with_arg(app, arg),
+            None => crate::linux_apps::launch(app),
+        }
+    } else {
+        None
+    };
     let prog = if android && android_ready() { Some("waydroid") } else if linux.is_some() { Some("") } else { program(app) };
     let Some(prog) = prog else {
         // a system app: the outside app (if one was shown) goes to the background
@@ -2035,11 +2099,48 @@ fn tap_track(kind: i32, slot: i32, x: f32, y: f32) -> Option<(f32, f32)> {
 /// Enabled by Settings > Gestures (default on)
 pub static THREE_FINGER_SHOT_ON: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
 
+thread_local! {
+    static TAP_START: std::cell::Cell<(f32, f32)> = const { std::cell::Cell::new((0.0, 0.0)) };
+    static TAP_SENT: std::cell::Cell<(i32, i32)> = const { std::cell::Cell::new((i32::MIN, i32::MIN)) };
+}
+
 #[cfg_attr(not(feature = "device"), allow(dead_code))]
 fn touch_hook(kind: i32, slot: i32, x: f32, y: f32) {
     HOOK_ALIVE.with(|h| h.set(true));
     if !(0..32).contains(&slot) {
         return;
+    }
+    // Developer options: Show taps & pointer location (live dot + X/Y + swipe delta)
+    if crate::controller::SHOW_TAPS_ON.load(Ordering::Relaxed) && !crate::keys::SCREEN_IS_OFF.load(Ordering::Relaxed) {
+        if kind == 0 {
+            TAP_START.with(|t| t.set((x, y)));
+            TAP_SENT.with(|s| s.set((i32::MIN, i32::MIN)));
+        }
+        let (sx, sy) = TAP_START.with(|t| t.get());
+        let (xi, yi) = (x.round() as i32, y.round() as i32);
+        let (dx, dy) = ((x - sx).round() as i32, (y - sy).round() as i32);
+        let changed = TAP_SENT.with(|s| {
+            let prev = s.get();
+            if prev != (xi, yi) || kind == 2 {
+                s.set((xi, yi));
+                true
+            } else {
+                false
+            }
+        });
+        if changed {
+            let on = kind != 2;
+            let _ = slint::invoke_from_event_loop(move || {
+                if let Some(ui) = crate::controller::ui_handle() {
+                    let sys = ui.global::<crate::Sys>();
+                    sys.set_tap_x(xi as f32);
+                    sys.set_tap_y(yi as f32);
+                    sys.set_tap_dx(dx as f32);
+                    sys.set_tap_dy(dy as f32);
+                    sys.set_tap_on(on);
+                }
+            });
+        }
     }
     // Touch Lock: block all Wayland touch forwarding while watching videos
     if crate::keys::TOUCH_LOCKED.load(Ordering::Relaxed) {

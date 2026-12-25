@@ -34,6 +34,27 @@ pub fn home() -> PathBuf {
     std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("/tmp"))
 }
 
+static DOWNLOADS_BASE: std::sync::Mutex<Option<PathBuf>> = std::sync::Mutex::new(None);
+
+/// Where "Downloads" lives: the internal home, or `<sd>/Cheip` when the user
+/// chose the microSD card as default storage and one is mounted
+pub fn downloads_base() -> PathBuf {
+    DOWNLOADS_BASE.lock().ok().and_then(|b| b.clone()).unwrap_or_else(home)
+}
+
+pub fn set_downloads_base(base: Option<PathBuf>) {
+    if let Ok(mut b) = DOWNLOADS_BASE.lock() {
+        *b = base;
+    }
+}
+
+/// The Downloads folder (created if missing)
+pub fn downloads() -> PathBuf {
+    let d = downloads_base().join("Downloads");
+    let _ = fs::create_dir_all(&d);
+    d
+}
+
 /// Radici consentite: home e /media (schede SD)
 pub fn allowed(p: &Path) -> bool {
     #[cfg(target_arch = "wasm32")]

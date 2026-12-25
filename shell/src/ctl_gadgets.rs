@@ -533,8 +533,7 @@ pub fn valid_at_cmd(cmd: &str) -> bool {
 
 /// List local `.apk`, `.xapk`, and `.apks` files in ~/Downloads (for 1-tap sideloading).
 fn list_download_apks() -> Vec<SharedString> {
-    let Some(home) = std::env::var_os("HOME") else { return Vec::new() };
-    let dl = Path::new(&home).join("Downloads");
+    let dl = crate::files::downloads();
     let Ok(rd) = std::fs::read_dir(dl) else { return Vec::new() };
     let mut files: Vec<String> = rd
         .flatten()
@@ -1592,8 +1591,7 @@ pub fn wire(ui: &AppWindow, st: &Shared) {
             ui.global::<GadgetsG>().set_and_msg(format!("Installed {name} with auto-permissions (demo)").into());
             return;
         }
-        let Some(home) = std::env::var_os("HOME") else { return };
-        let full = Path::new(&home).join("Downloads").join(&name);
+        let full = crate::files::downloads().join(&name);
         let full_s = full.to_string_lossy().to_string();
         ui.global::<GadgetsG>().set_and_busy(true);
         ui.global::<GadgetsG>().set_and_msg(format!("Installing {name} (auto-granting perms)…").into());

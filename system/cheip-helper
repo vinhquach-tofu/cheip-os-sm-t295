@@ -36,6 +36,59 @@ is_gtolte() {
 	grep -qa 'samsung,gtolte' /proc/device-tree/compatible 2>/dev/null
 }
 
+# True when a value contains CR or LF (it would inject extra config lines)
+bad_line() {
+	[ "$(printf '%s' "$1" | tr -d '\r\n')" != "$1" ]
+}
+
+# mDNS responder used by CUPS to discover AirPrint/IPP Everywhere printers.
+# Not enabled at boot: started on demand together with cupsd and stopped
+# again by "cups off".
+avahi_up() {
+	pidof avahi-daemon >/dev/null 2>&1 && return 0
+	[ -x /usr/sbin/avahi-daemon ] || return 1
+	if command -v rc-service >/dev/null 2>&1; then
+		rc-service avahi-daemon start >/dev/null 2>&1 || true
+	fi
+	pidof avahi-daemon >/dev/null 2>&1 && return 0
+	/usr/sbin/avahi-daemon -D >/dev/null 2>&1 || true
+	sleep 1
+	pidof avahi-daemon >/dev/null 2>&1
+}
+
+# Prepare CUPS runtime directories (cups-openrc does this in start_pre; the
+# helper fallback below must do it too when rc-service is unavailable)
+cups_prep() {
+	mkdir -p /run/cups/certs /var/cache/cups/rss /var/spool/cups/tmp 2>/dev/null || true
+	chown root:lp /run/cups /var/cache/cups /var/cache/cups/rss 2>/dev/null || true
+	chmod 775 /var/cache/cups /var/cache/cups/rss 2>/dev/null || true
+	chown lp:lpadmin /run/cups/certs 2>/dev/null || true
+	chmod 511 /run/cups/certs 2>/dev/null || true
+}
+
+# CUPS is installed but stays off on idle boot: start it on demand for
+# driverless IPP/AirPrint printing (or the Printing settings page)
+cups_up() {
+	avahi_up || true
+	pidof cupsd >/dev/null 2>&1 && return 0
+	cups_prep
+	if command -v rc-service >/dev/null 2>&1; then
+		rc-service cupsd start >/dev/null 2>&1 || true
+	fi
+	pidof cupsd >/dev/null 2>&1 && return 0
+	CUPSD=$(command -v cupsd 2>/dev/null || true)
+	if [ -z "${CUPSD:-}" ] && [ -x /usr/sbin/cupsd ]; then CUPSD=/usr/sbin/cupsd; fi
+	[ -n "${CUPSD:-}" ] || return 1
+	"$CUPSD" >/dev/null 2>&1 || true
+	i=0
+	while [ "$i" -lt 25 ]; do
+		pidof cupsd >/dev/null 2>&1 && return 0
+		sleep 0.1
+		i=$((i + 1))
+	done
+	return 1
+}
+
 # Waydroid's app manager creates waydroid_tmp as the calling desktop user,
 # but the data directory belongs to Android's media user (1000:1000, 0771)
 # and uid 10000 cannot create entries there. Pre-create it for that user;
@@ -1393,6 +1446,27 @@ PY
 						card samsunggtowifi
 					}
 					EOF
+					# Mainline samsung-gtowifi (MSM8916 WCD + AW87319) has no UCM
+					# profile applied by raw ALSA apps: route the speaker path here
+					# (RX3 fed by RX1/RX2, SPK DAC on, amp mode Speaker). The shell
+					# follows the headphone jack and switches to HPHL/HPHR on plug-in.
+					if command -v amixer >/dev/null 2>&1; then
+						printf '%s\n' \
+							"cset name='PRI_MI2S_RX Audio Mixer MultiMedia1' 1" \
+							"cset name='RX1 MIX1 INP1' RX1" \
+							"cset name='RX2 MIX1 INP1' RX2" \
+							"cset name='RDAC2 MUX' RX2" \
+							"cset name='HPHL' Switch" \
+							"cset name='HPHR' Switch" \
+							"cset name='RX3 MIX1 INP1' RX1" \
+							"cset name='RX3 MIX1 INP2' RX2" \
+							"cset name='SPK DAC Switch' on" \
+							"cset name='Speaker Amp Left Mode' Speaker" \
+							"cset name='Speaker Amp Right Mode' Speaker" \
+							"cset name='Headphones Switch' off" \
+							"cset name='Speaker Switch' on" \
+							| amixer -q -c samsunggtowifi -s >/dev/null 2>&1 || true
+					fi
 				else
 					echo "# Cheip OS: sound goes to the phone, v2" > /etc/asound.conf.new
 				fi
@@ -2252,7 +2326,7 @@ PY
 				case "$SSID" in ''|*[!A-Za-z0-9._\ -]*) echo "bad ssid" >&2; exit 2 ;; esac
 				[ "${#SSID}" -le 32 ] || { echo "ssid too long" >&2; exit 2; }
 				[ "${#PASS}" -ge 8 ] && [ "${#PASS}" -le 63 ] || { echo "password must be 8-63 chars" >&2; exit 2; }
-				case "$PASS" in *[$'\r\n']*) echo "bad pass" >&2; exit 2 ;; esac
+				if bad_line "$PASS"; then echo "bad pass" >&2; exit 2; fi
 				nmcli connection delete "$CON" >/dev/null 2>&1 || true
 				echo 1 > /proc/sys/net/ipv4/ip_forward 2>/dev/null || true
 				if nmcli dev wifi hotspot ifname wlan0 con-name "$CON" ssid "$SSID" password "$PASS" >/dev/null 2>&1; then
@@ -2280,6 +2354,158 @@ PY
 				fi
 				;;
 			*) echo "uso: hotspot on [ssid] [pass]|off|status" >&2; exit 2 ;;
+		esac
+		;;
+	cups)
+		# Lightweight driverless printing: CUPS + IPP Everywhere/AirPrint only.
+		# cupsd is kept off on idle boot and started on demand here. USB and
+		# older non-IPP printers need proprietary vendor drivers that cannot
+		# ship with Cheip OS.
+		case "${2:-}" in
+			on)
+				cups_up || { echo "cupsd is not installed or could not start" >&2; exit 1; }
+				echo on
+				;;
+			off)
+				if command -v rc-service >/dev/null 2>&1; then
+					rc-service cupsd stop >/dev/null 2>&1 || true
+					rc-service avahi-daemon stop >/dev/null 2>&1 || true
+				fi
+				pkill -x cupsd >/dev/null 2>&1 || true
+				pkill -x avahi-daemon >/dev/null 2>&1 || true
+				echo off
+				;;
+			status)
+				if pidof cupsd >/dev/null 2>&1; then echo on; else echo off; fi
+				;;
+			discover)
+				cups_up || { echo "cupsd unavailable" >&2; exit 1; }
+				if command -v ippfind >/dev/null 2>&1; then
+					timeout 8 ippfind -T 4 2>/dev/null || true
+				fi
+				if command -v lpinfo >/dev/null 2>&1; then
+					timeout 10 lpinfo -v 2>/dev/null | awk '$1=="network" && $2 ~ /^(ipp|ipps|dnssd|http|https):/ {print $2}' || true
+				fi
+				;;
+			list)
+				cups_up || { echo "cupsd unavailable" >&2; exit 1; }
+				if command -v lpstat >/dev/null 2>&1; then
+					timeout 6 lpstat -p 2>/dev/null | awk '/^printer / { name=$2; state="idle"; if ($0 ~ /disabled/) state="disabled"; else if ($0 ~ /printing/) state="printing"; print name "|" state }' || true
+				fi
+				;;
+			jobs)
+				cups_up || { echo "cupsd unavailable" >&2; exit 1; }
+				if command -v lpstat >/dev/null 2>&1; then
+					timeout 6 lpstat -o 2>/dev/null | awk '{ id=$1; $1=""; sub(/^ /, ""); print id "|" $0 }' || true
+				fi
+				;;
+			add)
+				name="${3:-}"
+				uri="${4:-}"
+				case "$name" in ''|*[!A-Za-z0-9_-]*) echo "bad printer name" >&2; exit 2 ;; esac
+				[ "${#name}" -le 48 ] || { echo "printer name too long" >&2; exit 2; }
+				case "$uri" in
+					ipp://*|ipps://*|dnssd://*|http://*|https://*) ;;
+					*) echo "only IPP/AirPrint (ipp://, ipps://, dnssd://) URLs are supported" >&2; exit 2 ;;
+				esac
+				if bad_line "$uri"; then echo "bad printer URI" >&2; exit 2; fi
+				cups_up || { echo "cupsd unavailable" >&2; exit 1; }
+				if ! timeout 25 lpadmin -p "$name" -E -v "$uri" -m everywhere >"$TMPD/lpadmin" 2>&1; then
+					echo "lpadmin: $(head -n 1 "$TMPD/lpadmin" 2>/dev/null)" >&2
+					exit 1
+				fi
+				if ! lpstat -d 2>/dev/null | grep -q 'system default destination'; then
+					lpadmin -d "$name" >/dev/null 2>&1 || true
+				fi
+				echo "ok|$name"
+				;;
+			test)
+				printer="${3:-}"
+				case "$printer" in ''|*[!A-Za-z0-9_-]*) echo "bad printer name" >&2; exit 2 ;; esac
+				cups_up || { echo "cupsd unavailable" >&2; exit 1; }
+				cat > "$TMPD/test.txt" <<-'EOF'
+				Cheip OS - SM-T295 (samsung-gtolte)
+				Driverless printing test page
+
+				If you can read this page, the network printer accepted an
+				IPP/AirPrint job from Cheip OS over CUPS.
+				EOF
+				if ! timeout 20 lp -d "$printer" "$TMPD/test.txt" >"$TMPD/lpout" 2>&1; then
+					echo "lp: $(head -n 1 "$TMPD/lpout" 2>/dev/null)" >&2
+					exit 1
+				fi
+				echo "ok|$printer|$(head -n 1 "$TMPD/lpout" 2>/dev/null)"
+				;;
+			cancel)
+				id="${3:-}"
+				case "$id" in ''|*[!A-Za-z0-9_.-]*) echo "bad job id" >&2; exit 2 ;; esac
+				cups_up || { echo "cupsd unavailable" >&2; exit 1; }
+				if ! timeout 10 cancel "$id" >"$TMPD/cancel" 2>&1; then
+					echo "cancel: $(head -n 1 "$TMPD/cancel" 2>/dev/null)" >&2
+					exit 1
+				fi
+				echo "ok|$id"
+				;;
+			print)
+				file="${3:-}"
+				want="${4:-}"
+				case "$file" in /*) ;; *) echo "bad file path" >&2; exit 2 ;; esac
+				[ -f "$file" ] || { echo "file not found" >&2; exit 1; }
+				case "$want" in *[!A-Za-z0-9_-]*) echo "bad printer name" >&2; exit 2 ;; esac
+				cups_up || { echo "cupsd unavailable" >&2; exit 1; }
+				if [ -z "$want" ]; then
+					want=$(lpstat -d 2>/dev/null | sed -n 's/^system default destination: //p' | head -n 1)
+				fi
+				if [ -z "$want" ]; then
+					want=$(lpstat -p 2>/dev/null | awk '/^printer / {print $2; exit}')
+				fi
+				[ -n "$want" ] || { echo "No printer added. Add one in Settings > Connected devices > Printing" >&2; exit 1; }
+				if ! timeout 25 lp -d "$want" "$file" >"$TMPD/lpout" 2>&1; then
+					echo "lp: $(head -n 1 "$TMPD/lpout" 2>/dev/null)" >&2
+					exit 1
+				fi
+				echo "ok|$want|$(head -n 1 "$TMPD/lpout" 2>/dev/null)"
+				;;
+			*) echo "uso: cups on|off|status|discover|list|jobs|add <name> <uri>|test <printer>|cancel <id>|print <file> [printer]" >&2; exit 2 ;;
+		esac
+		;;
+	cache-clear)
+		# Remove regenerable app, thumbnail and shader caches from the desktop
+		# user's home and print how much space was freed. Never follows symlinks.
+		H=$(awk -F: '$3==10000{print $6; exit}' /etc/passwd 2>/dev/null || true)
+		if [ -z "${H:-}" ] || [ ! -d "$H" ]; then H=/home/cheip; fi
+		C="$H/.cache"
+		TOTAL=0
+		clear_cache_dir() {
+			d="$1"
+			[ -d "$d" ] && [ ! -L "$d" ] || return 0
+			kb=$(du -sk "$d" 2>/dev/null | awk '{print $1}')
+			case "$kb" in ''|*[!0-9]*) kb=0 ;; esac
+			rm -rf -- "$d" 2>/dev/null || true
+			TOTAL=$((TOTAL + kb))
+		}
+		for d in "$C/thumbnails" "$C/mesa_shader_cache" "$C/mesa_shader_cache_db" \
+			"$C/fontconfig" "$C/gstreamer-1.0" "$C/mpv" "$C/yt-dlp" "$C/chromium" \
+			"$C/mozilla" "$C/cheip" "$C/cheip-thumbs" "$H/.thumbnails"; do
+			clear_cache_dir "$d"
+		done
+		for d in "$C"/mesa_shader_cache*; do
+			clear_cache_dir "$d"
+		done
+		awk -v k="$TOTAL" 'BEGIN { if (k >= 1024) printf "%.1f MB\n", k / 1024; else printf "%d KB\n", k }'
+		;;
+	gpu-ui)
+		# Marker read by cheip-session: present = CPU software renderer,
+		# absent = Skia OpenGL (Freedreno) renderer. Takes effect on restart.
+		case "${2:-}" in
+			off)
+				mkdir -p /var/lib/cheip
+				echo 1 > /var/lib/cheip/gpu-ui-off
+				;;
+			on)
+				rm -f /var/lib/cheip/gpu-ui-off
+				;;
+			*) echo "uso: gpu-ui on|off" >&2; exit 2 ;;
 		esac
 		;;
 	lab)
@@ -2501,6 +2727,85 @@ PY
 		cp "$src" "$d/BCD"
 		sync; umount "$m"
 		setsid sh -c 'sleep 2; reboot' >/dev/null 2>&1 &
+		;;
+	dns)
+		# Private DNS (DNS-over-TLS) through systemd-resolved. This image has
+		# no resolved/resolvectl: say so plainly instead of pretending.
+		if ! command -v resolvectl >/dev/null 2>&1; then
+			case "${2:-}" in
+				status) echo "unsupported" ;;
+				off|auto|host) echo "unsupported: this image has no DNS-over-TLS resolver (systemd-resolved)" >&2; exit 3 ;;
+				*) echo "uso: dns status|off|auto|host <nome>" >&2; exit 2 ;;
+			esac
+			exit 0
+		fi
+		restart_resolved() {
+			if command -v rc-service >/dev/null 2>&1; then
+				rc-service systemd-resolved restart >/dev/null 2>&1 || true
+			elif command -v systemctl >/dev/null 2>&1; then
+				systemctl restart systemd-resolved >/dev/null 2>&1 || true
+			fi
+		}
+		write_resolved() {
+			mkdir -p /etc/systemd/resolved.conf.d
+			printf '[Resolve]\n%s\n' "$1" > /etc/systemd/resolved.conf.d/cheip-dns.conf
+			restart_resolved
+		}
+		case "${2:-}" in
+			status)
+				if grep -qs '^DNSOverTLS=yes' /etc/systemd/resolved.conf.d/cheip-dns.conf 2>/dev/null; then
+					h=$(grep -m1 '^DNS=' /etc/systemd/resolved.conf.d/cheip-dns.conf 2>/dev/null | sed 's/.*#//')
+					echo "host:${h:-}"
+				elif grep -qs '^DNSOverTLS=opportunistic' /etc/systemd/resolved.conf.d/cheip-dns.conf 2>/dev/null; then
+					echo "auto"
+				else
+					echo "off"
+				fi
+				;;
+			off)
+				rm -f /etc/systemd/resolved.conf.d/cheip-dns.conf
+				restart_resolved
+				;;
+			auto)
+				write_resolved 'DNSOverTLS=opportunistic'
+				;;
+			host)
+				h=${3:-}
+				case "$h" in ''|*[!A-Za-z0-9.-]*|-*|*..*|*.) echo "bad hostname" >&2; exit 2 ;; esac
+				[ "${#h}" -le 253 ] || { echo "bad hostname" >&2; exit 2; }
+				# 1.1.1.1 is only the bootstrap address; TLS authenticates against the hostname
+				write_resolved "DNSOverTLS=yes
+DNS=1.1.1.1#$h"
+				;;
+			*) echo "uso: dns status|off|auto|host <nome>" >&2; exit 2 ;;
+		esac
+		;;
+	old-clean)
+		# Remove files in ~/Downloads older than N days (default 30). Never
+		# follows symlinks; prints CNT|BYTES (files removed and bytes freed).
+		D=${2:-30}
+		case "$D" in ''|*[!0-9]*) echo "uso: old-clean [giorni]" >&2; exit 2 ;; esac
+		if [ "$D" -lt 1 ] || [ "$D" -gt 3650 ]; then echo "uso: old-clean [giorni]" >&2; exit 2; fi
+		H=$(awk -F: '$3==10000{print $6; exit}' /etc/passwd 2>/dev/null || true)
+		if [ -z "${H:-}" ] || [ ! -d "$H" ]; then H=/home/cheip; fi
+		DL="$H/Downloads"
+		if [ ! -d "$DL" ] || [ -L "$DL" ]; then echo "0|0"; exit 0; fi
+		CNT=0
+		BYTES=0
+		LIST="$TMPD/old.txt"
+		find "$DL" -xdev -type f -mtime +"$D" -print > "$LIST" 2>/dev/null || true
+		while IFS= read -r f; do
+			[ -n "$f" ] || continue
+			[ -f "$f" ] && [ ! -L "$f" ] || continue
+			sz=$(wc -c < "$f" 2>/dev/null | tr -d ' ')
+			case "$sz" in ''|*[!0-9]*) sz=0 ;; esac
+			rm -f -- "$f" 2>/dev/null || continue
+			CNT=$((CNT + 1))
+			BYTES=$((BYTES + sz))
+		done < "$LIST"
+		# empty folders left below Downloads
+		find "$DL" -xdev -mindepth 1 -type d -empty -delete 2>/dev/null || true
+		echo "$CNT|$BYTES"
 		;;
 	power)
 		# Boot files right before any restart (an update may have regenerated

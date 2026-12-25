@@ -192,16 +192,39 @@ if [ -d /usr/share/cheip/pc-companion ]; then
 	done
 fi
 
-# Initialize ALSA UCM speaker + internal microphone routing in the background once QDSP6 registers card0
-if command -v alsaucm >/dev/null 2>&1; then
+# Initialize ALSA speaker + internal microphone routing in the background once
+# QDSP6 registers card0. The mainline samsung-gtowifi codec (MSM8916 WCD +
+# dual AW87319) is driven directly with amixer: raw ALSA apps do not apply a
+# UCM profile, and without RX3 MIX1 INP1/INP2 + SPK DAC Switch the speaker is
+# completely silent. 0 dB = 84 is the top of RX1/RX2/RX3 Digital Volume.
+if command -v amixer >/dev/null 2>&1; then
 	(
 		for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
 			if grep -q "samsung-gtowifi" /proc/asound/cards 2>/dev/null; then
-				alsaucm -c samsung-gtowifi set _verb HiFi set _enadev Speaker >/dev/null 2>&1 || true
-				amixer -c samsunggtowifi cset name='MultiMedia2 Mixer TERT_MI2S_TX' 1 >/dev/null 2>&1 || true
-				amixer -c samsunggtowifi cset name='DEC1 MUX' 'ADC1' >/dev/null 2>&1 || true
-				amixer -c samsunggtowifi cset name='ADC1 Volume' 6 >/dev/null 2>&1 || true
-				amixer -c samsunggtowifi cset name='DEC1 Volume' 84 >/dev/null 2>&1 || true
+				if command -v alsaucm >/dev/null 2>&1; then
+					alsaucm -c samsung-gtowifi set _verb HiFi set _enadev Speaker >/dev/null 2>&1 || true
+				fi
+				amixer -q -c samsunggtowifi -s >/dev/null 2>&1 <<-'AMIX' || true
+				cset name='PRI_MI2S_RX Audio Mixer MultiMedia1' 1
+				cset name='RX1 MIX1 INP1' RX1
+				cset name='RX2 MIX1 INP1' RX2
+				cset name='RDAC2 MUX' RX2
+				cset name='HPHL' Switch
+				cset name='HPHR' Switch
+				cset name='RX1 Digital Volume' 84
+				cset name='RX2 Digital Volume' 84
+				cset name='RX3 MIX1 INP1' RX1
+				cset name='RX3 MIX1 INP2' RX2
+				cset name='RX3 Digital Volume' 84
+				cset name='SPK DAC Switch' on
+				cset name='Speaker Amp Left Mode' Speaker
+				cset name='Speaker Amp Right Mode' Speaker
+				cset name='Headphones Switch' off
+				cset name='Speaker Switch' on
+				cset name='MultiMedia2 Mixer TERT_MI2S_TX' 1
+				cset name='DEC1 MUX' ADC1
+				cset name='ADC1 Volume' 6
+				AMIX
 				if [ -x /usr/libexec/cheip/cheip-helper ] && ! grep -q "Bluetooth" /etc/asound.conf 2>/dev/null; then
 					/usr/libexec/cheip/cheip-helper audio-route phone >/dev/null 2>&1 || true
 				fi

@@ -23,12 +23,12 @@ export component PickSheet inherits Rectangle {
         Text {
             x: Pick.can-up ? 64px : 24px; y: 18px; width: parent.width - self.x - 24px; height: 26px;
             text: Pick.title; overflow: elide;
-            color: Theme.on-surface; font-family: Theme.display; font-size: 21px; font-weight: 500;
+            color: Theme.on-surface; font-family: Theme.display; font-size: (21px * Theme.font-scale); font-weight: 500;
         }
         Text {
             x: Pick.can-up ? 64px : 24px; y: 44px; width: parent.width - self.x - 24px; height: 18px;
             text: Pick.where; overflow: elide;
-            color: Theme.on-surface-variant; font-family: Theme.body; font-size: 13px;
+            color: Theme.on-surface-variant; font-family: Theme.body; font-size: (13px * Theme.font-scale);
         }
         // the four folders, one tap away
         Flickable {
@@ -40,7 +40,7 @@ export component PickSheet inherits Rectangle {
                 HorizontalLayout {
                     padding-left: 12px; padding-right: 12px; spacing: 6px; alignment: center;
                     Icon { d: r.glyph; size: 18px; tint: Pick.where == r.name ? Theme.on-secondary-container : Theme.on-surface-variant; y: 11px; }
-                    Text { text: r.name; color: Pick.where == r.name ? Theme.on-secondary-container : Theme.on-surface; font-family: Theme.body; font-size: 14px; font-weight: 600; vertical-alignment: center; }
+                    Text { text: r.name; color: Pick.where == r.name ? Theme.on-secondary-container : Theme.on-surface; font-family: Theme.body; font-size: (14px * Theme.font-scale); font-weight: 600; vertical-alignment: center; }
                 }
                 TouchArea { clicked => { Pick.enter(r.path); } }
             }
@@ -68,7 +68,7 @@ export component PickSheet inherits Rectangle {
                     Icon { d: e.glyph; size: 30px; tint: e.dir ? Theme.on-primary-container : Theme.on-surface-variant; }
                     Text {
                         text: e.name; color: e.dir ? Theme.on-primary-container : Theme.on-surface;
-                        font-family: Theme.body; font-size: 12px; font-weight: 600;
+                        font-family: Theme.body; font-size: (12px * Theme.font-scale); font-weight: 600;
                         horizontal-alignment: center; overflow: elide;
                     }
                 }
@@ -77,7 +77,7 @@ export component PickSheet inherits Rectangle {
                     background: #00000078;
                     Text {
                         x: 6px; width: parent.width - 12px; height: 24px;
-                        text: e.name; color: #ffffff; font-family: Theme.body; font-size: 11px;
+                        text: e.name; color: #ffffff; font-family: Theme.body; font-size: (11px * Theme.font-scale);
                         vertical-alignment: center; overflow: elide;
                     }
                 }
@@ -98,8 +98,8 @@ export component PickSheet inherits Rectangle {
                     background: e.dir ? Theme.primary-container : Theme.container-highest;
                     Icon { d: e.glyph; size: 22px; tint: e.dir ? Theme.on-primary-container : Theme.on-surface-variant; }
                 }
-                Text { x: 76px; y: 10px; width: parent.width - 76px - 60px; height: 22px; text: e.name; overflow: elide; color: Theme.on-surface; font-family: Theme.body; font-size: 16px; }
-                Text { x: 76px; y: 32px; width: parent.width - 76px - 60px; height: 18px; text: e.detail; overflow: elide; color: Theme.on-surface-variant; font-family: Theme.body; font-size: 13px; }
+                Text { x: 76px; y: 10px; width: parent.width - 76px - 60px; height: 22px; text: e.name; overflow: elide; color: Theme.on-surface; font-family: Theme.body; font-size: (16px * Theme.font-scale); }
+                Text { x: 76px; y: 32px; width: parent.width - 76px - 60px; height: 18px; text: e.detail; overflow: elide; color: Theme.on-surface-variant; font-family: Theme.body; font-size: (13px * Theme.font-scale); }
                 if !e.dir && Pick.multiple: Rectangle {
                     x: parent.width - 48px; y: 17px; width: 26px; height: 26px; border-radius: 13px;
                     background: sel ? Theme.primary : transparent;
@@ -111,14 +111,14 @@ export component PickSheet inherits Rectangle {
         }
         if Pick.entries.length == 0: Text {
             y: 150px; width: parent.width; text: Pick.folder-mode ? @tr("No folders in here") : Pick.images-only ? @tr("No photos in this folder") : @tr("Nothing in this folder");
-            color: Theme.on-surface-variant; font-family: Theme.body; font-size: 15px; horizontal-alignment: center;
+            color: Theme.on-surface-variant; font-family: Theme.body; font-size: (15px * Theme.font-scale); horizontal-alignment: center;
         }
         // Cancel and the action
         HorizontalLayout {
             x: 20px; y: sheet.panel-h - 72px; width: parent.width - 40px; height: 48px; spacing: 10px; alignment: end;
             Rectangle {
                 width: 110px; border-radius: 24px; background: cn.pressed ? Theme.state-pressed : transparent;
-                Text { text: @tr("Cancel"); color: Theme.primary; font-family: Theme.body; font-size: 15px; font-weight: 600; }
+                Text { text: @tr("Cancel"); color: Theme.primary; font-family: Theme.body; font-size: (15px * Theme.font-scale); font-weight: 600; }
                 cn := TouchArea { clicked => { Pick.cancel(); } }
             }
             if !Pick.images-only: Rectangle {
@@ -127,7 +127,7 @@ export component PickSheet inherits Rectangle {
                 background: !self.ready ? Theme.container-highest : ok.pressed ? Theme.primary.darker(0.15) : Theme.primary;
                 Text {
                     text: Pick.folder-mode ? @tr("Save here") : Pick.chosen > 1 ? @tr("Send ") + Pick.chosen : @tr("Send");
-                    color: parent.ready ? Theme.on-primary : Theme.on-surface-variant; font-family: Theme.body; font-size: 15px; font-weight: 600;
+                    color: parent.ready ? Theme.on-primary : Theme.on-surface-variant; font-family: Theme.body; font-size: (15px * Theme.font-scale); font-weight: 600;
                 }
                 ok := TouchArea { enabled: parent.ready; clicked => { Pick.done(); } }
             }

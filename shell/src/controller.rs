@@ -88,6 +88,8 @@ pub struct State {
     pub msg_sel: Vec<String>,
     pub msg_pick: Vec<crate::store::Message>,
     pub notifs: Vec<NotifItem>,
+    /// Notification history: last 50 posted, newest first (Settings > Notification history)
+    pub hist: std::collections::VecDeque<NotifItem>,
     pub next_notif: i32,
     /// work in progress -> its notification id (see work_notif)
     pub work: std::collections::HashMap<String, i32>,
@@ -110,6 +112,10 @@ pub type Shared = Rc<RefCell<State>>;
 
 thread_local! {
     static STATE: RefCell<Option<Shared>> = const { RefCell::new(None) };
+    /// App Lock: the app waiting for the PIN / pattern (id, x, y, size)
+    static APPLOCK_PENDING: RefCell<Option<(String, f32, f32, f32)>> = const { RefCell::new(None) };
+    /// App Lock: the next open of this id skips the prompt (one shot)
+    static APPLOCK_BYPASS: RefCell<Option<String>> = const { RefCell::new(None) };
 }
 
 /// Stato condiviso dal thread della UI, per le risposte dei thread di lavoro
@@ -376,6 +382,7 @@ impl State {
             msg_sel: Vec::new(),
             msg_pick: Vec::new(),
             notifs: Vec::new(),
+            hist: std::collections::VecDeque::new(),
             next_notif: 1,
             work: Default::default(),
             ring_timer: None,
@@ -417,6 +424,8 @@ impl State {
         self.notifs.retain(|n| !(n.app_id == item.app_id && n.app == item.app));
         self.notifs.insert(0, item.clone());
         self.notifs.truncate(8);
+        self.hist.push_front(item.clone());
+        self.hist.truncate(50);
         item
     }
 }
@@ -490,6 +499,16 @@ pub fn kb_clear_rect() {
     if let Some(st) = shared() {
         if let Ok(mut s) = st.try_borrow_mut() {
             s.kb_rect = None;
+        }
+    }
+}
+
+/// A tap on the non-editing part of the Code app asked to dismiss the keyboard
+pub fn kb_dismiss() {
+    if let Some(ui) = ui_handle() {
+        let shell = ui.global::<Shell>();
+        if shell.get_kb_open() {
+            shell.set_kb_blur(shell.get_kb_blur() + 1);
         }
     }
 }
@@ -649,6 +668,17 @@ pub fn smart_aod_off(ui: &AppWindow) {
     }
 }
 
+/// A custom sound file chosen in Settings, only when it still exists and is
+/// a supported audio file (a missing or corrupt pick falls back to built-in)
+fn custom_sound_pref(key: &str) -> Option<String> {
+    let st = shared()?;
+    let path = st.try_borrow().ok()?.store.data.prefs.get(key).cloned()?;
+    if path.is_empty() || !crate::feedback::valid_custom(&path) {
+        return None;
+    }
+    Some(path)
+}
+
 /// Suono o vibrazione secondo squillo / vibrazione / silenzioso
 pub fn alert(ui: &AppWindow, sound: crate::feedback::Sound, vibrate_ms: u16) {
     let sys = ui.global::<Sys>();
@@ -658,8 +688,23 @@ pub fn alert(ui: &AppWindow, sound: crate::feedback::Sound, vibrate_ms: u16) {
                 crate::feedback::Sound::Notification | crate::feedback::Sound::Message => crate::feedback::Sound::Tone(sys.get_notif_tone()),
                 s => s,
             };
+            let custom = match sound {
+                crate::feedback::Sound::Tone(_) => custom_sound_pref("notif_custom"),
+                crate::feedback::Sound::Ring(_) => custom_sound_pref("ringtone_custom"),
+                _ => None,
+            };
             if HAS_AUDIO.with(|a| a.get()) {
-                play_system(sound, sys.get_volume());
+                let vol = sys.get_volume();
+                match custom {
+                    Some(path) => {
+                        // one-shot here: the looping ringtone lives in start_ring
+                        let v = vol.max(0.3);
+                        if !crate::feedback::custom_play(&path, v, false, sound) {
+                            play_system(sound, vol);
+                        }
+                    }
+                    None => play_system(sound, vol),
+                }
             } else {
                 // No sound card on this phone yet: at least feel it
                 crate::feedback::vibrate(vibrate_ms.max(120));
@@ -691,6 +736,11 @@ pub fn toast(ui: &AppWindow, text: &str) {
     TOAST.with(|x| *x.borrow_mut() = Some(t));
 }
 
+thread_local! {
+    /// A user-picked ringtone is looping right now (stopped on answer/reject)
+    static CUSTOM_RING_ACTIVE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
 /// Squillo continuo per la chiamata in arrivo
 pub fn start_ring(st: &mut State) {
     if st.ring_timer.is_some() {
@@ -699,6 +749,30 @@ pub fn start_ring(st: &mut State) {
     // Do Not Disturb: the call shows on screen, the phone stays silent
     if st.toggle_on("dnd") {
         return;
+    }
+    // A user-picked ringtone loops cleanly in one player until the call is
+    // answered or rejected; vibration still follows the ring cycle.
+    if let (Some(path), Some(ui)) = (custom_sound_pref("ringtone_custom"), ui_handle()) {
+        let sys = ui.global::<Sys>();
+        let vol = sys.get_volume().max(0.3);
+        if sys.get_ringer() == 0 && HAS_AUDIO.with(|a| a.get())
+            && crate::feedback::custom_play(&path, vol, true, crate::feedback::Sound::Ring(sys.get_ringtone()))
+        {
+            CUSTOM_RING_ACTIVE.with(|c| c.set(true));
+            let tick = || {
+                if let Some(ui) = ui_handle() {
+                    let sys = ui.global::<Sys>();
+                    if sys.get_ringer() != 2 && (sys.get_ringer() == 1 || sys.get_vibrate_on_ring()) {
+                        crate::feedback::vibrate(900);
+                    }
+                }
+            };
+            tick();
+            let t = slint::Timer::default();
+            t.start(slint::TimerMode::Repeated, std::time::Duration::from_millis(crate::feedback::RING_CYCLE_MS), tick);
+            st.ring_timer = Some(t);
+            return;
+        }
     }
     let tick = || {
         if let Some(ui) = ui_handle() {
@@ -714,6 +788,9 @@ pub fn start_ring(st: &mut State) {
 
 pub fn stop_ring(st: &mut State) {
     st.ring_timer = None;
+    if CUSTOM_RING_ACTIVE.with(|c| c.replace(false)) {
+        crate::feedback::stop_custom();
+    }
 }
 
 fn show_hud(ui: &AppWindow, st: &mut State) {
@@ -1062,6 +1139,7 @@ pub fn on_key(k: crate::keys::Key) {
                 stop_ring(&mut s);
                 return;
             }
+            let was_off = s.screen_off;
             if s.screen_off {
                 s.screen_off = false;
                 crate::keys::SCREEN_IS_OFF.store(false, std::sync::atomic::Ordering::SeqCst);
@@ -1069,7 +1147,60 @@ pub fn on_key(k: crate::keys::Key) {
                 exit_aod(&ui);
                 wake_backlight_after_frame(&ui, s.live);
             }
-            ui.global::<Shell>().set_power_menu(true);
+            let action = s.store.data.prefs.get("powerlong").cloned().unwrap_or_else(|| "menu".into());
+            match action.as_str() {
+                "torch" => {
+                    let live = s.live;
+                    drop(s);
+                    crate::feedback::vibrate(30);
+                    if live {
+                        std::thread::spawn(|| { sys::helper(&["ui", "on"]); });
+                    }
+                    ui.global::<Sys>().invoke_toggle("torcia".into());
+                }
+                "camera" => {
+                    let live = s.live;
+                    drop(s);
+                    crate::feedback::vibrate(30);
+                    if live {
+                        std::thread::spawn(|| { sys::helper(&["ui", "on"]); });
+                    }
+                    let g = ui.global::<Shell>();
+                    g.invoke_unlock();
+                    let w = ui.window().size().to_logical(ui.window().scale_factor());
+                    g.invoke_open_app("camera".into(), w.width / 2.0 - 28.0, w.height / 2.0 - 28.0, 56.0);
+                }
+                "screenoff" => {
+                    // long press while awake: same path as a short press
+                    if !was_off {
+                        s.screen_off = true;
+                        crate::keys::SCREEN_IS_OFF.store(true, std::sync::atomic::Ordering::SeqCst);
+                        ui.global::<Sys>().set_caffeine(false);
+                        let live_now = s.live;
+                        let g = ui.global::<Shell>();
+                        crate::ctl_rec::stop(&ui);
+                        crate::ctl_settings::hide_wifi_private(&ui);
+                        g.set_controls_open(false);
+                        g.set_screen(ScreenId::Lock);
+                        g.set_power_menu(false);
+                        g.set_screen_off(true);
+                        if ui.global::<Sys>().get_snd_lock() && ui.global::<Sys>().get_ringer() == 0 {
+                            play_system(crate::feedback::Sound::Lock, 0.4);
+                        }
+                        #[cfg(feature = "native")]
+                        crate::ctl_wl::screen(&ui, false);
+                        if live_now {
+                            sys::set_screen(false);
+                        }
+                        std::thread::spawn(move || {
+                            sys::helper(&["ui", "off"]);
+                        });
+                    }
+                }
+                _ => {
+                    ui.global::<Shell>().set_power_menu(true);
+                }
+            }
         }
         crate::keys::Key::Power => {
             // Durante uno squillo il tasto accensione silenzia, come sui telefoni veri
@@ -1819,6 +1950,7 @@ pub fn start_hw_thread() {
 thread_local! {
     static PREV_CHARGING: std::cell::Cell<Option<bool>> = const { std::cell::Cell::new(None) };
     static LOW_WARNED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static BAT_FULL_WARNED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     static CHARGE_TIMER: RefCell<Option<slint::Timer>> = const { RefCell::new(None) };
     pub static HAS_AUDIO: std::cell::Cell<bool> = const { std::cell::Cell::new(true) };
 }
@@ -1933,6 +2065,7 @@ fn plug_changed(ui: &AppWindow, ch: bool) {
         // Charger plugged in: short rising sound
         let prev = PREV_CHARGING.with(|p| p.get());
         if prev == Some(true) && !ch {
+            BAT_FULL_WARNED.with(|w| w.set(false));
             crate::ctl_battery::unplugged();
             if s.get_snd_charge() && s.get_ringer() == 0 && HAS_AUDIO.with(|a| a.get()) {
                 play_system(crate::feedback::Sound::Unplug, s.get_volume().max(0.3));
@@ -2157,6 +2290,18 @@ fn push_hw(ui: &AppWindow) {
                 if let Ok(mut st) = st.try_borrow_mut() {
                     let snd = if s.get_snd_lowbat() { crate::feedback::Sound::LowBattery } else { crate::feedback::Sound::Notification };
                     post(ui, &mut st, "settings", "Battery low", &format!("{level}% left. Connect the charger."), snd);
+                }
+            }
+        }
+        if ch && s.get_charge_alert() {
+            let lim = s.get_charge_limit();
+            let target = if lim > 0 { lim } else { 100 };
+            if level >= target && !BAT_FULL_WARNED.with(|w| w.replace(true)) {
+                let msg = if lim > 0 { format!("Reached the {lim}% charge limit. Unplug the charger to protect the battery.") } else { "Charged to 100%. Unplug the charger to protect the battery.".to_string() };
+                if let Some(st) = shared() {
+                    if let Ok(mut st) = st.try_borrow_mut() {
+                        post(ui, &mut st, "settings", "Battery full", &msg, crate::feedback::Sound::Notification);
+                    }
                 }
             }
         }
@@ -2550,12 +2695,20 @@ fn folder_name(a: &str, b: &str) -> String {
     }
 }
 
+/// True when the Guest / Kids profile is on and this app is hidden in it
+pub fn guest_hidden(st: &State, id: &str) -> bool {
+    if st.store.data.prefs.get("guest_on").map(|v| v != "1").unwrap_or(true) {
+        return false;
+    }
+    st.store.data.prefs.get("guest_hide").map(|v| v.split(',').any(|x| x == id)).unwrap_or(false)
+}
+
 pub fn grid_apps(st: &State) -> Vec<(String, String, bool, Option<PathBuf>)> {
     let cat = catalog();
     let folders = live_folders(st, &cat);
     let mut all: Vec<_> = cat
         .into_iter()
-        .filter(|(id, _, _, _)| !st.store.data.dock.contains(id) && !folders.iter().any(|f| f.apps.contains(id)))
+        .filter(|(id, _, _, _)| !st.store.data.dock.contains(id) && !folders.iter().any(|f| f.apps.contains(id)) && !guest_hidden(st, id))
         .collect();
     for f in &folders {
         all.push((f.id.clone(), f.name.clone(), false, None));
@@ -2570,7 +2723,7 @@ pub fn push_apps(ui: &AppWindow, st: &State) {
     let grid: Vec<AppEntry> = if q.is_empty() {
         grid_apps(st).into_iter().map(|(id, n, a, icon)| entry(ui, st, &id, &n, a, icon)).collect()
     } else {
-        catalog().into_iter().filter(|(_, n, _, _)| n.to_lowercase().contains(&q)).map(|(id, n, a, icon)| entry(ui, st, &id, &n, a, icon)).collect()
+        catalog().into_iter().filter(|(id, n, _, _)| n.to_lowercase().contains(&q) && !guest_hidden(st, id)).map(|(id, n, a, icon)| entry(ui, st, &id, &n, a, icon)).collect()
     };
     let cat = catalog();
     let dock = st
@@ -2578,7 +2731,7 @@ pub fn push_apps(ui: &AppWindow, st: &State) {
         .data
         .dock
         .iter()
-        .filter_map(|id| cat.iter().find(|(c, _, _, _)| c == id))
+        .filter_map(|id| cat.iter().find(|(c, _, _, _)| c == id && !guest_hidden(st, c)))
         .map(|(id, n, a, icon)| entry(ui, st, id, n, *a, icon.clone()))
         .collect::<Vec<_>>();
     let g = ui.global::<Shell>();
@@ -2688,9 +2841,36 @@ pub fn push_recents(ui: &AppWindow, st: &State) {
     ui.global::<Shell>().set_recents(model(v));
 }
 
+thread_local! {
+    /// Highest notification id seen so far (i32::MIN = nothing pushed yet)
+    static NOTIF_MAX: std::cell::Cell<i32> = const { std::cell::Cell::new(i32::MIN) };
+}
+
 pub fn push_notifs(ui: &AppWindow, st: &State) {
     let s = ui.global::<Sys>();
     s.set_notifications(model(st.notifs.clone()));
+    // Edge lighting: a brief glow when a brand new notification arrives
+    {
+        let max_id = st.notifs.iter().map(|n| n.id).max().unwrap_or(-1);
+        let fresh = NOTIF_MAX.with(|m| {
+            let prev = m.get();
+            if prev == i32::MIN {
+                m.set(max_id);
+                false
+            } else if max_id > prev {
+                m.set(max_id);
+                true
+            } else {
+                false
+            }
+        });
+        if fresh {
+            let theme = ui.global::<Theme>();
+            if s.get_edge_light_on() && !theme.get_lite() && !theme.get_no_anim() {
+                s.set_edge_pulse(s.get_edge_pulse() + 1);
+            }
+        }
+    }
     // one icon per app, newest first; work in progress (downloads) left out
     let mut apps: Vec<(String, SharedString)> = Vec::new();
     let mut latest: Vec<NotifItem> = Vec::new();
@@ -2956,8 +3136,19 @@ pub fn update_night(ui: &AppWindow) {
         .and_then(|(la, lo)| crate::night::sun_times(la, lo, now.ordinal(), now.offset().local_minus_utc() / 60));
     let on = crate::night::active(manual, &sched, mins, sun);
     let bedtime_min = if BEDTIME_ACTIVE.with(|b| b.get()) { 0.09 } else { 0.0 };
+    // Night reading: full-screen grayscale + a strong blue-light cut
+    let reading = p.get("night_reading").map(|v| v == "1").unwrap_or(false);
+    if reading {
+        ui.global::<Sys>().set_reading_mode(true);
+    }
     // a light warm veil: 0.08..0.35 was far too yellow even at the minimum
-    let alpha = if on { (0.025 + 0.125 * level.clamp(0.0, 1.0)).max(bedtime_min) } else { bedtime_min };
+    let alpha = if reading {
+        (0.55 + 0.3 * level.clamp(0.0, 1.0)).max(bedtime_min)
+    } else if on {
+        (0.025 + 0.125 * level.clamp(0.0, 1.0)).max(bedtime_min)
+    } else {
+        bedtime_min
+    };
     ui.global::<Sys>().set_night_alpha(alpha);
 }
 
@@ -3076,6 +3267,9 @@ fn check_update(ui: &AppWindow, live: bool) {
 
 /// The update that is waiting only brings new versions of apps
 pub static APPS_RELEASE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Developer options: Show taps & pointer location (read by the touch hook)
+pub static SHOW_TAPS_ON: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 pub fn apps_release() -> bool {
     APPS_RELEASE.load(std::sync::atomic::Ordering::Relaxed)
@@ -3247,10 +3441,27 @@ pub fn set_lite_pref(ui: &AppWindow, on: bool) {
     ui.global::<Theme>().set_lite(on || software);
 }
 
-/// Remove animations (0ms everywhere): sets both Theme.no-anim and lite mode
+/// Remove animations (0ms everywhere): sets Theme.no-anim, lite mode and
+/// keeps the animation scale preference in sync (0x when removed)
 pub fn set_no_anim_pref(ui: &AppWindow, on: bool) {
     ui.global::<Theme>().set_no_anim(on);
     set_lite_pref(ui, on);
+    if let Some(st) = shared() {
+        if let Ok(mut s) = st.try_borrow_mut() {
+            let cur = s.store.data.prefs.get("anim_scale").and_then(|v| v.parse::<f32>().ok()).unwrap_or(1.0);
+            if on && cur > 0.01 {
+                s.store.data.prefs.insert("anim_scale_saved".into(), format!("{cur:.1}"));
+                s.store.data.prefs.insert("anim_scale".into(), "0.0".into());
+                ui.global::<Theme>().set_anim_scale(0.0);
+                s.store.save();
+            } else if !on && cur <= 0.01 {
+                let prev = s.store.data.prefs.get("anim_scale_saved").and_then(|v| v.parse::<f32>().ok()).filter(|v| *v > 0.01).unwrap_or(1.0);
+                s.store.data.prefs.insert("anim_scale".into(), format!("{prev:.1}"));
+                ui.global::<Theme>().set_anim_scale(prev);
+                s.store.save();
+            }
+        }
+    }
 }
 
 /// Display size: small, default, large. A step of this screen's own scale
@@ -3344,6 +3555,11 @@ const TIMEOUTS: [u64; 6] = [15, 30, 60, 120, 300, 0];
 fn screen_timeout_tick(ui: &AppWindow) {
     let Some(st) = shared() else { return };
     let sysg = ui.global::<Sys>();
+    // Developer options: Stay awake while charging
+    let stay_awake = st.borrow().store.data.prefs.get("stay_awake").map(|v| v == "1").unwrap_or(false);
+    if stay_awake && (sysg.get_charging() || crate::system::charger_online().unwrap_or(false)) {
+        return;
+    }
     // Caffeine, Screen Recording, StandBy, or Screen Torch keeps screen awake
     if sysg.get_caffeine()
         || sysg.get_recording()
@@ -3587,6 +3803,20 @@ pub fn wire(ui: &AppWindow, store: Store, now: NaiveDateTime, live: bool) -> Sha
             }
             display_size_picked(&ui, i);
         });
+        // Independent font size scale (85%..130%), separate from Display size / DPI
+        let w = ui.as_weak();
+        ui.global::<Sys>().on_set_font_scale(move |v| {
+            let Some(ui) = w.upgrade() else { return };
+            let sc = v.clamp(0.85, 1.30);
+            ui.global::<Style>().set_font_scale(sc);
+            ui.global::<Theme>().set_font_scale(sc);
+            if let Some(st) = shared() {
+                if let Ok(mut s) = st.try_borrow_mut() {
+                    s.store.data.prefs.insert("font_scale".into(), format!("{sc:.2}"));
+                    s.store.save();
+                }
+            }
+        });
         let w = ui.as_weak();
         ui.global::<Sys>().on_set_screen_timeout(move |i| {
             let Some(ui) = w.upgrade() else { return };
@@ -3601,6 +3831,7 @@ pub fn wire(ui: &AppWindow, store: Store, now: NaiveDateTime, live: bool) -> Sha
         // The field owning the keyboard publishes its rectangle (tap outside)
         ui.global::<KbField>().on_rect(move |x, y, w, h| kb_set_rect(x, y, w, h));
         ui.global::<KbField>().on_clear(|| kb_clear_rect());
+        ui.global::<KbField>().on_dismiss(|| kb_dismiss());
         // Edit bar: Ctrl+A / X / C / V on the focused field (the text input does
         // the selection; the backend keeps the clipboard)
         let w = ui.as_weak();
@@ -3627,6 +3858,56 @@ pub fn wire(ui: &AppWindow, store: Store, now: NaiveDateTime, live: bool) -> Sha
             if let Some(ui) = w.upgrade() {
                 ui.global::<Kbd>().invoke_key(t);
             }
+        });
+        // Pinned clipboard snippets (kept in prefs) and one-tap history clear
+        let w = ui.as_weak();
+        ui.global::<Kbd>().on_pin_latest(move || {
+            let Some(ui) = w.upgrade() else { return };
+            let Some(t) = clip_latest() else {
+                toast(&ui, "Nothing to pin: copy some text first");
+                return;
+            };
+            let list = PINS.with(|p| {
+                let mut p = p.borrow_mut();
+                p.retain(|x| *x != t);
+                p.insert(0, t.clone());
+                p.truncate(20);
+                p.clone()
+            });
+            if let Some(st) = shared() {
+                if let Ok(mut s) = st.try_borrow_mut() {
+                    s.store.data.prefs.insert("clip_pins".into(), list.join("\n"));
+                    s.store.save();
+                }
+            }
+            let v: Vec<slint::SharedString> = list.iter().map(|s| s.as_str().into()).collect();
+            ui.global::<Kbd>().set_pin_clips(slint::ModelRc::new(slint::VecModel::from(v)));
+            toast(&ui, "Clipboard snippet pinned");
+        });
+        let w = ui.as_weak();
+        ui.global::<Kbd>().on_clear_clips(move || {
+            let Some(ui) = w.upgrade() else { return };
+            CLIPS.with(|c| c.borrow_mut().clear());
+            ui.global::<Kbd>().set_clips(slint::ModelRc::new(slint::VecModel::from(Vec::<slint::SharedString>::new())));
+            toast(&ui, "Clipboard history cleared");
+        });
+        let w = ui.as_weak();
+        ui.global::<Kbd>().on_unpin_clip(move |c| {
+            let Some(ui) = w.upgrade() else { return };
+            let c = c.to_string();
+            let list = PINS.with(|p| {
+                let mut p = p.borrow_mut();
+                p.retain(|x| *x != c);
+                p.clone()
+            });
+            if let Some(st) = shared() {
+                if let Ok(mut s) = st.try_borrow_mut() {
+                    s.store.data.prefs.insert("clip_pins".into(), list.join("\n"));
+                    s.store.save();
+                }
+            }
+            let v: Vec<slint::SharedString> = list.iter().map(|s| s.as_str().into()).collect();
+            ui.global::<Kbd>().set_pin_clips(slint::ModelRc::new(slint::VecModel::from(v)));
         });
         // On-screen keyboard: Android/Gboard-style multi-language layouts & IMEs
         // (English, Vietnamese Telex/VNI, French AZERTY, German QWERTZ, Spanish,
@@ -4238,9 +4519,47 @@ pub fn wire(ui: &AppWindow, store: Store, now: NaiveDateTime, live: bool) -> Sha
         });
     }));
 
+    // App Lock overlay: code accepted (LockAuth already checked it) or cancelled
+    ui.global::<Sys>().on_applock_verified({
+        let w = ui.as_weak();
+        move |code| {
+            let Some(ui) = w.upgrade() else { return };
+            let ok = crate::ctl_settings::verify_lock_code(code.as_str());
+            let pending = APPLOCK_PENDING.with(|p| p.borrow_mut().take());
+            ui.global::<Sys>().set_applock_open(false);
+            if !ok {
+                return;
+            }
+            let Some((id, x, y, size)) = pending else { return };
+            APPLOCK_BYPASS.with(|b| *b.borrow_mut() = Some(id.clone()));
+            ui.global::<Shell>().invoke_open_app(id.into(), x, y, size);
+        }
+    });
+    ui.global::<Sys>().on_applock_cancelled(|| {
+        APPLOCK_PENDING.with(|p| p.borrow_mut().take());
+        APPLOCK_BYPASS.with(|b| b.borrow_mut().take());
+    });
+
     // Shell
     let shell = ui.global::<Shell>();
     shell.on_open_app(with!(ui, st, |ui, s, id, x, y, size| {
+        // Guest / Kids profile: hidden apps do not open from anywhere
+        if guest_hidden(&s, id.as_str()) {
+            drop(s);
+            toast(&ui, "Hidden in the Guest / Kids profile");
+            return;
+        }
+        // App Lock: ask for the screen PIN / pattern before opening chosen apps
+        if APPLOCK_BYPASS.with(|b| b.borrow_mut().take().as_deref() == Some(id.as_str())) {
+            // just unlocked for this open
+        } else if let Some((_, name)) = applock_target(&s, id.as_str()) {
+            drop(s);
+            APPLOCK_PENDING.with(|p| *p.borrow_mut() = Some((id.to_string(), x, y, size)));
+            let sysg = ui.global::<Sys>();
+            sysg.set_applock_name(name.into());
+            sysg.set_applock_open(true);
+            return;
+        }
         // a website from the home: the browser on that page
         if let Some(url) = crate::ctl_browser::shortcut_url(id.as_str()) {
             drop(s);
@@ -4471,7 +4790,9 @@ pub fn wire(ui: &AppWindow, store: Store, now: NaiveDateTime, live: bool) -> Sha
         let sys = ui.global::<Sys>();
         sys.set_ringtone(t);
         _s.store.data.prefs.insert("ringtone".into(), t.to_string());
+        _s.store.data.prefs.remove("ringtone_custom");
         _s.store.save();
+        crate::feedback::stop_custom();
         play_system(crate::feedback::Sound::Ring(t), sys.get_volume().max(0.3));
     }));
     // The big widget
@@ -5280,8 +5601,15 @@ pub fn wire(ui: &AppWindow, store: Store, now: NaiveDateTime, live: bool) -> Sha
         sysg.set_extra_dim(pf("extra_dim").map(|v| v > 0.5).unwrap_or(false));
         sysg.set_layout_bounds(pf("layout_bounds").map(|v| v > 0.5).unwrap_or(false));
         sysg.set_show_fps(pf("fps").map(|v| v > 0.5).unwrap_or(false));
+        let show_taps = pf("show_taps").map(|v| v > 0.5).unwrap_or(false);
+        sysg.set_show_taps(show_taps);
+        SHOW_TAPS_ON.store(show_taps, std::sync::atomic::Ordering::Relaxed);
+        sysg.set_net_speed_on(pf("net_speed").map(|v| v > 0.5).unwrap_or(false));
+        sysg.set_edge_light_on(pf("edge_light").map(|v| v > 0.5).unwrap_or(false));
         if let Some(fs) = pf("font_scale") {
-            ui.global::<Style>().set_font_scale(fs.clamp(0.8, 1.4));
+            let fs = fs.clamp(0.85, 1.30);
+            ui.global::<Style>().set_font_scale(fs);
+            ui.global::<Theme>().set_font_scale(fs);
         }
         ui.global::<Style>().set_bold_text(pf("bold_text").map(|v| v > 0.5).unwrap_or(false));
         sysg.set_bedtime_on(pf("bedtime").map(|v| v > 0.5).unwrap_or(false));
@@ -5333,6 +5661,17 @@ pub fn wire(ui: &AppWindow, store: Store, now: NaiveDateTime, live: bool) -> Sha
             .iter()
             .filter_map(|t| s.store.data.prefs.get(&format!("t_{t}")).map(|v| (t.to_string(), v == "1")))
             .collect();
+        sysg.set_charge_alert(pf("charge_alert").map(|v| v > 0.5).unwrap_or(true));
+        sysg.set_guest_on(pf("guest_on").map(|v| v > 0.5).unwrap_or(false));
+        sysg.set_nav_swap(pf("nav_swap").map(|v| v > 0.5).unwrap_or(false));
+        let sd_default = pf("sd_default").map(|v| v > 0.5).unwrap_or(false);
+        let sd_m = if sd_default { sys::sd_mount() } else { None };
+        crate::camera::set_sd_dir(sd_m.clone());
+        crate::files::set_downloads_base(sd_m.map(|m| m.join("Cheip")));
+        let pins: Vec<String> = s.store.data.prefs.get("clip_pins").cloned().unwrap_or_default().lines().filter(|x| !x.trim().is_empty()).map(String::from).collect();
+        PINS.with(|p| *p.borrow_mut() = pins.clone());
+        let pin_list: Vec<slint::SharedString> = pins.iter().map(|s| s.as_str().into()).collect();
+        ui.global::<Kbd>().set_pin_clips(model(pin_list));
         let live = s.live;
         drop(s);
         apply_kbd_lang(ui, &init_lang, false);
@@ -5375,6 +5714,121 @@ pub fn wire(ui: &AppWindow, store: Store, now: NaiveDateTime, live: bool) -> Sha
     st
 }
 
+/// Total bytes received / sent on all interfaces except loopback
+fn net_dev_bytes() -> (u64, u64) {
+    let mut rx = 0u64;
+    let mut tx = 0u64;
+    let Ok(text) = std::fs::read_to_string("/proc/net/dev") else { return (0, 0) };
+    for line in text.lines().skip(2) {
+        let Some((iface, rest)) = line.split_once(':') else { continue };
+        let name = iface.trim();
+        if name == "lo" || name.is_empty() {
+            continue;
+        }
+        let mut it = rest.split_whitespace();
+        let r = it.next().and_then(|v| v.parse::<u64>().ok()).unwrap_or(0);
+        let _ = it.next();
+        let t = it.next().and_then(|v| v.parse::<u64>().ok()).unwrap_or(0);
+        rx = rx.saturating_add(r);
+        tx = tx.saturating_add(t);
+    }
+    (rx, tx)
+}
+
+fn fmt_rate(bytes_per_sec: f64) -> String {
+    let b = bytes_per_sec.max(0.0);
+    if b >= 1048576.0 {
+        format!("{:.1}M", b / 1048576.0)
+    } else if b >= 1024.0 {
+        format!("{:.0}K", b / 1024.0)
+    } else {
+        format!("{:.0}B", b)
+    }
+}
+
+/// App Lock: (lock kind, app name) when this app must ask for the code first
+fn applock_target(s: &State, id: &str) -> Option<(i32, String)> {
+    let kind = crate::ctl_settings::lock_type(s);
+    if kind == 0 {
+        return None;
+    }
+    let list = s.store.data.prefs.get("applock").cloned().unwrap_or_default();
+    if !list.split(',').any(|x| x == id) {
+        return None;
+    }
+    let name = catalog().into_iter().find(|(a, _, _, _)| a == id).map(|(_, n, _, _)| n).unwrap_or_else(|| id.to_string());
+    Some((kind, name))
+}
+
+/// Guest / Kids profile: end the session when its time limit is reached
+fn guest_tick(ui: &AppWindow) {
+    let Some(st) = shared() else { return };
+    let ended = {
+        let Ok(s) = st.try_borrow() else { return };
+        let p = &s.store.data.prefs;
+        if p.get("guest_on").map(|v| v != "1").unwrap_or(true) {
+            return;
+        }
+        let limit: i64 = p.get("guest_limit").and_then(|v| v.parse().ok()).unwrap_or(0);
+        if limit <= 0 {
+            return;
+        }
+        let started: i64 = p.get("guest_started").and_then(|v| v.parse().ok()).unwrap_or(0);
+        started > 0 && chrono::Local::now().timestamp() - started >= limit * 60
+    };
+    if !ended {
+        return;
+    }
+    if let Ok(mut s) = st.try_borrow_mut() {
+        s.store.data.prefs.insert("guest_on".into(), "0".into());
+        s.store.data.prefs.remove("guest_started");
+        s.store.save();
+    }
+    let sysg = ui.global::<Sys>();
+    sysg.set_guest_on(false);
+    let g = ui.global::<Shell>();
+    if g.get_app_open() {
+        g.invoke_close_app();
+    }
+    g.set_screen(ScreenId::Lock);
+    crate::ctl_settings::refresh(ui);
+    if let Ok(mut s) = st.try_borrow_mut() {
+        post(ui, &mut s, "settings", "Guest session ended", "The time limit for the Guest / Kids profile was reached", crate::feedback::Sound::Notification);
+    };
+}
+
+/// Scheduled restart / shutdown: fires once a day at the chosen HH:MM
+fn sched_power_tick(ui: &AppWindow) {
+    let Some(st) = shared() else { return };
+    let now = Local::now();
+    let today = now.format("%Y-%m-%d").to_string();
+    let hhmm = now.format("%H:%M").to_string();
+    let action = {
+        let Ok(s) = st.try_borrow() else { return };
+        let p = &s.store.data.prefs;
+        let act = p.get("sched_power").cloned().unwrap_or_else(|| "off".into());
+        if act != "restart" && act != "shutdown" {
+            return;
+        }
+        let at = p.get("sched_time").cloned().unwrap_or_else(|| "03:00".into());
+        if at != hhmm || p.get("sched_last").map(|d| *d == today).unwrap_or(false) {
+            return;
+        }
+        act
+    };
+    if let Ok(mut s) = st.try_borrow_mut() {
+        s.store.data.prefs.insert("sched_last".into(), today);
+        s.store.save();
+    }
+    let what = if action == "restart" { "Restarting" } else { "Shutting down" };
+    toast(ui, &format!("{what} now (scheduled)"));
+    let arg = if action == "restart" { "reboot" } else { "off" };
+    crate::bg(move || {
+        std::thread::sleep(std::time::Duration::from_secs(2));
+        let _ = sys::helper(&["power", arg]);
+    });
+}
+
 /// Timer di sistema: orologio ogni secondo, hardware ogni 5, modem in ctl_comm
 pub fn start_timers(ui: &AppWindow, st: &Shared) -> Vec<slint::Timer> {
     let clock = slint::Timer::default();
@@ -5393,6 +5847,11 @@ pub fn start_timers(ui: &AppWindow, st: &Shared) -> Vec<slint::Timer> {
             }
             if live_t {
                 screen_timeout_tick(&ui);
+                // SM-T295: follow the 3.5 mm jack so the codec switches between
+                // the speaker (RX3 / SPK DAC) and headphone (HPHL/HPHR) paths
+                sys::sm_t295_jack_tick();
+                // Scheduled restart / shutdown at the chosen time
+                sched_power_tick(&ui);
                 // calendar reminders: twice a minute is on time and costs nothing
                 thread_local! { static TICK: std::cell::Cell<u32> = const { std::cell::Cell::new(0) }; }
                 if TICK.with(|t| { let n = t.get().wrapping_add(1); t.set(n); n % 20 == 1 }) || ui.global::<Shell>().get_screen_off() {
@@ -5400,6 +5859,35 @@ pub fn start_timers(ui: &AppWindow, st: &Shared) -> Vec<slint::Timer> {
                 }
             }
             push_clock(&ui, Local::now().naive_local());
+            // Network speed indicator: /proc/net/dev is cheap and read only
+            // while the screen is on and the option is enabled
+            {
+                thread_local! {
+                    static NET_LAST: std::cell::Cell<Option<(u64, u64, std::time::Instant)>> = const { std::cell::Cell::new(None) };
+                }
+                let sys = ui.global::<Sys>();
+                if live_t && sys.get_net_speed_on() && !ui.global::<Shell>().get_screen_off() {
+                    let (rx, tx) = net_dev_bytes();
+                    let now = std::time::Instant::now();
+                    let text = NET_LAST.with(|n| {
+                        let prev = n.get();
+                        n.set(Some((rx, tx, now)));
+                        match prev {
+                            Some((prx, ptx, pt)) if rx >= prx && tx >= ptx => {
+                                let dt = now.duration_since(pt).as_secs_f64().max(0.05);
+                                Some(format!("↓{} ↑{}", fmt_rate((rx - prx) as f64 / dt), fmt_rate((tx - ptx) as f64 / dt)))
+                            }
+                            _ => None,
+                        }
+                    });
+                    if let Some(t) = text {
+                        sys.set_net_speed_text(t.into());
+                    }
+                } else if !sys.get_net_speed_text().is_empty() {
+                    sys.set_net_speed_text("".into());
+                    NET_LAST.with(|n| n.set(None));
+                }
+            }
             if ui.global::<Shell>().get_screen_off() && ui.global::<Shell>().get_aod_visible() {
                 ui.global::<Shell>().set_aod_shift(((Local::now().minute() % 7) as i32) - 3);
             }
@@ -5418,8 +5906,11 @@ pub fn start_timers(ui: &AppWindow, st: &Shared) -> Vec<slint::Timer> {
             if NL.with(|t| { let n = t.get().wrapping_add(1); t.set(n); n % 30 == 1 }) {
                 update_night(&ui);
                 update_bedtime(&ui);
+                guest_tick(&ui);
+                crate::ctl_style::auto_tick(&ui);
             }
-            // frame rate overlay: the renderer's own measure (every 120 frames)
+            // frame rate overlay: the renderer's own rolling measure (every 40
+            // frames), honest about staleness, worst frame and dropped frames
             let sys = ui.global::<Sys>();
             let on = sys.get_show_fps();
             if on {
@@ -5433,12 +5924,33 @@ pub fn start_timers(ui: &AppWindow, st: &Shared) -> Vec<slint::Timer> {
                     "FemtoVG".to_string()
                 };
                 let f = std::fs::read_to_string(run.join("cheip-frames.txt")).or_else(|_| std::fs::read_to_string("/run/cheip-frames.txt")).unwrap_or_default();
-                let ms: Option<f64> = f.split("interval ").nth(1).and_then(|t| t.split(' ').next()).and_then(|v| v.parse().ok());
-                let cpu: Option<f64> = f.split("cpu ").nth(1).and_then(|t| t.split(' ').next()).and_then(|v| v.parse().ok());
-                sys.set_fps_text(match ms {
-                    Some(ms) if ms > 0.0 => format!("{} · {:.0} fps · cpu {:.0} ms", renderer, 1000.0 / ms, cpu.unwrap_or(0.0)).into(),
-                    _ => format!("{renderer} · move something").into(),
-                });
+                let field = |key: &str| -> Option<&str> {
+                    f.split(key).nth(1).and_then(|t| t.split(|c: char| c == ' ' || c == ',' || c == ';').next())
+                };
+                let interval: Option<f64> = field("interval ").and_then(|v| v.parse().ok());
+                let cpu: Option<f64> = field("cpu ").and_then(|v| v.parse().ok());
+                let worst: Option<f64> = field("worst ").and_then(|v| v.parse().ok());
+                let fps: Option<f64> = field("fps ").and_then(|v| v.parse().ok());
+                let dropped: Option<u32> = field("dropped ").and_then(|v| v.parse().ok());
+                let total: Option<u32> = f.split(" of ").nth(1).and_then(|t| t.split(',').next()).and_then(|v| v.trim().parse().ok());
+                let at: Option<u64> = f.split("at ").last().and_then(|t| t.trim().parse().ok());
+                let now_ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0);
+                let text = if f.trim().is_empty() {
+                    format!("{renderer} · move something")
+                } else {
+                    match (fps, at) {
+                        (Some(fps), Some(at)) if now_ms.saturating_sub(at) <= 2500 => format!(
+                            "{} · {:.0} fps · cpu {:.0} ms · worst {:.0} ms · drop {}/{}",
+                            renderer, fps, cpu.unwrap_or(0.0), worst.unwrap_or(0.0), dropped.unwrap_or(0), total.unwrap_or(0)
+                        ),
+                        (Some(_), Some(_)) => format!("{renderer} · idle"),
+                        _ => match interval {
+                            Some(ms) if ms > 0.0 => format!("{} · {:.0} fps · cpu {:.0} ms", renderer, 1000.0 / ms, cpu.unwrap_or(0.0)),
+                            _ => format!("{renderer} · move something"),
+                        },
+                    }
+                };
+                sys.set_fps_text(text.into());
             }
         }
     });
@@ -5512,6 +6024,7 @@ pub fn start_timers(ui: &AppWindow, st: &Shared) -> Vec<slint::Timer> {
 
 thread_local! {
     static CLIPS: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
+    static PINS: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
 /// The newest text of the keyboard's clipboard

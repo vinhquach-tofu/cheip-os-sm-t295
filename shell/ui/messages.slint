@@ -30,23 +30,23 @@ component ThreadItem inherits Rectangle {
     wt := Text {
         x: root.width - self.width - 16px; y: 16px;
         text: root.t.when; color: root.unread ? Theme.primary : Theme.on-surface-variant;
-        font-family: Theme.body; font-size: 12px; font-weight: root.unread ? 700 : 400;
+        font-family: Theme.body; font-size: (12px * Theme.font-scale); font-weight: root.unread ? 700 : 400;
     }
     Text {
         x: 78px; y: 14px; width: root.width - 78px - wt.width - 24px;
         text: root.t.name; overflow: elide;
         color: root.unread ? Theme.on-primary-container : Theme.on-surface;
-        font-family: Theme.body; font-size: 16px; font-weight: root.unread ? 700 : 500;
+        font-family: Theme.body; font-size: (16px * Theme.font-scale); font-weight: root.unread ? 700 : 500;
     }
     Text {
         x: 78px; y: 40px; width: root.width - 78px - (root.unread ? 50px : 16px);
         text: root.t.last; overflow: elide;
         color: root.unread ? Theme.on-surface : Theme.on-surface-variant;
-        font-family: Theme.body; font-size: 14px; font-weight: root.unread ? 600 : 400;
+        font-family: Theme.body; font-size: (14px * Theme.font-scale); font-weight: root.unread ? 600 : 400;
     }
     if root.unread: Rectangle {
         x: root.width - 16px - self.width; y: 40px; height: 22px; width: max(22px, uc.preferred-width + 12px); border-radius: 11px; background: Theme.primary;
-        uc := Text { text: root.t.unread > 99 ? "99+" : root.t.unread; color: Theme.on-primary; font-family: Theme.body; font-size: 11px; font-weight: 700; }
+        uc := Text { text: root.t.unread > 99 ? "99+" : root.t.unread; color: Theme.on-primary; font-family: Theme.body; font-size: (11px * Theme.font-scale); font-weight: 700; }
     }
     ta := TouchArea {
         pointer-event(ev) => { if (ev.kind == PointerEventKind.down) { root.long = false; } }
@@ -111,7 +111,7 @@ export component MessagesApp inherits Rectangle {
     if root.wide && !root.in-thread: Rectangle {
         x: root.lw; width: root.width - root.lw;
         Icon { y: parent.height / 2 - 60px; d: Icons.message-f; size: 56px; tint: Theme.container-highest; }
-        Text { y: parent.height / 2 + 10px; width: parent.width; text: @tr("Pick a conversation"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: 15px; horizontal-alignment: center; }
+        Text { y: parent.height / 2 + 10px; width: parent.width; text: @tr("Pick a conversation"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: (15px * Theme.font-scale); horizontal-alignment: center; }
     }
     if root.wide: Rectangle { x: root.lw - 1px; y: 28px; width: 1px; height: parent.height - 28px; background: Theme.container-high; }
 
@@ -139,7 +139,7 @@ export component MessagesApp inherits Rectangle {
             Text {
                 x: 56px; y: 38px; height: 44px; width: parent.width - 56px - lall.width - 24px;
                 text: Msg.sel-threads + @tr(" selected"); overflow: elide;
-                color: Theme.on-surface; font-family: Theme.display; font-weight: 500; font-size: 22px; vertical-alignment: center;
+                color: Theme.on-surface; font-family: Theme.display; font-weight: 500; font-size: (22px * Theme.font-scale); vertical-alignment: center;
             }
             lall := PillButton {
                 x: parent.width - self.width - 16px; y: 40px;
@@ -154,12 +154,12 @@ export component MessagesApp inherits Rectangle {
             RoundButton { x: 4px; y: 4px; icon: Icons.back; tint: Theme.on-surface; clicked => { root.searching = false; Msg.search(""); } }
             if sq.text == "": Text {
                 x: 56px; height: parent.height; vertical-alignment: center;
-                text: @tr("Search conversations"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: 16px;
+                text: @tr("Search conversations"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: (16px * Theme.font-scale);
             }
             sq := TextInput {
                 x: 56px; width: parent.width - 108px; height: parent.height;
                 vertical-alignment: center; single-line: true;
-                color: Theme.on-surface; font-family: Theme.body; font-size: 16px;
+                color: Theme.on-surface; font-family: Theme.body; font-size: (16px * Theme.font-scale);
                 init => { self.focus(); }
                 edited => { Msg.search(self.text); }
                 changed has-focus => { if (self.has-focus) { KbField.rect(self.absolute-position.x, self.absolute-position.y, self.width, self.height); } }
@@ -207,7 +207,7 @@ export component MessagesApp inherits Rectangle {
                     Icon { y: 10px; d: a.icon; size: 22px; tint: a.danger ? Theme.error : Theme.on-surface; }
                     Text {
                         y: 38px; width: parent.width - 4px; horizontal-alignment: center; overflow: elide;
-                        text: a.label; color: Theme.on-surface-variant; font-family: Theme.body; font-size: 12px; font-weight: 600;
+                        text: a.label; color: Theme.on-surface-variant; font-family: Theme.body; font-size: (12px * Theme.font-scale); font-weight: 600;
                     }
                     ata := TouchArea {
                         clicked => {
@@ -251,7 +251,7 @@ export component MessagesApp inherits Rectangle {
             Text {
                 x: 56px; y: 30px; height: 44px; width: parent.width - 56px - mall.width - 24px;
                 text: Msg.sel-msgs + @tr(" selected"); overflow: elide;
-                color: Theme.on-surface; font-family: Theme.display; font-weight: 500; font-size: 22px; vertical-alignment: center;
+                color: Theme.on-surface; font-family: Theme.display; font-weight: 500; font-size: (22px * Theme.font-scale); vertical-alignment: center;
             }
             mall := PillButton {
                 x: parent.width - self.width - 16px; y: 32px;
@@ -264,11 +264,11 @@ export component MessagesApp inherits Rectangle {
             x: 106px; y: 28px; height: 48px; width: th.width - 106px - 104px; alignment: center; spacing: 0px;
             Text {
                 text: Msg.open-name; overflow: elide;
-                color: Theme.on-surface; font-family: Theme.display; font-weight: 500; font-size: 20px;
+                color: Theme.on-surface; font-family: Theme.display; font-weight: 500; font-size: (20px * Theme.font-scale);
             }
             if Msg.open-known: Text {
                 text: Msg.open-number; overflow: elide;
-                color: Theme.on-surface-variant; font-family: Theme.body; font-size: 12px;
+                color: Theme.on-surface-variant; font-family: Theme.body; font-size: (12px * Theme.font-scale);
             }
         }
         if !root.composing && !root.picking-msgs: RoundButton { x: th.width - 100px; y: 30px; icon: Icons.phone; clicked => { Phone.call(Msg.open-number); } }
@@ -296,7 +296,7 @@ export component MessagesApp inherits Rectangle {
                     padding-bottom: m.tail ? 8px : 0px;
                     if m.day != "": Text {
                         height: 40px; vertical-alignment: center; horizontal-alignment: center;
-                        text: m.day; color: Theme.on-surface-variant; font-family: Theme.body; font-size: 12px; font-weight: 600;
+                        text: m.day; color: Theme.on-surface-variant; font-family: Theme.body; font-size: (12px * Theme.font-scale); font-weight: 600;
                     }
                     // the whole row is the target: ticked, it takes a tint
                     // across the width and a check on the side, as in Files
@@ -319,7 +319,7 @@ export component MessagesApp inherits Rectangle {
                                     Text {
                                         text: m.text; wrap: word-wrap;
                                         color: m.failed ? Theme.on-error-container : m.out ? Theme.on-primary : Theme.on-surface;
-                                        font-family: Theme.body; font-size: 15px;
+                                        font-family: Theme.body; font-size: (15px * Theme.font-scale);
                                     }
                                 }
                             }
@@ -352,7 +352,7 @@ export component MessagesApp inherits Rectangle {
                         Text {
                             text: m.state != "" ? m.when + "  ·  " + m.state : m.when;
                             color: m.failed ? Theme.error : Theme.on-surface-variant;
-                            font-family: Theme.body; font-size: 11px; font-weight: m.failed ? 600 : 400;
+                            font-family: Theme.body; font-size: (11px * Theme.font-scale); font-weight: m.failed ? 600 : 400;
                             wrap: word-wrap; horizontal-alignment: m.out ? right : left;
                         }
                         if m.failed && !root.picking-msgs: TouchArea { clicked => { Msg.retry(m.idx); } }
@@ -362,7 +362,7 @@ export component MessagesApp inherits Rectangle {
         }
         if Msg.messages.length == 0 && !root.composing: Text {
             x: 32px; y: 84px + 40px; width: th.width - 64px; horizontal-alignment: center; wrap: word-wrap;
-            text: @tr("No messages yet. Say hello"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: 14px;
+            text: @tr("No messages yet. Say hello"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: (14px * Theme.font-scale);
         }
 
         // New message: pick a contact (or the number typed) to open the conversation
@@ -379,7 +379,7 @@ export component MessagesApp inherits Rectangle {
                         x: 14px; width: 44px; height: 44px; border-radius: 22px; background: Theme.primary;
                         Icon { d: Icons.message; size: 22px; tint: Theme.on-primary; }
                     }
-                    Text { x: 72px; width: pf.width - 88px; overflow: elide; text: @tr("Send to ") + root.to-number; color: Theme.on-primary-container; font-family: Theme.body; font-size: 16px; font-weight: 600; vertical-alignment: center; }
+                    Text { x: 72px; width: pf.width - 88px; overflow: elide; text: @tr("Send to ") + root.to-number; color: Theme.on-primary-container; font-family: Theme.body; font-size: (16px * Theme.font-scale); font-weight: 600; vertical-alignment: center; }
                     nt := TouchArea { clicked => { Msg.open-thread(root.to-number); root.composing = false; } }
                 }
                 for c[i] in Msg.picks: Rectangle {
@@ -392,8 +392,8 @@ export component MessagesApp inherits Rectangle {
                     Avatar { x: 14px; y: 11px; initial: c.initial; size: 44px; hue: i; }
                     VerticalLayout {
                         x: 72px; width: pf.width - 88px; alignment: center; spacing: 2px;
-                        Text { text: c.name; color: Theme.on-surface; font-family: Theme.body; font-size: 16px; font-weight: 500; overflow: elide; }
-                        Text { text: c.number; color: Theme.on-surface-variant; font-family: Theme.body; font-size: 13px; overflow: elide; }
+                        Text { text: c.name; color: Theme.on-surface; font-family: Theme.body; font-size: (16px * Theme.font-scale); font-weight: 500; overflow: elide; }
+                        Text { text: c.number; color: Theme.on-surface-variant; font-family: Theme.body; font-size: (13px * Theme.font-scale); overflow: elide; }
                     }
                     pt := TouchArea { clicked => { Msg.open-thread(c.number); root.composing = false; } }
                 }
@@ -409,7 +409,7 @@ export component MessagesApp inherits Rectangle {
             background: Theme.secondary-container;
             Text {
                 x: 14px; width: parent.width - 28px; height: parent.height; vertical-alignment: center; overflow: elide;
-                text: Msg.status; color: Theme.on-secondary-container; font-family: Theme.body; font-size: 12px;
+                text: Msg.status; color: Theme.on-secondary-container; font-family: Theme.body; font-size: (12px * Theme.font-scale);
             }
         }
         Rectangle {
@@ -426,13 +426,13 @@ export component MessagesApp inherits Rectangle {
             clip: true;
             if ci.text == "": Text {
                 x: 18px; y: 0; height: 52px; vertical-alignment: center;
-                text: @tr("Message"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: 16px;
+                text: @tr("Message"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: (16px * Theme.font-scale);
             }
             ci := TextInput {
                 init => { if (Msg.draft != "") { self.text = Msg.draft; Msg.draft = ""; } }
                 x: 18px; y: 14px; width: comp.width - 36px; height: comp.height - 28px;
                 single-line: false; wrap: word-wrap;
-                color: Theme.on-surface; font-family: Theme.body; font-size: 16px;
+                color: Theme.on-surface; font-family: Theme.body; font-size: (16px * Theme.font-scale);
                 selection-background-color: Theme.primary.with-alpha(0.35);
                 changed has-focus => {
                     if (self.has-focus) { KbField.rect(self.absolute-position.x, self.absolute-position.y, self.width, self.height); }
@@ -462,7 +462,7 @@ export component MessagesApp inherits Rectangle {
                     Icon { y: 10px; d: a.icon; size: 22px; tint: a.danger ? Theme.error : Theme.on-surface; }
                     Text {
                         y: 38px; width: parent.width - 4px; horizontal-alignment: center; overflow: elide;
-                        text: a.label; color: Theme.on-surface-variant; font-family: Theme.body; font-size: 12px; font-weight: 600;
+                        text: a.label; color: Theme.on-surface-variant; font-family: Theme.body; font-size: (12px * Theme.font-scale); font-weight: 600;
                     }
                     mta := TouchArea {
                         clicked => {
@@ -487,11 +487,11 @@ export component MessagesApp inherits Rectangle {
             dt := Text {
                 x: 24px; y: 56px; width: dlg.width - 48px; height: self.preferred-height; horizontal-alignment: center; wrap: word-wrap;
                 text: @tr("Delete the conversation with ") + root.confirm-name + "?";
-                color: Theme.on-surface; font-family: Theme.display; font-size: 20px; font-weight: 500;
+                color: Theme.on-surface; font-family: Theme.display; font-size: (20px * Theme.font-scale); font-weight: 500;
             }
             ds := Text {
                 x: 24px; y: dt.y + dt.height + 6px; width: dlg.width - 48px; height: self.preferred-height; horizontal-alignment: center; wrap: word-wrap;
-                text: @tr("All its messages go. This can't be undone"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: 14px;
+                text: @tr("All its messages go. This can't be undone"); color: Theme.on-surface-variant; font-family: Theme.body; font-size: (14px * Theme.font-scale);
             }
             HorizontalLayout {
                 x: 20px; y: dlg.height - 60px; width: dlg.width - 40px; height: 40px; spacing: 8px; alignment: end;
@@ -517,12 +517,12 @@ export component MessagesApp inherits Rectangle {
                 text: root.picking-msgs
                     ? (Msg.sel-msgs == 1 ? @tr("Delete this message?") : @tr("Delete ") + Msg.sel-msgs + @tr(" messages?"))
                     : (Msg.sel-threads == 1 ? @tr("Delete the conversation with ") + Msg.sel-name + "?" : @tr("Delete ") + Msg.sel-threads + @tr(" conversations?"));
-                color: Theme.on-surface; font-family: Theme.display; font-size: 20px; font-weight: 500;
+                color: Theme.on-surface; font-family: Theme.display; font-size: (20px * Theme.font-scale); font-weight: 500;
             }
             sds := Text {
                 x: 24px; y: sdt.y + sdt.height + 6px; width: sdlg.width - 48px; height: self.preferred-height; horizontal-alignment: center; wrap: word-wrap;
                 text: root.picking-msgs ? @tr("This can't be undone") : @tr("All their messages go. This can't be undone");
-                color: Theme.on-surface-variant; font-family: Theme.body; font-size: 14px;
+                color: Theme.on-surface-variant; font-family: Theme.body; font-size: (14px * Theme.font-scale);
             }
             HorizontalLayout {
                 x: 20px; y: sdlg.height - 60px; width: sdlg.width - 40px; height: 40px; spacing: 8px; alignment: end;

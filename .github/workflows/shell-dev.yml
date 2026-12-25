@@ -1,4 +1,4 @@
-name: Shell dev build (armv7 and aarch64, fast)
+name: Shell preview build (armv7)
 
 # The shell alone, cross-compiled on the x86 runner against an Alpine v3.25
 # armv7 sysroot (minutes, not the 40 of a full release). Published as the
@@ -14,7 +14,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: shell-dev
+  group: shell-dev-preview
   cancel-in-progress: false
 
 jobs:
@@ -69,79 +69,3 @@ jobs:
           file $B
           cp $B ../cheip-shell
           cd .. && sha256sum cheip-shell > cheip-shell.sha256 && echo "${GITHUB_SHA}" > cheip-shell.commit
-      - name: Publish (shell-dev prerelease)
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh release view shell-dev >/dev/null 2>&1 || gh release create shell-dev --prerelease --title "Shell dev build" --notes "Latest shell binary from main, for testing on the phone. Not a system release." --target main
-          gh release upload shell-dev cheip-shell cheip-shell.sha256 cheip-shell.commit --clobber
-
-  # Same shell with the Skia renderer (skia-mdp). Skia is built from source for
-  # armv7 musl the first time (long), then comes from the cache. Published as
-  # cheip-shell-skia next to the FemtoVG binary
-  build-skia:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 150
-    steps:
-      - uses: actions/checkout@v4
-      - name: Alpine v3.25 armv7 sysroot
-        run: sh scripts/cross-sysroot.sh "$PWD/sysroot"
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: armv7-unknown-linux-musleabihf
-      - uses: Swatinem/rust-cache@v2
-        with:
-          # fresh caches after the Ubuntu 26.04 runs left broken ones (10/12)
-          prefix-key: v2-u2404
-          workspaces: shell
-          shared-key: armv7-skia
-          cache-on-failure: true
-      - name: Build
-        env:
-          # Novagram's Telegram key (my.telegram.org), from the repository secrets
-          TG_API_ID: ${{ secrets.TG_API_ID }}
-          TG_API_HASH: ${{ secrets.TG_API_HASH }}
-        run: |
-          sh scripts/cross-shell.sh sysroot cheip-shell-skia
-          sha256sum cheip-shell-skia > cheip-shell-skia.sha256
-      - name: Publish (shell-dev prerelease)
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh release view shell-dev >/dev/null 2>&1 || gh release create shell-dev --prerelease --title "Shell dev build" --notes "Latest shell binary from main, for testing on the phone. Not a system release." --target main
-          gh release upload shell-dev cheip-shell-skia cheip-shell-skia.sha256 --clobber
-
-  # The same FemtoVG shell for 64-bit phones (LG G8X, devices/lg-mh2lm).
-  # Published as cheip-shell-aarch64 next to the armv7 binaries
-  build-aarch64:
-    runs-on: ubuntu-24.04
-    env:
-      CHEIP_ARCH: aarch64
-    steps:
-      - uses: actions/checkout@v4
-      - name: Alpine v3.25 aarch64 sysroot
-        run: sh scripts/cross-sysroot.sh "$PWD/sysroot"
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-unknown-linux-musl
-      - uses: Swatinem/rust-cache@v2
-        with:
-          # fresh caches after the Ubuntu 26.04 runs left broken ones (10/12)
-          prefix-key: v2-u2404
-          workspaces: shell
-          key: aarch64-dev
-      - name: Build
-        env:
-          # Novagram's Telegram key (my.telegram.org), from the repository secrets
-          TG_API_ID: ${{ secrets.TG_API_ID }}
-          TG_API_HASH: ${{ secrets.TG_API_HASH }}
-          CHEIP_FEATURES: device
-        run: |
-          sh scripts/cross-shell.sh sysroot cheip-shell-aarch64
-          sha256sum cheip-shell-aarch64 > cheip-shell-aarch64.sha256
-      - name: Publish (shell-dev prerelease)
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh release view shell-dev >/dev/null 2>&1 || gh release create shell-dev --prerelease --title "Shell dev build" --notes "Latest shell binary from main, for testing on the phone. Not a system release." --target main
-          gh release upload shell-dev cheip-shell-aarch64 cheip-shell-aarch64.sha256 --clobber

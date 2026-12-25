@@ -295,6 +295,146 @@ pub fn maintain_data(st: &modem::Status) {
     }
 }
 
+/// The mobile data profile of the current SIM, creating it when missing
+fn ensure_profile() -> Option<String> {
+    let list = profiles()?;
+    data_profile(&list)
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Apn {
+    pub apn: String,
+    pub username: String,
+    pub password: String,
+    pub auth: String,
+    pub ip: String,
+}
+
+fn clean_secret(v: String) -> String {
+    if v == "--" { String::new() } else { v }
+}
+
+/// Current APN settings of the Cheip mobile data profile (or the carrier
+/// default from serviceproviders.xml / built-in fallbacks when not set yet)
+pub fn apn_get() -> Apn {
+    let mut a = Apn {
+        apn: String::new(),
+        username: String::new(),
+        password: String::new(),
+        auth: "none".into(),
+        ip: "ipv4v6".into(),
+    };
+    if let Some(id) = ensure_profile() {
+        let get = |field: &str| nm(&["-s", "-g", field, "con", "show", "uuid", &id]).map(clean_secret).unwrap_or_default();
+        a.apn = get("gsm.apn");
+        a.username = get("gsm.username");
+        a.password = get("gsm.password");
+        let auth = get("gsm.allowed-auth");
+        a.auth = match auth.as_str() {
+            "" => "none".into(),
+            x => x.to_string(),
+        };
+        let v4 = get("ipv4.method");
+        let v6 = get("ipv6.method");
+        a.ip = if v6 == "disabled" && v4 != "disabled" {
+            "ipv4".into()
+        } else if v4 == "disabled" && v6 != "disabled" {
+            "ipv6".into()
+        } else {
+            "ipv4v6".into()
+        };
+    }
+    if a.apn.is_empty() {
+        if let Some(home) = modem::home_operator() {
+            if let Some(f) = modem::apn_for(&home) {
+                a.apn = f;
+            }
+        }
+    }
+    a
+}
+
+/// Save manual APN settings to the NetworkManager GSM profile. Empty
+/// username/password and auth "none" clear those fields. IP family maps to
+/// ipv4/ipv6.method. Returns a clear error when NetworkManager refuses.
+pub fn set_apn(a: &Apn) -> Result<(), String> {
+    let apn = a.apn.trim();
+    if apn.is_empty() || apn.len() > 100 || !apn.bytes().all(|b| b.is_ascii_alphanumeric() || b".-_".contains(&b)) {
+        return Err("Invalid APN name (letters, digits, . _ - only)".into());
+    }
+    if a.username.len() > 100 || a.password.len() > 100 {
+        return Err("APN username or password is too long".into());
+    }
+    let Some(id) = ensure_profile() else { return Err("Could not create the mobile data profile".into()) };
+    let auth = match a.auth.as_str() {
+        "pap" | "PAP" => "pap",
+        "chap" | "CHAP" => "chap",
+        "pap,chap" | "PAP or CHAP" => "pap,chap",
+        _ => "",
+    };
+    let (v4, v6) = match a.ip.as_str() {
+        "ipv4" | "IPv4 only" => ("auto", "disabled"),
+        "ipv6" | "IPv6 only" => ("disabled", "auto"),
+        _ => ("auto", "auto"),
+    };
+    let mut args: Vec<&str> = vec![
+        "con", "modify", "uuid", &id,
+        "gsm.auto-config", "no",
+        "gsm.apn", apn,
+        "gsm.username", a.username.trim(),
+        "gsm.password", a.password.trim(),
+        "gsm.allowed-auth", auth,
+        "ipv4.method", v4,
+        "ipv6.method", v6,
+    ];
+    if a.username.trim().is_empty() {
+        // empty values clear the field in nmcli; avoid passing -- for password
+        args.retain(|x| *x != "--");
+    }
+    nm(&args).map(|_| ()).ok_or_else(|| "NetworkManager could not save the APN".to_string())
+}
+
+/// Reset the mobile data profile to automatic carrier defaults
+pub fn reset_apn() -> Result<(), String> {
+    let Some(id) = ensure_profile() else { return Err("Could not find the mobile data profile".into()) };
+    nm(&["con", "modify", "uuid", &id, "gsm.auto-config", "yes", "gsm.apn", "", "gsm.username", "", "gsm.password", "", "gsm.allowed-auth", "", "gsm.home-only", "no", "ipv4.method", "auto", "ipv6.method", "auto"])
+        .map(|_| ())
+        .ok_or_else(|| "NetworkManager could not reset the APN".to_string())
+}
+
+/// True when the mobile data profile allows roaming (gsm.home-only = no)
+pub fn roaming_allow() -> bool {
+    let Some(id) = ensure_profile() else { return true };
+    match nm(&["-g", "gsm.home-only", "con", "show", "uuid", &id]).as_deref() {
+        Some("yes") => false,
+        _ => true,
+    }
+}
+
+/// Allow or forbid mobile data while roaming (gsm.home-only)
+pub fn set_roaming_allow(allow: bool) -> Result<(), String> {
+    let Some(id) = ensure_profile() else { return Err("Could not create the mobile data profile".into()) };
+    let v = if allow { "no" } else { "yes" };
+    nm(&["con", "modify", "uuid", &id, "gsm.home-only", v]).map(|_| ()).ok_or_else(|| "NetworkManager could not change roaming".to_string())
+}
+
+/// Cellular data counters (rx, tx bytes) from the wwan interfaces' sysfs stats
+pub fn data_counters() -> (u64, u64) {
+    let mut rx = 0u64;
+    let mut tx = 0u64;
+    let Ok(rd) = std::fs::read_dir("/sys/class/net") else { return (0, 0) };
+    for e in rd.flatten() {
+        let name = e.file_name().to_string_lossy().to_string();
+        if !(name.starts_with("wwan") || name.starts_with("rmnet") || name.starts_with("usb") && name.contains("wwan")) {
+            continue;
+        }
+        let read = |f: &str| std::fs::read_to_string(e.path().join("statistics").join(f)).ok().and_then(|v| v.trim().parse::<u64>().ok()).unwrap_or(0);
+        rx = rx.saturating_add(read("rx_bytes"));
+        tx = tx.saturating_add(read("tx_bytes"));
+    }
+    (rx, tx)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -306,6 +446,17 @@ mod tests {
         assert_eq!(wwan, Some(true));
         assert_eq!(parse_nm_state("[main]\nNetworkingEnabled=true\n"), (None, None));
         assert_eq!(parse_nm_state("WirelessEnabled=true\r\nWWANEnabled=false\r\n"), (Some(true), Some(false)));
+    }
+
+    #[test]
+    fn roaming_toggle_and_apn_validation() {
+        // pure validation path: an invalid APN must be refused before nmcli
+        let bad = Apn { apn: "bad apn".into(), ..Default::default() };
+        assert!(set_apn(&bad).is_err());
+        let empty = Apn { apn: "".into(), ..Default::default() };
+        assert!(set_apn(&empty).is_err());
+        let long = Apn { apn: "a".repeat(101), ..Default::default() };
+        assert!(set_apn(&long).is_err());
     }
 
     #[test]

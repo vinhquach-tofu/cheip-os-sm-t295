@@ -51,7 +51,7 @@ component BatLabel inherits Rectangle {
         text: root.label;
         color: root.tint;
         font-family: Theme.body;
-        font-size: 9.5px;
+        font-size: (9.5px * Theme.font-scale);
         font-weight: 700;
     }
 }
@@ -151,7 +151,7 @@ export component StatusBar inherits Rectangle {
             text: Sys.time;
             color: root.fg;
             font-family: Theme.body;
-            font-size: 13px;
+            font-size: (13px * Theme.font-scale);
             font-weight: 600;
             vertical-alignment: center;
         }
@@ -163,9 +163,18 @@ export component StatusBar inherits Rectangle {
             if Sys.notif-icons.length > 4: Rectangle { width: 4px; height: 4px; border-radius: 2px; background: root.fg; y: 12px; }
         }
         Rectangle { }
+        if Sys.net-speed-on && Sys.net-speed-text != "": Text {
+            text: Sys.net-speed-text;
+            color: root.fg;
+            font-family: Theme.body;
+            font-size: (11px * Theme.font-scale);
+            font-weight: 600;
+            vertical-alignment: center;
+            horizontal-stretch: 0;
+        }
         if Sys.recording: Rectangle {
             width: 44px; height: 18px; y: 5px; border-radius: 9px; background: #d93025;
-            Text { text: Sys.rec-elapsed != "" ? Sys.rec-elapsed : "REC"; color: #ffffff; font-family: Theme.body; font-size: 10px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+            Text { text: Sys.rec-elapsed != "" ? Sys.rec-elapsed : "REC"; color: #ffffff; font-family: Theme.body; font-size: (10px * Theme.font-scale); font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
         }
         if Sys.caffeine: Icon { d: Icons.lightbulb; size: 14px; tint: root.fg; y: 7px; }
         if Sys.ringer == 1: Icon { d: Icons.vibrate-f; size: 15px; tint: root.fg; y: 6.5px; }
@@ -176,7 +185,7 @@ export component StatusBar inherits Rectangle {
         // mobile network: the generation, then four bars like Android
         if Sys.has-cell: HorizontalLayout {
             spacing: 2px;
-            if Sys.cell-tech != "": Text { text: Sys.cell-tech; color: root.fg; font-family: Theme.body; font-size: 10px; font-weight: 700; vertical-alignment: center; horizontal-stretch: 0; }
+            if Sys.cell-tech != "": Text { text: Sys.cell-tech; color: root.fg; font-family: Theme.body; font-size: (10px * Theme.font-scale); font-weight: 700; vertical-alignment: center; horizontal-stretch: 0; }
             Rectangle {
                 width: 15px; height: 28px;
                 for b in 4: Rectangle {
@@ -186,7 +195,7 @@ export component StatusBar inherits Rectangle {
             }
         }
         if Sys.has-battery && (root.pct || Sys.show-battery-pct): Text {
-            text: Sys.battery + "%"; color: root.fg; font-family: Theme.body; font-size: 13px; font-weight: 600; vertical-alignment: center;
+            text: Sys.battery + "%"; color: root.fg; font-family: Theme.body; font-size: (13px * Theme.font-scale); font-weight: 600; vertical-alignment: center;
         }
         if Sys.has-battery: Battery { y: (28px - self.height) / 2; fg: root.fg; }
     }
@@ -299,7 +308,7 @@ export component Dot inherits Rectangle {
     visible: self.count > 0;
     width: max(18px, t.preferred-width + 10px); height: 18px; border-radius: 9px;
     background: Theme.error;
-    t := Text { text: root.count > 99 ? "99+" : root.count; color: Theme.on-error; font-family: Theme.body; font-size: 10px; font-weight: 700; }
+    t := Text { text: root.count > 99 ? "99+" : root.count; color: Theme.on-error; font-family: Theme.body; font-size: (10px * Theme.font-scale); font-weight: 700; }
 }
 
 // Pulsante icona M3: standard, tonale o pieno. La forma si stringe alla pressione.
@@ -350,7 +359,7 @@ export component PillButton inherits Rectangle {
         text: root.label;
         color: root.ink;
         font-family: Theme.body;
-        font-size: 14px;
+        font-size: (14px * Theme.font-scale);
         font-weight: 600;
         vertical-alignment: center;
         height: parent.height;
@@ -371,7 +380,7 @@ export component Title inherits Text {
     color: Theme.on-surface;
     font-family: Theme.display;
     font-weight: 500;
-    font-size: 32px;
+    font-size: (32px * Theme.font-scale);
 }
 
 // Avatar con iniziale, colori tonali
@@ -409,14 +418,14 @@ export component Field inherits Rectangle {
         height: root.multi ? self.preferred-height : parent.height;
         text: root.placeholder;
         visible: input.text == "";
-        color: Theme.on-surface-variant; font-family: Theme.body; font-size: 16px;
+        color: Theme.on-surface-variant; font-family: Theme.body; font-size: (16px * Theme.font-scale);
         vertical-alignment: center;
     }
     input := TextInput {
         x: 16px; y: root.multi ? 14px : 0px;
         width: parent.width - (root.secret ? 72px : 32px);
         height: root.multi ? parent.height - 28px : parent.height;
-        font-family: Theme.body; font-size: 16px;
+        font-family: Theme.body; font-size: (16px * Theme.font-scale);
         vertical-alignment: root.multi ? top : center;
         single-line: !root.multi;
         wrap: word-wrap;
@@ -473,8 +482,8 @@ export component ListRow inherits Rectangle {
     VerticalLayout {
         x: root.icon != "" ? 60px : 4px; width: parent.width - self.x - (root.chevron ? 36px : 8px);
         alignment: center; spacing: 2px;
-        Text { text: root.label; color: root.danger ? Theme.error : Theme.on-surface; font-family: Theme.body; font-size: 16px; overflow: elide; }
-        if root.detail != "": Text { text: root.detail; color: Theme.on-surface-variant; font-family: Theme.body; font-size: 14px; overflow: elide; }
+        Text { text: root.label; color: root.danger ? Theme.error : Theme.on-surface; font-family: Theme.body; font-size: (16px * Theme.font-scale); overflow: elide; }
+        if root.detail != "": Text { text: root.detail; color: Theme.on-surface-variant; font-family: Theme.body; font-size: (14px * Theme.font-scale); overflow: elide; }
     }
     if root.chevron: Icon { x: parent.width - 30px; d: Icons.chevron; size: 22px; tint: Theme.on-surface-variant; }
     ta := TouchArea {
@@ -583,7 +592,7 @@ export component Segmented inherits Rectangle {
             animate border-radius { duration: Theme.no-anim ? 0ms : 360ms; easing: spring(0.3); }
             Text {
                 text: it; color: parent.sel ? Theme.on-secondary-container : Theme.on-surface;
-                font-family: Theme.body; font-size: 14px; font-weight: 600;
+                font-family: Theme.body; font-size: (14px * Theme.font-scale); font-weight: 600;
             }
             sa := TouchArea {
                 pointer-event(ev) => { if (ev.kind == PointerEventKind.down) { Shell.haptic(); } }
@@ -609,7 +618,7 @@ export component Chip inherits Rectangle {
     t := Text {
         x: root.selected ? 34px : 16px;
         text: root.label; color: root.selected ? Theme.on-secondary-container : Theme.on-surface-variant;
-        font-family: Theme.body; font-size: 14px; font-weight: 600; height: parent.height; vertical-alignment: center;
+        font-family: Theme.body; font-size: (14px * Theme.font-scale); font-weight: 600; height: parent.height; vertical-alignment: center;
         animate x { duration: Theme.no-anim ? 0ms : 300ms; easing: spring(0.3); }
     }
     ta := TouchArea {
@@ -640,7 +649,7 @@ export component Fab inherits Rectangle {
     lt := Text {
         x: 52px; visible: root.label != "";
         text: root.label; color: Theme.on-primary-container;
-        font-family: Theme.body; font-size: 16px; font-weight: 600; height: parent.height; vertical-alignment: center;
+        font-family: Theme.body; font-size: (16px * Theme.font-scale); font-weight: 600; height: parent.height; vertical-alignment: center;
     }
     ta := TouchArea {
         pointer-event(ev) => { if (ev.kind == PointerEventKind.down) { Shell.haptic(); } }
@@ -661,7 +670,7 @@ export component TopBar inherits Rectangle {
         text: root.title;
         color: Theme.on-surface;
         font-family: Theme.display;
-        font-size: 30px;
+        font-size: (30px * Theme.font-scale);
         font-weight: 500;
         overflow: elide;
         width: parent.width - 40px;
@@ -690,7 +699,7 @@ export component NavBar inherits Rectangle {
             Text {
                 y: 50px; text: it.label;
                 color: sel ? Theme.on-surface : Theme.on-surface-variant;
-                font-family: Theme.body; font-size: 12px; font-weight: sel ? 700 : 500;
+                font-family: Theme.body; font-size: (12px * Theme.font-scale); font-weight: sel ? 700 : 500;
             }
             TouchArea { clicked => { root.selected = i; root.picked(i); } }
         }
@@ -708,7 +717,7 @@ export component NavBar inherits Rectangle {
             Text {
                 y: 40px; text: it.label;
                 color: sel ? Theme.on-surface : Theme.on-surface-variant;
-                font-family: Theme.body; font-size: 12px; font-weight: sel ? 700 : 500;
+                font-family: Theme.body; font-size: (12px * Theme.font-scale); font-weight: sel ? 700 : 500;
             }
             TouchArea { clicked => { root.selected = i; root.picked(i); } }
         }
@@ -735,12 +744,12 @@ export component EmptyState inherits Rectangle {
     }
     Text {
         x: 32px; y: root.top + (root.roomy ? 112px : 0px); width: root.width - 64px;
-        text: root.title; color: Theme.on-surface; font-family: Theme.display; font-size: 20px; font-weight: 500;
+        text: root.title; color: Theme.on-surface; font-family: Theme.display; font-size: (20px * Theme.font-scale); font-weight: 500;
         horizontal-alignment: center; wrap: word-wrap;
     }
     if root.hint != "": Text {
         x: 32px; y: root.top + (root.roomy ? 112px : 0px) + 32px; width: root.width - 64px;
-        text: root.hint; color: Theme.on-surface-variant; font-family: Theme.body; font-size: 14px;
+        text: root.hint; color: Theme.on-surface-variant; font-family: Theme.body; font-size: (14px * Theme.font-scale);
         horizontal-alignment: center; wrap: word-wrap;
     }
 }
@@ -857,4 +866,17 @@ export component BottomSheet inherits Rectangle {
             @children
         }
     }
+}
+
+// Edge lighting: a brief coloured glow around the screen edge on new
+// notifications. Click-through; off in lite / reduced-motion mode (Rust).
+export component EdgeGlow inherits Rectangle {
+    in property <int> pulse: 0;
+    property <bool> flash: false;
+    changed pulse => { root.flash = true; }
+    border-width: 7px;
+    border-color: #ff5c8df0;
+    opacity: root.flash ? 1.0 : 0.0;
+    animate opacity { duration: 700ms; easing: Theme.ease; }
+    Timer { interval: 1000ms; running: root.flash; triggered => { root.flash = false; } }
 }

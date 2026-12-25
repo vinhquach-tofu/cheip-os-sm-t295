@@ -265,6 +265,8 @@ jobs:
           for sensor in hi846 gc2375h gc8034; do
             cmp "devices/samsung-gtolte/pkg/softisp-$sensor.yaml" "work/mnt_root/usr/share/libcamera/ipa/softisp/$sensor.yaml"
           done
+          cmp devices/samsung-gtolte/pkg/ucm-gtowifi.conf work/mnt_root/usr/share/alsa/ucm2/Samsung/gtowifi/gtowifi.conf
+          cmp devices/samsung-gtolte/pkg/ucm-gtowifi-HiFi.conf work/mnt_root/usr/share/alsa/ucm2/Samsung/gtowifi/HiFi.conf
           cmp devices/samsung-gtolte/pkg/shell.env work/mnt_root/var/lib/cheip/shell.env
           test -e work/mnt_root/var/lib/cheip/shell-skia
           test -s work/mnt_root/usr/share/mobile-broadband-provider-info/serviceproviders.xml
