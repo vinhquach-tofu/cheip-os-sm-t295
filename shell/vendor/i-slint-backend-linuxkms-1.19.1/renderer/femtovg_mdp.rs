@@ -377,7 +377,7 @@ impl crate::fullscreenwindowadapter::FullscreenRenderer for FemtoVGMdpRendererAd
         if matches!(outcome, DrawOutcome::Success) {
             self.gbm_display.present()?;
         }
-        // Frame cost on the UI thread, every 120 frames:
+        // Frame cost on the UI thread, every 40 frames:
         //  render = render_transformed wall time (Slint tree walk + bindings,
         //           femtovg tessellation, GL submit, swap)
         //  cpu    = CPU time of this thread inside render; render - cpu is time
@@ -386,7 +386,7 @@ impl crate::fullscreenwindowadapter::FullscreenRenderer for FemtoVGMdpRendererAd
         //  present= queue to the flip thread
         //  gap    = wall time between frame starts (1000 / gap = real fps)
         #[derive(Clone, Copy, Default)]
-        struct Acc { n: u32, r: f64, c: f64, s: f64, p: f64, worst: f64, gap: f64, fl: f64, eg: f64, gw: f64, last: Option<std::time::Instant> }
+        struct Acc { n: u32, r: f64, c: f64, s: f64, p: f64, worst: f64, gap: f64, drop: u32, fl: f64, eg: f64, gw: f64, last: Option<std::time::Instant> }
         thread_local! { static ACC: std::cell::Cell<Acc> = std::cell::Cell::new(Acc::default()); }
         let r = (t1 - t0).as_secs_f64() * 1000.0;
         let c = c1 - c0;
@@ -399,6 +399,7 @@ impl crate::fullscreenwindowadapter::FullscreenRenderer for FemtoVGMdpRendererAd
                 // Idle pauses are not frame time
                 if g < 250.0 {
                     v.gap += g;
+                    if g > 20.0 { v.drop += 1; }
                 }
             }
             v.last = Some(t0);
@@ -411,11 +412,14 @@ impl crate::fullscreenwindowadapter::FullscreenRenderer for FemtoVGMdpRendererAd
             v.eg += EGL_MS.with(|s| s.get());
             v.gw += crate::display::mdpdisplay::GPU_WAIT_US.load(std::sync::atomic::Ordering::Relaxed) as f64 / 1000.0;
             v.worst = v.worst.max(r + p);
-            if v.n >= 120 {
+            if v.n >= 40 {
                 let n = v.n as f64;
+                let interval = v.gap / (n - 1.0);
+                let fps = if interval > 0.0 { 1000.0 / interval } else { 0.0 };
+                let at = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
                 let line = format!(
-                    "frames: render {:.1} ms, present {:.1} ms, worst {:.1} ms; cpu {:.1} ms, blocked {:.1} ms, swap {:.1} ms (flush {:.1}, eglswap {:.1}), gpu wait {:.1} ms, interval {:.1} ms\n",
-                    v.r / n, v.p / n, v.worst, v.c / n, (v.r - v.c).max(0.0) / n, v.s / n, v.fl / n, v.eg / n, v.gw / n, v.gap / (n - 1.0)
+                    "frames: render {:.1} ms, present {:.1} ms, worst {:.1} ms; cpu {:.1} ms, blocked {:.1} ms, swap {:.1} ms (flush {:.1}, eglswap {:.1}), gpu wait {:.1} ms, interval {:.1} ms; fps {:.0}, dropped {} of {}, at {}\n",
+                    v.r / n, v.p / n, v.worst, v.c / n, (v.r - v.c).max(0.0) / n, v.s / n, v.fl / n, v.eg / n, v.gw / n, interval, fps, v.drop, v.n - 1, at
                 );
                 let _ = std::fs::write(cheip_run("cheip-frames.txt"), &line);
                 v = Acc { last: v.last, ..Acc::default() };

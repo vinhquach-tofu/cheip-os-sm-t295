@@ -34,10 +34,19 @@ PAYLOAD = PROGRAMS | PROFILES | {
     'etc/pam.d/sshd',
     'usr/share/fonts/cheip/NotoSansCJK-Regular.ttc', 'usr/share/licenses/cheip-noto-cjk/OFL.txt',
     'usr/share/cheip/pc-companion/Install-Windows-60fps.bat', 'usr/share/doc/cheip/VERIFY.md',
+    'usr/share/alsa/ucm2/Samsung/gtowifi/HiFi.conf', 'usr/share/alsa/ucm2/Samsung/gtowifi/gtowifi.conf',
 }
 TARGET = 'samsung,gtolte'
-MEDIA_BINS = {'usr/bin/tubefeeder', 'usr/bin/mpv', 'usr/bin/yt-dlp'}
+MEDIA_BINS = {
+    'usr/bin/tubefeeder', 'usr/bin/mpv', 'usr/bin/yt-dlp',
+    'usr/sbin/cupsd', 'usr/bin/lp', 'usr/bin/lpstat', 'usr/bin/cancel', 'usr/bin/ippfind',
+    'usr/sbin/lpadmin', 'usr/sbin/lpinfo', 'usr/lib/cups/backend/ipp',
+    'usr/lib/cups/filter/texttopdf', 'usr/lib/cups/filter/imagetopdf',
+    'usr/lib/cups/filter/pdftopdf', 'usr/lib/cups/filter/pdftoraster',
+    'usr/sbin/avahi-daemon', 'usr/bin/avahi-browse',
+}
 MEDIA = MEDIA_BINS | {
+    'usr/share/fonts/noto/NotoColorEmoji.ttf',
     'usr/share/applications/de.schmidhuberj.tubefeeder.desktop',
     'usr/share/icons/hicolor/scalable/apps/de.schmidhuberj.tubefeeder.svg',
     'usr/share/glib-2.0/schemas/de.schmidhuberj.tubefeeder.gschema.xml',

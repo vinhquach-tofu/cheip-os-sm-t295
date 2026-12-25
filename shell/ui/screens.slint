@@ -358,26 +358,77 @@ export component LockAuth inherits Rectangle {
     }
 }
 
+// One notification on the lock screen: app, time and a short preview of the
+// message, straight on the lock screen (no need to tap an icon first)
+component LockNotifCard inherits Rectangle {
+    in property <NotifItem> item;
+    in property <bool> sensitive: false;
+    in property <bool> first: true;
+    in property <bool> last: true;
+    callback opened();
+    height: 84px;
+    border-top-left-radius: root.first ? 26px : 10px;
+    border-top-right-radius: root.first ? 26px : 10px;
+    border-bottom-left-radius: root.last ? 26px : 10px;
+    border-bottom-right-radius: root.last ? 26px : 10px;
+    background: ntc.pressed ? Theme.container-highest : Theme.container-high.with-alpha(0.96);
+    Rectangle {
+        x: 12px; y: 16px; width: 40px; height: 40px; border-radius: 20px;
+        background: root.item.android ? Theme.tertiary-container : Theme.primary-container;
+        Icon { d: root.item.glyph; size: 22px; tint: root.item.android ? Theme.on-tertiary-container : Theme.on-primary-container; }
+    }
+    VerticalLayout {
+        x: 62px; y: 12px; width: parent.width - 76px; height: parent.height - 24px;
+        alignment: center; spacing: 2px;
+        HorizontalLayout {
+            height: 20px; spacing: 6px;
+            Text { text: root.item.app; color: Theme.on-surface; font-family: Theme.body; font-size: 14px; font-weight: 600; overflow: elide; vertical-alignment: center; }
+            Text { text: "· " + root.item.time; color: Theme.on-surface-variant; font-family: Theme.body; font-size: 12px; vertical-alignment: center; }
+            Rectangle { }
+        }
+        Text {
+            text: root.sensitive ? @tr("Unlock to see it") : root.item.text;
+            color: Theme.on-surface-variant; font-family: Theme.body; font-size: 13px;
+            wrap: word-wrap; overflow: elide; max-height: 38px;
+        }
+    }
+    ntc := TouchArea {
+        pointer-event(ev) => { if (ev.kind == PointerEventKind.down) { Shell.haptic(); } }
+        clicked => { root.opened(); }
+    }
+}
+
 // Lock screen as on Motorola: the big clock, date and weather, the media
-// player, then one icon per app with notifications. Tap an icon: its latest
-// notification shows above; tapping that does nothing until you unlock
+// player, then the notifications. "Full list (cards)" shows the cards with
+// their content directly; "Icons only" keeps one icon per app with a preview
+// on tap; "Hide sensitive content" shows the cards without the message text.
 export component LockScreen inherits Rectangle {
     property <length> drag: ta.pressed ? min(0px, ta.mouse-y - ta.pressed-y) : 0px;
     property <float> p: min(1, -root.drag / 300px);
-    property <int> peek: -1;          // index in Sys.notif-apps of the opened icon
+    property <int> peek: -1;          // icons-only: index in Sys.notif-apps of the opened icon
     property <bool> hint: false;
     property <bool> asking: false;
-    // an app to open once unlocked (a shortcut tapped with a PIN set)
+    // an app or a notification to open once unlocked (tapped with a PIN set)
     property <string> pending: "";
+    property <int> pending-notif: -1;
+    property <int> nstyle: Sys.lock-notif-style;
+    // cards: full list or hidden content; not in Detox and not when hidden
+    property <bool> cards: !DetoxG.active && (root.nstyle == 0 || root.nstyle == 2) && Sys.notif-latest.length > 0;
+    // icons only: the old round icons + one preview card
+    property <bool> icons: !DetoxG.active && root.nstyle == 1;
     function unlock() {
         root.peek = -1;
         if (Sys.lock-type == 0) { Shell.unlock(); } else { root.asking = true; }
+    }
+    function open-notif(id: int) {
+        if (Sys.lock-type == 0) { Shell.unlock(); Shell.open-notification(id); }
+        else { root.pending = ""; root.pending-notif = id; root.asking = true; }
     }
     function shortcut(id: string, x: length, y: length) {
         if (id == "torcia") { Sys.toggle("torcia"); return; }
         // the camera opens at once, like on Android; other apps need the PIN
         if (Sys.lock-type == 0 || id == "camera") { Shell.unlock(); Shell.open-app(id, x, y, 56px); return; }
-        root.pending = id; root.asking = true;
+        root.pending-notif = -1; root.pending = id; root.asking = true;
     }
     changed asking => { if (!root.asking) { root.peek = -1; } }
     // landscape (a turned phone, a tablet): the clock on the left half,
@@ -445,8 +496,9 @@ export component LockScreen inherits Rectangle {
             if Clock.next-alarm != "": Text { text: Clock.next-alarm; color: Style.wp-ink; font-family: Theme.body; font-size: 16px; vertical-alignment: center; horizontal-stretch: 0; }
         }
 
-        // the media player while music, radio or a podcast is on
-        if Audio.active && root.peek < 0: MediaCard {
+        // the media player while music, radio or a podcast is on (when the
+        // notification cards need the room, the player stays in the shade)
+        if Audio.active && !root.cards && root.peek < 0: MediaCard {
             x: root.rx + 16px; y: root.land ? 48px : 358px; width: root.rw - 32px;
             // the PIN first when there is one, then the player full screen
             tapped => { Audio.full = true; root.shortcut(Audio.source == "Music" ? "music" : "radio", self.absolute-position.x, self.absolute-position.y); }
@@ -462,8 +514,31 @@ export component LockScreen inherits Rectangle {
             }
         }
 
-        // the notification of the icon tapped: a preview only
-        if root.peek >= 0 && root.peek < Sys.notif-apps.length: pv-card := Rectangle {
+        // Full list (cards): the notifications themselves, scrollable in the
+        // space between the clock and the lock button (portrait and landscape)
+        if root.cards: Rectangle {
+            x: root.rx + 16px; y: root.land ? 48px : 358px;
+            width: root.rw - 32px;
+            height: root.land ? max(80px, root.height - 48px - 136px) : 146px;
+            clip: true;
+            Flickable {
+                width: parent.width; height: parent.height;
+                content-height: lock-col.preferred-height;
+                lock-col := VerticalLayout {
+                    width: parent.width;
+                    spacing: 6px;
+                    alignment: start;
+                    for n[i] in Sys.notif-latest: LockNotifCard {
+                        item: n;
+                        sensitive: root.nstyle == 2;
+                        first: i == 0; last: i == Sys.notif-latest.length - 1;
+                        opened => { root.open-notif(n.id); }
+                    }
+                }
+            }
+        }
+        // Icons only: the notification of the icon tapped, a preview only
+        if root.icons && root.peek >= 0 && root.peek < Sys.notif-apps.length: pv-card := Rectangle {
             x: root.rx + 16px; y: root.land ? 48px : 358px; width: root.rw - 32px; height: 96px; border-radius: 28px;
             background: Theme.container-high.with-alpha(0.96);
             property <NotifItem> it: Sys.notif-latest[root.peek];
@@ -480,8 +555,8 @@ export component LockScreen inherits Rectangle {
         }
         Timer { interval: 1600ms; running: root.hint; triggered => { root.hint = false; } }
 
-        // one round icon per app with notifications (none in Detox)
-        if !DetoxG.active: HorizontalLayout {
+        // Icons only: one round icon per app with notifications (none in Detox)
+        if root.icons: HorizontalLayout {
             x: root.rx; width: root.rw;
             y: root.land ? 160px : root.height - 176px; height: 44px; alignment: center; spacing: 12px;
             for g[i] in Sys.notif-icons: Rectangle {
@@ -530,8 +605,12 @@ export component LockScreen inherits Rectangle {
         width: root.width; height: root.height;
         shown <=> root.asking;
         done(code) => {
+            let app = root.pending;
+            let nid = root.pending-notif;
             root.asking = false; Shell.unlock();
-            if (root.pending != "") { Shell.open-app(root.pending, root.width / 2 - 28px, root.height - 100px, 56px); root.pending = ""; }
+            if (nid >= 0) { Shell.open-notification(nid); }
+            else if (app != "") { Shell.open-app(app, root.width / 2 - 28px, root.height - 100px, 56px); }
+            root.pending = ""; root.pending-notif = -1;
         }
     }
 }

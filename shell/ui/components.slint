@@ -163,6 +163,15 @@ export component StatusBar inherits Rectangle {
             if Sys.notif-icons.length > 4: Rectangle { width: 4px; height: 4px; border-radius: 2px; background: root.fg; y: 12px; }
         }
         Rectangle { }
+        if Sys.net-speed-on && Sys.net-speed-text != "": Text {
+            text: Sys.net-speed-text;
+            color: root.fg;
+            font-family: Theme.body;
+            font-size: 11px;
+            font-weight: 600;
+            vertical-alignment: center;
+            horizontal-stretch: 0;
+        }
         if Sys.recording: Rectangle {
             width: 44px; height: 18px; y: 5px; border-radius: 9px; background: #d93025;
             Text { text: Sys.rec-elapsed != "" ? Sys.rec-elapsed : "REC"; color: #ffffff; font-family: Theme.body; font-size: 10px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
@@ -857,4 +866,17 @@ export component BottomSheet inherits Rectangle {
             @children
         }
     }
+}
+
+// Edge lighting: a brief coloured glow around the screen edge on new
+// notifications. Click-through; off in lite / reduced-motion mode (Rust).
+export component EdgeGlow inherits Rectangle {
+    in property <int> pulse: 0;
+    property <bool> flash: false;
+    changed pulse => { root.flash = true; }
+    border-width: 7px;
+    border-color: #ff5c8df0;
+    opacity: root.flash ? 1.0 : 0.0;
+    animate opacity { duration: 700ms; easing: Theme.ease; }
+    Timer { interval: 1000ms; running: root.flash; triggered => { root.flash = false; } }
 }

@@ -8,6 +8,10 @@ use crate::*;
 use chrono::{Local, Timelike};
 use slint::{ComponentHandle, Model};
 
+/// Generation counter for the USSD popup: bumping it invalidates replies from
+/// a request or menu the user already closed.
+static USSD_GEN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
 fn now_ts() -> i64 {
     Local::now().timestamp()
 }
@@ -515,21 +519,45 @@ pub fn wire(ui: &AppWindow, st: &Shared) {
                 return;
             }
             drop(s);
-            crate::controller::toast(&ui, &format!("Sending USSD {code}…"));
+            let p = ui.global::<Phone>();
+            let gen = USSD_GEN.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
+            p.set_ussd_code(code.clone().into());
+            p.set_ussd_text("".into());
+            p.set_ussd_entry("".into());
+            p.set_ussd_interactive(false);
+            p.set_ussd_busy(true);
+            p.set_ussd_open(true);
             std::thread::spawn(move || {
-                let res = modem::ussd(&code);
+                let res = modem::ussd_ex(&code);
                 let _ = slint::invoke_from_event_loop(move || {
                     let (Some(ui), Some(st)) = (crate::controller::ui_handle(), crate::controller::shared()) else { return };
+                    if USSD_GEN.load(std::sync::atomic::Ordering::SeqCst) != gen {
+                        // The user already closed this popup: make sure a menu
+                        // that arrived late does not stay open in the modem.
+                        if matches!(&res, Ok(reply) if reply.interactive) {
+                            std::thread::spawn(|| { let _ = modem::cancel_ussd(); });
+                        }
+                        return;
+                    }
+                    let p = ui.global::<Phone>();
+                    p.set_ussd_busy(false);
                     match res {
                         Ok(reply) => {
-                            let short: String = reply.chars().take(120).collect();
-                            crate::controller::toast(&ui, &short);
+                            p.set_ussd_text(reply.text.clone().into());
+                            p.set_ussd_interactive(reply.interactive);
+                            if reply.interactive {
+                                // carrier menu waiting for input: keep the popup open
+                                return;
+                            }
+                            // plain reply: the session is already closed by ussd_ex
+                            p.set_ussd_open(false);
                             if let Ok(mut s) = st.try_borrow_mut() {
-                                crate::controller::post(&ui, &mut s, "phone", &format!("USSD {code}"), &reply, crate::feedback::Sound::Notification);
+                                crate::controller::post(&ui, &mut s, "phone", &format!("USSD {code}"), &reply.text, crate::feedback::Sound::Notification);
                             }
                         }
                         Err(err) => {
-                            let short: String = err.chars().take(90).collect();
+                            p.set_ussd_open(false);
+                            let short: String = err.chars().take(120).collect();
                             crate::controller::toast(&ui, &short);
                         }
                     }
@@ -584,6 +612,71 @@ pub fn wire(ui: &AppWindow, st: &Shared) {
             }
         }
         end_call(&ui, &mut s);
+    }));
+
+    p.on_ussd_reply(with!(ui, st, |ui, s, input| {
+        let p = ui.global::<Phone>();
+        let input = input.trim().to_string();
+        if p.get_ussd_busy() || input.is_empty() {
+            return;
+        }
+        if !s.live || crate::radios::blocked() {
+            crate::controller::toast(&ui, "Modem not ready for USSD");
+            return;
+        }
+        let code = p.get_ussd_code().to_string();
+        let gen = USSD_GEN.load(std::sync::atomic::Ordering::SeqCst);
+        p.set_ussd_busy(true);
+        p.set_ussd_entry("".into());
+        drop(s);
+        std::thread::spawn(move || {
+            let res = modem::respond_ussd(&input);
+            let _ = slint::invoke_from_event_loop(move || {
+                let (Some(ui), Some(st)) = (crate::controller::ui_handle(), crate::controller::shared()) else { return };
+                if USSD_GEN.load(std::sync::atomic::Ordering::SeqCst) != gen {
+                    if matches!(&res, Ok(reply) if reply.interactive) {
+                        std::thread::spawn(|| { let _ = modem::cancel_ussd(); });
+                    }
+                    return;
+                }
+                let p = ui.global::<Phone>();
+                p.set_ussd_busy(false);
+                match res {
+                    Ok(reply) => {
+                        p.set_ussd_text(reply.text.clone().into());
+                        p.set_ussd_interactive(reply.interactive);
+                        if reply.interactive {
+                            // another menu step is waiting for the user
+                            return;
+                        }
+                        p.set_ussd_open(false);
+                        if let Ok(mut s) = st.try_borrow_mut() {
+                            crate::controller::post(&ui, &mut s, "phone", &format!("USSD {code}"), &reply.text, crate::feedback::Sound::Notification);
+                        }
+                    }
+                    Err(err) => {
+                        // the carrier ended the session or the reply failed: the
+                        // modem session is already cancelled by respond_ussd
+                        p.set_ussd_open(false);
+                        let short: String = err.chars().take(120).collect();
+                        crate::controller::toast(&ui, &short);
+                    }
+                }
+            });
+        });
+    }));
+    p.on_ussd_cancel(with!(ui, st, |ui, s| {
+        USSD_GEN.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        let p = ui.global::<Phone>();
+        p.set_ussd_open(false);
+        p.set_ussd_busy(false);
+        p.set_ussd_entry("".into());
+        p.set_ussd_interactive(false);
+        if s.live {
+            drop(s);
+            // close any lingering session so the next *101# works immediately
+            std::thread::spawn(|| { let _ = modem::cancel_ussd(); });
+        }
     }));
 
     let m = ui.global::<Msg>();

@@ -99,15 +99,7 @@ pub fn status() -> Status {
 
 pub fn status_from(kv: &HashMap<String, String>) -> Status {
     let get = |k: &str| kv.get(k).cloned().filter(|v| v != "--").unwrap_or_default();
-    let raw_op = get("modem.3gpp.operator-name");
-    let operator = {
-        let parts: Vec<&str> = raw_op.split_whitespace().collect();
-        if parts.len() == 2 && parts[0].eq_ignore_ascii_case(parts[1]) {
-            parts[0].to_string()
-        } else {
-            raw_op
-        }
-    };
+    let operator = clean_operator(&get("modem.3gpp.operator-name"));
     Status {
         present: !get("modem.generic.state").is_empty(),
         operator,
@@ -314,16 +306,52 @@ pub fn is_ussd(number: &str) -> bool {
         && clean.chars().all(|c| c.is_ascii_digit() || c == '*' || c == '#')
 }
 
+/// A USSD reply from the carrier. `interactive` is true when the session is
+/// waiting for the user to type an answer to a menu (ModemManager status
+/// `user-response`); a plain reply is closed right away.
+#[derive(Clone, Debug, PartialEq)]
+pub struct UssdReply {
+    pub text: String,
+    pub interactive: bool,
+}
+
+fn ussd_state() -> Option<String> {
+    let state = mmcli(&["-m", "any", "-K", "--3gpp-ussd-status"])?;
+    parse_kv(&state).get("modem.3gpp.ussd.status").cloned()
+}
+
+/// Ends the current USSD session (ModemManager leaves it `active` or
+/// `user-response` after a reply). Safe to call when no session is open.
+pub fn cancel_ussd() -> bool {
+    match ussd_state().as_deref() {
+        Some("idle") | None => return true,
+        _ => {}
+    }
+    let _ = mmcli(&["-m", "any", "--timeout=15", "--3gpp-ussd-cancel"]);
+    matches!(ussd_state().as_deref(), Some("idle") | None)
+}
+
+/// Serializes USSD initiate/respond so a reply cannot race a new request.
+static USSD_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 /// Send a 3GPP USSD code (e.g. `*101#`) and return the operator reply text
-pub fn ussd(code: &str) -> Result<String, String> {
-    static SESSION: std::sync::Mutex<()> = std::sync::Mutex::new(());
-    let _session = SESSION.try_lock().map_err(|_| "A USSD request is already in progress")?;
+pub fn ussd_ex(code: &str) -> Result<UssdReply, String> {
+    let _session = USSD_LOCK.try_lock().map_err(|_| "A USSD request is already in progress")?;
     if !is_ussd(code) { return Err("Invalid USSD code".into()); }
     if crate::radios::blocked() || !status().registered() { return Err("Wait for the SIM to register on a network".into()); }
-    let state = mmcli(&["-m", "any", "-K", "--3gpp-ussd-status"]).ok_or("USSD is unavailable on this modem")?;
-    match parse_kv(&state).get("modem.3gpp.ussd.status").map(String::as_str) {
-        Some("idle") => (),
-        Some("active" | "user-response") => return Err("A USSD session is already active".into()),
+    let state = ussd_state().ok_or("USSD is unavailable on this modem")?;
+    match state.as_str() {
+        "idle" => (),
+        // A session left open by an earlier code (a menu never answered, or
+        // a carrier that kept it active after its reply) must not block the
+        // next code the user dials: close that stale session first, then
+        // send this new user-initiated code.
+        "active" | "user-response" => {
+            let _ = mmcli(&["-m", "any", "--timeout=15", "--3gpp-ussd-cancel"]);
+            if ussd_state().as_deref() != Some("idle") {
+                return Err("A USSD session is already active".into());
+            }
+        }
         _ => return Err("USSD service is not ready".into()),
     }
     let clean: String = code.split_whitespace().collect();
@@ -337,9 +365,65 @@ pub fn ussd(code: &str) -> Result<String, String> {
     let stdout = String::from_utf8_lossy(&out.stdout).trim().to_string();
     let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
     if !out.status.success() {
+        // clear any half-open session; the request itself is never retried
+        let _ = mmcli(&["-m", "any", "--timeout=15", "--3gpp-ussd-cancel"]);
         return Err(if stderr.is_empty() { "USSD request failed".into() } else { stderr });
     }
-    ussd_reply(&stdout).map(String::from).ok_or_else(|| "Request sent without a network reply".into())
+    let text = ussd_reply(&stdout).ok_or_else(|| {
+        let _ = mmcli(&["-m", "any", "--timeout=15", "--3gpp-ussd-cancel"]);
+        "Request sent without a network reply".to_string()
+    })?;
+    // Only a carrier menu that waits for input stays open. A plain reply is
+    // closed here so the next *101# works immediately.
+    let interactive = ussd_state().as_deref() == Some("user-response");
+    if !interactive {
+        let _ = mmcli(&["-m", "any", "--timeout=15", "--3gpp-ussd-cancel"]);
+    }
+    Ok(UssdReply { text: text.to_string(), interactive })
+}
+
+/// Send the user's answer to a carrier USSD menu that is waiting for input
+pub fn respond_ussd(input: &str) -> Result<UssdReply, String> {
+    let _session = USSD_LOCK.try_lock().map_err(|_| "A USSD request is already in progress")?;
+    let clean: String = input.chars().filter(|c| !c.is_control()).collect();
+    let clean = clean.trim();
+    if clean.is_empty() { return Err("Enter a reply".into()); }
+    if crate::radios::blocked() { return Err("Airplane mode is on".into()); }
+    match ussd_state().as_deref() {
+        Some("user-response") => (),
+        Some("active") => return Err("The USSD session is not waiting for a reply".into()),
+        Some("idle") | None => return Err("No USSD session to answer".into()),
+        _ => return Err("USSD service is not ready".into()),
+    }
+    let out = Command::new("mmcli")
+        .env("LC_ALL", "C.UTF-8").args(["-m", "any", "--timeout=90", &format!("--3gpp-ussd-respond={clean}")])
+        .output()
+        .map_err(|e| format!("mmcli failed: {e}"))?;
+    let stdout = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
+    if !out.status.success() {
+        let _ = mmcli(&["-m", "any", "--timeout=15", "--3gpp-ussd-cancel"]);
+        return Err(if stderr.is_empty() { "USSD reply failed".into() } else { stderr });
+    }
+    let text = ussd_reply(&stdout).ok_or_else(|| {
+        let _ = mmcli(&["-m", "any", "--timeout=15", "--3gpp-ussd-cancel"]);
+        "Reply sent without a network reply".to_string()
+    })?;
+    let interactive = ussd_state().as_deref() == Some("user-response");
+    if !interactive {
+        let _ = mmcli(&["-m", "any", "--timeout=15", "--3gpp-ussd-cancel"]);
+    }
+    Ok(UssdReply { text: text.to_string(), interactive })
+}
+
+/// One-shot USSD (lab tools): returns the reply text and always closes the
+/// session, even when the carrier sent a menu waiting for input.
+pub fn ussd(code: &str) -> Result<String, String> {
+    let r = ussd_ex(code)?;
+    if r.interactive {
+        let _ = cancel_ussd();
+    }
+    Ok(r.text)
 }
 
 fn ussd_reply(text: &str) -> Option<&str> {
@@ -399,6 +483,411 @@ pub fn send_sms(number: &str, text: &str) -> bool {
     mmcli(&["-s", &path, "--send"]).is_some()
 }
 
+/// Decode UCS-2/UTF-16BE hex strings that some modems (and Samsung's
+/// gtolte QMI modem) return as the operator name, e.g.
+/// "005600300035 005600300035" -> "V05". Anything that is not clean hex
+/// text is returned unchanged, and repeated identical groups collapse.
+pub fn decode_ucs2_hex(s: &str) -> String {
+    let t = s.trim();
+    if t.is_empty() {
+        return String::new();
+    }
+    let decode_tok = |tok: &str| -> Option<String> {
+        if tok.len() < 4 || tok.len() % 4 != 0 || !tok.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return None;
+        }
+        let mut units = Vec::new();
+        for ch in tok.as_bytes().chunks(4) {
+            let h = std::str::from_utf8(ch).ok()?;
+            units.push(u16::from_str_radix(h, 16).ok()?);
+        }
+        let mut out = String::new();
+        let mut i = 0;
+        while i < units.len() {
+            let u = units[i];
+            if (0xD800..0xDC00).contains(&u) && i + 1 < units.len() && (0xDC00..0xE000).contains(&units[i + 1]) {
+                let c = 0x10000 + (((u as u32 - 0xD800) << 10) | (units[i + 1] as u32 - 0xDC00));
+                out.push(char::from_u32(c)?);
+                i += 2;
+            } else {
+                if (0xD800..0xE000).contains(&u) {
+                    return None;
+                }
+                let ch = char::from_u32(u as u32)?;
+                if ch.is_control() {
+                    return None;
+                }
+                out.push(ch);
+                i += 1;
+            }
+        }
+        Some(out)
+    };
+    let mut decoded: Vec<String> = Vec::new();
+    for tok in t.split_whitespace() {
+        match decode_tok(tok) {
+            Some(d) => decoded.push(d),
+            None => return t.to_string(),
+        }
+    }
+    decoded.dedup();
+    let mut out = decoded.concat();
+    let chars: Vec<char> = out.chars().collect();
+    if chars.len() >= 2 && chars.len() % 2 == 0 {
+        let (a, b) = chars.split_at(chars.len() / 2);
+        if a == b {
+            out = a.iter().collect();
+        }
+    }
+    let out = out.trim().to_string();
+    if out.is_empty() {
+        t.to_string()
+    } else {
+        out
+    }
+}
+
+fn clean_operator(raw: &str) -> String {
+    let dec = decode_ucs2_hex(raw);
+    let parts: Vec<&str> = dec.split_whitespace().collect();
+    if parts.len() == 2 && parts[0].eq_ignore_ascii_case(parts[1]) {
+        parts[0].to_string()
+    } else {
+        dec
+    }
+}
+
+fn mmcli_err(args: &[&str]) -> Result<String, String> {
+    let out = Command::new("mmcli")
+        .env("LC_ALL", "C.UTF-8")
+        .args(args)
+        .output()
+        .map_err(|e| format!("mmcli failed: {e}"))?;
+    let stdout = String::from_utf8_lossy(&out.stdout).trim().to_string();
+    let stderr = String::from_utf8_lossy(&out.stderr).trim().to_string();
+    if out.status.success() {
+        Ok(stdout)
+    } else {
+        Err(if stderr.is_empty() { "The modem refused the request".into() } else { stderr })
+    }
+}
+
+/// Raw `mmcli -m any -K` values (keys like `modem.generic.*`, `modem.3gpp.*`)
+pub fn raw_modem() -> HashMap<String, String> {
+    mmcli(&["-m", "any", "-K"]).map(|s| parse_kv(&s)).unwrap_or_default()
+}
+
+/// Raw `mmcli -i any -K` values for the active SIM
+pub fn raw_sim() -> HashMap<String, String> {
+    mmcli(&["-i", "any", "-K"]).map(|s| parse_kv(&s)).unwrap_or_default()
+}
+
+fn parse_mode_list(v: &str) -> String {
+    let a = v.split("allowed:").nth(1).unwrap_or("").split(';').next().unwrap_or("").trim();
+    if a.is_empty() || a == "--" {
+        return String::new();
+    }
+    let mut m: Vec<&str> = a
+        .split(',')
+        .map(|x| x.trim())
+        .filter(|x| matches!(*x, "2g" | "3g" | "4g" | "5g"))
+        .collect();
+    m.sort_by_key(|x| match *x {
+        "4g" => 0,
+        "3g" => 1,
+        "2g" => 2,
+        _ => 3,
+    });
+    m.join("|")
+}
+
+/// Allowed network modes currently configured, e.g. "4g|3g|2g"
+pub fn current_modes() -> String {
+    let kv = raw_modem();
+    if let Some(v) = kv.get("modem.generic.current-modes") {
+        let m = parse_mode_list(v);
+        if !m.is_empty() {
+            return m;
+        }
+    }
+    for i in 1..=8 {
+        if let Some(v) = kv.get(&format!("modem.generic.current-modes.value[{i}]")) {
+            let m = parse_mode_list(v);
+            if !m.is_empty() {
+                return m;
+            }
+        }
+    }
+    kv.get("modem.generic.supported-modes")
+        .map(|v| parse_mode_list(v))
+        .unwrap_or_default()
+}
+
+/// Set allowed modes through ModemManager ("4g|3g|2g", "4g|3g", "4g", "3g", "2g")
+pub fn set_allowed_modes(mode: &str) -> Result<(), String> {
+    if !matches!(mode, "4g|3g|2g" | "4g|3g" | "4g" | "3g" | "2g") {
+        return Err("Unsupported network mode".into());
+    }
+    mmcli_err(&["-m", "any", "--timeout=30", &format!("--set-allowed-modes={mode}")]).map(|_| ())
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Network {
+    pub name: String,
+    pub code: String,
+    pub tech: String,
+    pub status: String,
+}
+
+fn tech_label(raw: &str) -> String {
+    let t = raw.trim().trim_matches('\'').trim_matches('"').to_lowercase();
+    match t.as_str() {
+        "lte" => "LTE".into(),
+        "gsm" | "gsm-compact" => "2G".into(),
+        "umts" | "hsdpa" | "hsupa" | "hspa" | "hspa+" => "3G".into(),
+        "5gnr" | "nr5g" | "5g" => "5G".into(),
+        "cdma" | "evdo" | "evdo0" | "evdoa" | "evdob" => "CDMA".into(),
+        _ => String::new(),
+    }
+}
+
+fn parse_scan_value(v: &str) -> Option<Network> {
+    let parts: Vec<String> = v
+        .split(|c| c == ',' || c == '|')
+        .map(|s| s.trim().trim_matches('\'').trim_matches('"').trim().to_string())
+        .filter(|s| !s.is_empty())
+        .collect();
+    if parts.is_empty() {
+        return None;
+    }
+    let mut code = String::new();
+    let mut tech = String::new();
+    let mut status = String::new();
+    let mut name_parts: Vec<String> = Vec::new();
+    for p in parts {
+        let digits: String = p.chars().filter(|c| c.is_ascii_digit()).collect();
+        let low = p.to_lowercase();
+        if code.is_empty() && (5..=6).contains(&digits.len()) && digits.len() == p.len() {
+            code = digits;
+        } else if tech.is_empty() && !tech_label(&p).is_empty() {
+            tech = tech_label(&p);
+        } else if status.is_empty() && (low.contains("available") || low.contains("current") || low.contains("forbidden") || low.contains("unknown")) {
+            status = low;
+        } else if let Some(eq) = p.find(':') {
+            // "mccmnc: 45201" / "operator-name: VinaPhone" style values
+            let key = p[..eq].trim().to_lowercase();
+            let val = p[eq + 1..].trim().trim_matches('\'').trim_matches('"').trim().to_string();
+            if key.contains("operator") || key.contains("name") {
+                if !val.is_empty() {
+                    name_parts.push(val);
+                }
+            } else if key.contains("mccmnc") || key.contains("code") {
+                let d: String = val.chars().filter(|c| c.is_ascii_digit()).collect();
+                if code.is_empty() && (5..=6).contains(&d.len()) {
+                    code = d;
+                }
+            } else if key.contains("tech") {
+                let tl = tech_label(&val);
+                if tech.is_empty() && !tl.is_empty() {
+                    tech = tl;
+                }
+            }
+        } else {
+            name_parts.push(p);
+        }
+    }
+    if code.is_empty() {
+        return None;
+    }
+    let name = if name_parts.is_empty() { code.clone() } else { name_parts.join(" ") };
+    Some(Network { name, code, tech, status })
+}
+
+/// Scan for available networks (`mmcli --3gpp-scan`). Handles both the
+/// key-value output and the human table of different ModemManager versions.
+pub fn scan_networks() -> Result<Vec<Network>, String> {
+    let out = match mmcli_err(&["-m", "any", "--timeout=90", "-K", "--3gpp-scan"]) {
+        Ok(o) if o.contains("scan-networks") => o,
+        _ => mmcli_err(&["-m", "any", "--timeout=90", "--3gpp-scan"])?,
+    };
+    let mut nets: Vec<Network> = Vec::new();
+    for line in out.lines() {
+        let Some((k, v)) = line.split_once(" : ") else { continue };
+        if k.trim().starts_with("modem.3gpp.scan-networks.value") {
+            if let Some(n) = parse_scan_value(v) {
+                nets.push(n);
+            }
+        }
+    }
+    if nets.is_empty() {
+        for line in out.lines() {
+            if !line.contains('|') {
+                continue;
+            }
+            let cols: Vec<&str> = line.split('|').map(|c| c.trim()).collect();
+            if cols.len() < 4 {
+                continue;
+            }
+            let (mcc, mnc) = (cols[0], cols[1]);
+            if mcc.is_empty() || mnc.is_empty() || !mcc.chars().all(|c| c.is_ascii_digit()) || !mnc.chars().all(|c| c.is_ascii_digit()) {
+                continue;
+            }
+            let code = format!("{mcc}{mnc}");
+            let tech = tech_label(cols[3]);
+            let tech = if tech.is_empty() { cols[3].to_string() } else { tech };
+            nets.push(Network {
+                name: cols[2].to_string(),
+                code,
+                tech,
+                status: cols.get(4).map(|s| s.to_string()).unwrap_or_default(),
+            });
+        }
+    }
+    let mut seen = std::collections::HashSet::new();
+    nets.retain(|n| seen.insert(format!("{}|{}", n.code, n.tech)));
+    if nets.is_empty() {
+        if out.trim().is_empty() {
+            return Err("No networks found".into());
+        }
+        return Err("The scan returned no usable networks".into());
+    }
+    Ok(nets)
+}
+
+/// Register manually on a carrier (MCC+MNC), or automatically with an empty code
+pub fn register_network(plmn: &str) -> Result<(), String> {
+    let code: String = plmn.chars().filter(|c| c.is_ascii_digit()).collect();
+    if code.is_empty() {
+        return mmcli_err(&["-m", "any", "--timeout=120", "--3gpp-register-home"]).map(|_| ());
+    }
+    if !(5..=6).contains(&code.len()) {
+        return Err("Invalid carrier code".into());
+    }
+    mmcli_err(&["-m", "any", "--timeout=120", &format!("--3gpp-register-in-operator={code}")]).map(|_| ())
+}
+
+/// RSSI/RSRP in dBm from `mmcli --signal-get -K`, when the modem reports it
+pub fn signal_dbm() -> Option<i32> {
+    let out = mmcli(&["-m", "any", "--signal-get", "-K"])?;
+    let kv = parse_kv(&out);
+    let mut best: Option<i32> = None;
+    for (k, v) in &kv {
+        let lk = k.to_lowercase();
+        if !(lk.ends_with(".rsrp") || lk.ends_with(".rssi") || lk.ends_with(".rsrp-value") || lk.ends_with(".rssi-value")) {
+            continue;
+        }
+        let num: String = v.chars().take_while(|c| c.is_ascii_digit() || *c == '-').collect();
+        let Ok(n) = num.parse::<i32>() else { continue };
+        if n == 0 || n > 0 {
+            continue;
+        }
+        // Prefer RSRP (LTE) over generic RSSI
+        if lk.ends_with(".rsrp") || lk.ends_with(".rsrp-value") {
+            return Some(n);
+        }
+        best = Some(n);
+    }
+    best
+}
+
+/// SIM PIN state (PIN1 request enabled, retries left)
+pub fn sim_pin_enabled() -> bool {
+    let kv = raw_sim();
+    matches!(kv.get("sim.properties.pin1-enabled").map(|s| s.as_str()), Some("yes") | Some("true"))
+}
+
+pub fn sim_pin_retries() -> i32 {
+    let kv = raw_sim();
+    kv.get("sim.properties.pin1-retries").and_then(|v| v.parse().ok()).unwrap_or(-1)
+}
+
+/// Enable or disable the SIM PIN request (the current PIN is required)
+pub fn set_pin_enabled(sim: &str, pin: &str, enable: bool) -> Result<(), String> {
+    if sim.is_empty() {
+        return Err("No SIM found".into());
+    }
+    if pin.is_empty() || !pin.chars().all(|c| c.is_ascii_digit()) {
+        return Err("Enter the current SIM PIN".into());
+    }
+    let flag = if enable { "--enable-pin" } else { "--disable-pin" };
+    mmcli_err(&["-i", sim, flag, &format!("--pin={pin}")]).map(|_| ())
+}
+
+/// Change the SIM PIN (old PIN + new 4-8 digit PIN)
+pub fn change_pin(sim: &str, old: &str, new: &str) -> Result<(), String> {
+    if sim.is_empty() {
+        return Err("No SIM found".into());
+    }
+    if old.is_empty() || !old.chars().all(|c| c.is_ascii_digit()) {
+        return Err("Enter the current SIM PIN".into());
+    }
+    if !(4..=8).contains(&new.len()) || !new.chars().all(|c| c.is_ascii_digit()) {
+        return Err("The new PIN must be 4 to 8 digits".into());
+    }
+    if old == new {
+        return Err("The new PIN is the same as the old one".into());
+    }
+    mmcli_err(&["-i", sim, &format!("--pin={old}"), &format!("--change-pin={new}")]).map(|_| ())
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Details {
+    pub operator: String,
+    pub operator_code: String,
+    pub registration: String,
+    pub tech: String,
+    pub signal_pct: i32,
+    pub signal_dbm: Option<i32>,
+    pub packet: String,
+    pub roaming: bool,
+    pub imei: String,
+    pub imsi: String,
+    pub iccid: String,
+    pub mcc: String,
+    pub mnc: String,
+    pub pin_enabled: bool,
+    pub pin_retries: i32,
+    pub sim_active: bool,
+    pub sim_lock: String,
+}
+
+pub fn details(st: &Status) -> Details {
+    let kv = raw_modem();
+    let skv = raw_sim();
+    let g = |k: &str| kv.get(k).cloned().filter(|v| v != "--").unwrap_or_default();
+    let sg = |k: &str| skv.get(k).cloned().filter(|v| v != "--").unwrap_or_default();
+    let operator = if !st.operator.is_empty() { st.operator.clone() } else { clean_operator(&g("modem.3gpp.operator-name")) };
+    let mut code = g("modem.3gpp.operator-code");
+    if code.is_empty() || !(5..=6).contains(&code.len()) {
+        code = sg("sim.properties.operator-code");
+    }
+    let (mcc, mnc) = if code.len() >= 5 { (code[..3].to_string(), code[3..].to_string()) } else { (String::new(), String::new()) };
+    let registration = if st.registration.is_empty() { g("modem.3gpp.registration-state") } else { st.registration.clone() };
+    let tech = st.tech.clone();
+    let packet = g("modem.3gpp.packet-service-state");
+    let imei = g("modem.generic.equipment-identifier");
+    let sim_active = sg("sim.properties.active") == "yes" || sg("sim.properties.active") == "true";
+    Details {
+        operator,
+        operator_code: code,
+        roaming: registration == "roaming" || registration.starts_with("roaming"),
+        registration,
+        tech,
+        signal_pct: st.signal,
+        signal_dbm: signal_dbm(),
+        packet,
+        imei,
+        imsi: sg("sim.properties.imsi"),
+        iccid: sg("sim.properties.iccid"),
+        mcc,
+        mnc,
+        pin_enabled: matches!(sg("sim.properties.pin1-enabled").as_str(), "yes" | "true"),
+        pin_retries: sg("sim.properties.pin1-retries").parse().unwrap_or(-1),
+        sim_active,
+        sim_lock: st.lock.clone(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -415,6 +904,19 @@ modem.3gpp.operator-name                     : TIM";
         assert_eq!(s.signal, 67);
         assert_eq!(s.state, "registered");
         assert_eq!(s.tech, "lte");
+    }
+
+    #[test]
+    fn decodes_ucs2_operator_names() {
+        assert_eq!(decode_ucs2_hex("005600300035 005600300035"), "V05");
+        assert_eq!(decode_ucs2_hex("005600300035005600300035"), "V05");
+        assert_eq!(decode_ucs2_hex("0056006900650074006E0061006D"), "Vietnam");
+        assert_eq!(decode_ucs2_hex("TIM"), "TIM");
+        assert_eq!(decode_ucs2_hex(""), "");
+        let s = status_from(&parse_kv("modem.generic.state : registered\nmodem.3gpp.operator-name : 005600300035 005600300035"));
+        assert_eq!(s.operator, "V05");
+        let n = parse_scan_value("45201, VinaPhone, lte, available").unwrap();
+        assert_eq!((n.code.as_str(), n.name.as_str(), n.tech.as_str()), ("45201", "VinaPhone", "LTE"));
     }
 
     #[test]

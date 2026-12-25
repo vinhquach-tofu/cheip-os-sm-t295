@@ -131,7 +131,7 @@ global Syn {
     out property <color> punct: Theme.dark ? #c0caf5 : #4a4f59;
     out property <color> mac: Theme.dark ? #e0af68 : #8a5a00;
     out property <color> cons: Theme.dark ? #bb9af7 : #6b3fb5;
-    pure function of(k: int) -> color {
+    public pure function of(k: int) -> color {
         return k == 1 ? kw : k == 2 ? str : k == 3 ? com : k == 4 ? num : k == 5 ? ty : k == 6 ? punct : k == 7 ? mac : k == 8 ? cons : Theme.on-surface;
     }
 }
@@ -195,6 +195,21 @@ component Editor inherits Rectangle {
     changed first => { CodeG.view(root.first, root.shown); }
     changed shown => { CodeG.view(root.first, root.shown); }
     init => { CodeG.view(0, 60); }
+    // Only the document text area counts as "inside" for the keyboard
+    // tap-outside hook: taps on empty space below the last line dismiss it.
+    property <length> abs-x: root.absolute-position.x + root.gw;
+    property <length> abs-y: root.absolute-position.y;
+    property <length> kb-w: max(1px, root.width - root.gw);
+    property <length> kb-h: min(root.height, max(1, CodeG.total) * root.lh);
+    changed abs-x => { root.report-kb(); }
+    changed abs-y => { root.report-kb(); }
+    changed kb-w => { root.report-kb(); }
+    changed kb-h => { root.report-kb(); }
+    function report-kb() {
+        if (fs.has-focus) {
+            KbField.rect(root.abs-x, root.abs-y, root.kb-w, root.kb-h);
+        }
+    }
     // a line to show: in the middle third of the view
     property <int> rg: CodeG.reveal-gen;
     changed rg => {
@@ -245,6 +260,10 @@ component Editor inherits Rectangle {
             moved => { hold.running = false; }
             clicked => {
                 if (hold.fired) { hold.fired = false; return; }
+                if (floor(self.mouse-y / root.lh) >= CodeG.total) {
+                    KbField.dismiss();
+                    return;
+                }
                 fs.focus(); CodeG.typing = true;
                 CodeG.tap(floor(self.mouse-y / root.lh), round((self.mouse-x - root.gw) / root.cw), CodeG.has-sel && select-mode.on);
             }
@@ -292,7 +311,7 @@ component Editor inherits Rectangle {
             if (self.has-focus) {
                 // Enter makes a new line in the code, never closes the keyboard
                 Kbd.enter-mode = "newline";
-                KbField.rect(root.absolute-position.x, root.absolute-position.y, root.width, root.height);
+                root.report-kb();
             }
         }
     }
@@ -336,6 +355,21 @@ component Terminal inherits Rectangle {
     changed cols => { CodeG.term-size(root.cols, root.rows); }
     changed rows => { CodeG.term-size(root.cols, root.rows); }
     init => { CodeG.term-size(root.cols, root.rows); if (!CodeG.demo) { tfs.focus(); } }
+    // Only the rows up to the cursor count as "inside" for tap-outside:
+    // tapping the empty space below the prompt dismisses the keyboard.
+    property <length> abs-x: root.absolute-position.x + 6px;
+    property <length> abs-y: root.absolute-position.y + 4px;
+    property <length> kb-w: max(1px, root.width - 12px);
+    property <length> kb-h: min(root.height - 52px, max(1, CodeG.term-cy + 1) * root.lh);
+    changed abs-x => { root.report-kb(); }
+    changed abs-y => { root.report-kb(); }
+    changed kb-w => { root.report-kb(); }
+    changed kb-h => { root.report-kb(); }
+    function report-kb() {
+        if (tfs.has-focus) {
+            KbField.rect(root.abs-x, root.abs-y, root.kb-w, root.kb-h);
+        }
+    }
     // dragged down or up: the lines that went off the top come back (the
     // terminal stays on them until the user types or goes back to the end)
     property <length> drag-y: 0px;
@@ -355,7 +389,13 @@ component Terminal inherits Rectangle {
             background: #e6e6e6a0;
         }
         TouchArea {
-            clicked => { tfs.focus(); }
+            clicked => {
+                if (floor(self.mouse-y / root.lh) > CodeG.term-cy) {
+                    KbField.dismiss();
+                } else {
+                    tfs.focus();
+                }
+            }
             pointer-event(e) => {
                 if (e.kind == PointerEventKind.down) {
                     root.drag-y = self.mouse-y; root.dragging = true;
@@ -389,7 +429,7 @@ component Terminal inherits Rectangle {
             CodeG.typing = self.has-focus;
             if (self.has-focus) {
                 Kbd.enter-mode = "newline";
-                KbField.rect(root.absolute-position.x, root.absolute-position.y, root.width, root.height);
+                root.report-kb();
             }
         }
     }

@@ -635,6 +635,59 @@ pub fn wire(ui: &AppWindow, _st: &Shared) {
     std::mem::forget(t);
 }
 
+thread_local! {
+    /// Music was playing and was paused because a camera video recording with
+    /// the microphone started (resumed when the recording ends)
+    static PAUSED_BY_CAMERA: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Opening the Camera or taking a photo keeps music playing; only starting a
+/// video recording that captures the microphone pauses it
+pub fn pause_for_camera() {
+    let Some(ui) = controller::ui_handle() else { return };
+    let a = ui.global::<Audio>();
+    if !a.get_active() || !a.get_playing() {
+        return;
+    }
+    let paused = PLAYER.with(|p| {
+        let mut p = p.borrow_mut();
+        let Some(pl) = p.as_mut() else { return false };
+        if !pl.is_playing() {
+            return false;
+        }
+        pl.set_playing(false);
+        true
+    });
+    if paused {
+        PAUSED_BY_CAMERA.with(|c| c.set(true));
+        a.set_playing(false);
+    }
+}
+
+/// Resume music paused by the camera, only if the camera paused it
+pub fn resume_for_camera() {
+    if !PAUSED_BY_CAMERA.with(|c| c.replace(false)) {
+        return;
+    }
+    let Some(ui) = controller::ui_handle() else { return };
+    let a = ui.global::<Audio>();
+    if !a.get_active() {
+        return;
+    }
+    let on = PLAYER.with(|p| {
+        let mut p = p.borrow_mut();
+        let Some(pl) = p.as_mut() else { return false };
+        if pl.is_playing() {
+            return false;
+        }
+        pl.set_playing(true);
+        true
+    });
+    if on {
+        a.set_playing(true);
+    }
+}
+
 /// Sample rows for the screenshots
 pub fn preview(ui: &AppWindow) {
     let t = |a: &str, b: &str, s: u64| Track { path: PathBuf::from(a), title: a.into(), artist: b.into(), secs: s, cover: None };

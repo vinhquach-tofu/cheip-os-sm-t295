@@ -66,6 +66,10 @@ Built on top of [Cheip OS](https://github.com/cheipstudio-cmyk/cheip-os) & postm
 - **PC Secondary Monitor (`PC → Tab 60 FPS`) & Remote Tab (`Tab → PC` on `:8081`)**:
   - Hardware-decoded Venus H.264 60 FPS secondary display over USB/LAN + live browser screen mirror & touch/keyboard remote on `:8081` with 1-click Windows/Linux companion installer hub (`:8081/pc`).
   - Plus **USB HID Macro Deck / Touchpad**, **Wi-Fi Web File Drop (`:8080`)**, **Built-in Linux Terminal**, Wi-Fi Analyzer, LAN Scanner, and Wake-on-LAN.
+- **Printing, Mobile Network, Emoji & Custom Sounds (latest update)**:
+  - Driverless IPP/AirPrint printing via CUPS (kept off at boot, started on demand) with Settings > Connected devices > Printing and a Print action in Files for PDFs, images and plain text. Legacy non-IPP and USB printers need proprietary drivers that are not shipped.
+  - Emoji picker only in messaging apps (Messages, Novagram) with the open-source Noto Color Emoji font, plus custom ringtone and notification sounds picked from Files or the Sound page.
+  - SIM & mobile network page (network mode, carrier scan, APN editor, SIM details and PIN, data usage, USSD), lock screen notification cards and styles, interactive USSD, network speed indicator, Show taps overlay, running processes viewer, renderer toggle and cache cleanup.
 
 ---
 

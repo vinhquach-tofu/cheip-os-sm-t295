@@ -194,6 +194,90 @@ mod imp {
         });
     }
 
+    /// Generation counter for user-picked custom sounds: a newer sound (or
+    /// stop_custom) makes older playback threads leave their loop and stop.
+    static CUSTOM_GEN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+    fn make_playbin(uri: &str, volume: f32) -> Option<gst::Element> {
+        let pb = gst::ElementFactory::make("playbin").property("uri", uri).build().ok()?;
+        pb.set_property("volume", volume.clamp(0.0, 1.0) as f64);
+        if let Ok(name) = std::env::var("CHEIP_AUDIO_SINK") {
+            if let Ok(a) = gst::ElementFactory::make(&name).build() {
+                pb.set_property("audio-sink", &a);
+            }
+        }
+        Some(pb)
+    }
+
+    /// Play a user-picked audio file (wav/ogg/mp3/m4a/flac). When `looped`,
+    /// seeks back to the start on EOS for a clean loop. On any decode/play
+    /// error it falls back to the built-in `fallback` sound. Returns false
+    /// when the path is unusable so the caller can play the built-in at once.
+    pub fn custom_play(path: &str, volume: f32, looped: bool, fallback: Sound) -> bool {
+        let p = std::path::Path::new(path);
+        if !crate::feedback::valid_custom(path) {
+            return false;
+        }
+        if !crate::media::gst_ready() {
+            return false;
+        }
+        let Some(uri) = crate::media::file_uri(p) else { return false };
+        let gen = CUSTOM_GEN.fetch_add(1, std::sync::atomic::Ordering::AcqRel) + 1;
+        std::thread::spawn(move || {
+            use std::sync::atomic::Ordering;
+            let Some(pb) = make_playbin(&uri, volume) else {
+                play(fallback, volume);
+                return;
+            };
+            if pb.set_state(gst::State::Playing).is_err() {
+                play(fallback, volume);
+                return;
+            }
+            let mut failed = false;
+            loop {
+                if CUSTOM_GEN.load(Ordering::Acquire) != gen {
+                    break;
+                }
+                let Some(bus) = pb.bus() else { break };
+                match bus.timed_pop_filtered(gst::ClockTime::from_mseconds(200), &[gst::MessageType::Eos, gst::MessageType::Error]) {
+                    Some(msg) if msg.type_() == gst::MessageType::Eos => {
+                        if !looped {
+                            break;
+                        }
+                        if CUSTOM_GEN.load(Ordering::Acquire) != gen {
+                            break;
+                        }
+                        // loop cleanly from the start; if seeking is unsupported restart the stream
+                        if pb.seek_simple(gst::SeekFlags::FLUSH | gst::SeekFlags::KEY_UNIT, gst::ClockTime::ZERO).is_err() {
+                            let _ = pb.set_state(gst::State::Null);
+                            if pb.set_state(gst::State::Playing).is_err() {
+                                failed = true;
+                                break;
+                            }
+                        }
+                    }
+                    Some(msg) if msg.type_() == gst::MessageType::Error => {
+                        eprintln!("custom sound decode failed: {:?}", msg);
+                        failed = true;
+                        break;
+                    }
+                    Some(_) => {}
+                    None => {}
+                }
+            }
+            let _ = pb.set_state(gst::State::Null);
+            if failed && CUSTOM_GEN.load(Ordering::Acquire) == gen && looped {
+                // corrupt/unsupported file: never stay silent on an incoming call
+                play(fallback, volume);
+            }
+        });
+        true
+    }
+
+    pub fn stop_custom() {
+        CUSTOM_GEN.fetch_add(1, std::sync::atomic::Ordering::AcqRel);
+    }
+
     /// Motore di vibrazione del telefono: il primo dispositivo con FF_RUMBLE
     /// One worker keeps the vibration motor open: a tap vibrates at once,
     /// with no scan of /dev/input and no new thread each time (0.5.x felt
@@ -277,6 +361,12 @@ mod imp {
             let _ = w.navigator().vibrate_with_duration(ms as u32);
         }
     }
+
+    pub fn custom_play(_path: &str, _volume: f32, _looped: bool, _fallback: Sound) -> bool {
+        false
+    }
+
+    pub fn stop_custom() {}
 }
 
 #[cfg(not(any(feature = "native", all(target_arch = "wasm32", feature = "web"))))]
@@ -284,13 +374,35 @@ mod imp {
     use super::Sound;
     pub fn play(_s: Sound, _volume: f32) {}
     pub fn vibrate(_ms: u16) {}
+    pub fn custom_play(_path: &str, _volume: f32, _looped: bool, _fallback: Sound) -> bool { false }
+    pub fn stop_custom() {}
 }
 
-pub use imp::{play, vibrate};
+pub use imp::{play, vibrate, custom_play, stop_custom};
+
+/// Extensions accepted for custom ringtones / notification sounds
+pub const CUSTOM_EXTS: [&str; 5] = ["wav", "ogg", "mp3", "m4a", "flac"];
+
+/// A user-picked sound file is usable when it exists, is not empty and has
+/// one of the supported audio extensions (case-insensitive)
+pub fn valid_custom(path: &str) -> bool {
+    let p = std::path::Path::new(path);
+    let ext = p.extension().and_then(|e| e.to_str()).map(|e| e.to_ascii_lowercase()).unwrap_or_default();
+    CUSTOM_EXTS.contains(&ext.as_str())
+        && std::fs::metadata(p).map(|m| m.is_file() && m.len() > 0).unwrap_or(false)
+}
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn custom_sound_validation() {
+        assert!(!valid_custom(""));
+        assert!(!valid_custom("C:/definitely/not/here.ogg"));
+        assert!(CUSTOM_EXTS.contains(&"mp3"));
+        assert!(CUSTOM_EXTS.contains(&"flac"));
+    }
 
     #[test]
     fn synth_and_wav() {

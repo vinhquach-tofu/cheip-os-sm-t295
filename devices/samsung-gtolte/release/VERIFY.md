@@ -39,7 +39,7 @@ Put these six files from one release into a directory called `release-files`:
 - `cheip-shell-aarch64-skia.sha256`
 - `gtolte-system-scripts.tar.gz` and `gtolte-system-scripts.tar.gz.sha256`
 - `gtolte-kernel-7.2.8.tar.gz` and `gtolte-kernel-7.2.8.tar.gz.sha256`
-- `gtolte-media.json` (generated from the mounted ARM64 root, including Pipeline, desktop file, icon, GSettings schema, Clapper yt-dlp enhancer, Python loader, GStreamer libav, mpv and yt-dlp). Check this against `SHA256SUMS-cheip.txt` before use. A shell-only OTA does not install the native media packages.
+- `gtolte-media.json` (generated from the mounted ARM64 root, including Pipeline, desktop file, icon, GSettings schema, Clapper yt-dlp enhancer, Python loader, GStreamer libav, mpv, yt-dlp, CUPS/IPP printing tools and filters, avahi and the Noto Color Emoji font). Check this against `SHA256SUMS-cheip.txt` before use. A shell-only OTA does not install the native media packages.
 
 ```sh
 python3 -B verify-install.py --make-reference release-files > gtolte-install.json

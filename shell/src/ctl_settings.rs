@@ -81,6 +81,31 @@ thread_local! {
     static BT_FORGET: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     static BT_BUSY: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
     static BT_TICK: std::cell::RefCell<Option<slint::Timer>> = const { std::cell::RefCell::new(None) };
+    static PIN_OLD: std::cell::RefCell<String> = const { std::cell::RefCell::new(String::new()) };
+    static PROCS: std::cell::RefCell<Vec<(i32, String, u64, bool)>> = const { std::cell::RefCell::new(Vec::new()) };
+    static PROCS_BUSY: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static PRINTERS: std::cell::RefCell<Vec<(String, String)>> = const { std::cell::RefCell::new(Vec::new()) };
+    static JOBS: std::cell::RefCell<Vec<(String, String)>> = const { std::cell::RefCell::new(Vec::new()) };
+    static CUPS_ON: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static DISCOVERED: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
+    static PRINT_BUSY: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static MOBILE: std::cell::RefCell<Option<MobileInfo>> = const { std::cell::RefCell::new(None) };
+    static MOBILE_MODES: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
+    static MOBILE_NETS: std::cell::RefCell<Vec<crate::modem::Network>> = const { std::cell::RefCell::new(Vec::new()) };
+    static MOBILE_BUSY: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static SOUND_FILES: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
+    // 0 = not loaded, 1 = loading, 2 = loaded
+    static SOUNDS_LOADED: std::cell::Cell<u8> = const { std::cell::Cell::new(0) };
+}
+
+#[derive(Clone, Debug, Default)]
+struct MobileInfo {
+    details: crate::modem::Details,
+    modes: Vec<String>,
+    roaming: bool,
+    apn: crate::radios::Apn,
+    rx: u64,
+    tx: u64,
 }
 
 /// 20 s scan; the list refreshes every 3 s while it runs
@@ -384,6 +409,10 @@ fn danger(k: &str, t: &str, sub: &str) -> SRow {
 fn off(t: &str, reason: &str) -> SRow {
     row(9, "", t, reason, "".into(), false, 0.0)
 }
+/// The same, with a key of its own: two disabled rows with one title must not collide
+fn offk(k: &str, t: &str, reason: &str) -> SRow {
+    row(9, k, t, reason, "".into(), false, 0.0)
+}
 /// Settings > About, at the bottom: everyone helping on GitHub (ports,
 /// apps, translations, testing). Names are not translated
 fn credit_rows() -> Vec<SRow> {
@@ -404,10 +433,10 @@ fn note(t: &str) -> SRow {
 /// Valori a scelta: la riga mostra il valore e un tocco passa al successivo
 // (no lists without a row: Performance, USB mode, Private DNS, animation
 // scale and the old screen timeout list did nothing and are gone)
-const OPTIONS: [(&str, &[&str]); 16] = [
+const OPTIONS: [(&str, &[&str]); 19] = [
     ("zram", &["512 MB", "768 MB", "1024 MB", "1536 MB", "2048 MB", "Off"]),
     ("nightsched", &crate::night::SCHEDULES),
-    ("lockscreen", &["Show all notifications", "Don't show notifications"]),
+    ("lockscreen", &["Full list (cards)", "Icons only", "Hide sensitive content", "Don't show notifications"]),
     ("lock_left", &["Flashlight", "Camera", "Calculator", "Notes", "None"]),
     ("lock_right", &["Camera", "Flashlight", "Calculator", "Notes", "None"]),
     ("gridcols", &["4 columns, rows that fit", "4 x 4 (columns x rows)", "4 x 3", "3 x 4", "3 x 3", "2 columns, big icons"]),
@@ -421,12 +450,106 @@ const OPTIONS: [(&str, &[&str]); 16] = [
     ("dev_usb", &["MTP File Transfer", "USB HID Keyboard/Mouse", "USB Internet Tethering", "Charging & SSH Only"]),
     ("dev_bg", &["Standard limit", "At most 2 processes (Standby clean)", "At most 4 processes", "No background processes"]),
     ("dev_color", &["Disabled", "Monochromacy (Grayscale)", "Warm E-Paper Reading", "AMOLED High Contrast"]),
+    ("netmode", &["4G/3G/2G Auto", "4G/3G", "4G only", "3G only", "2G only"]),
+    ("apn_auth", &["None", "PAP", "CHAP", "PAP or CHAP"]),
+    ("apn_ip", &["IPv4/IPv6", "IPv4 only", "IPv6 only"]),
 ];
+
+fn netmode_label(m: &str) -> &'static str {
+    match m {
+        "4g|3g" => "4G/3G",
+        "4g" => "4G only",
+        "3g" => "3G only",
+        "2g" => "2G only",
+        _ => "4G/3G/2G Auto",
+    }
+}
+
+fn netmode_key(label: &str) -> &'static str {
+    match label {
+        "4G/3G" => "4g|3g",
+        "4G only" => "4g",
+        "3G only" => "3g",
+        "2G only" => "2g",
+        _ => "4g|3g|2g",
+    }
+}
+
+fn cached_apn() -> crate::radios::Apn {
+    MOBILE.with(|m| m.borrow().as_ref().map(|i| i.apn.clone())).unwrap_or_default()
+}
+
+fn first_line(s: &str) -> String {
+    let t = s.lines().map(|l| l.trim()).find(|l| !l.is_empty()).unwrap_or("");
+    t.chars().take(180).collect()
+}
+
+fn reg_label(r: &str) -> &'static str {
+    match r {
+        "home" => "Registered (home)",
+        "roaming" => "Registered (roaming)",
+        "searching" => "Searching for service",
+        "denied" => "Registration denied",
+        "idle" => "Not registered",
+        "unknown" | "" => "Unknown",
+        _ => "Registered",
+    }
+}
+
+fn tech_name(t: &str) -> String {
+    let mut out: Vec<&'static str> = Vec::new();
+    for p in t.split_whitespace() {
+        let l = p.to_ascii_lowercase();
+        let n = match l.as_str() {
+            "lte" => "LTE (4G)",
+            "gsm" | "gsm-compact" => "GSM (2G)",
+            "umts" | "hsdpa" | "hsupa" | "hspa" | "hspa+" => "UMTS/HSPA (3G)",
+            "5gnr" | "nr5g" => "5G NR",
+            "cdma" | "evdo" | "evdo0" | "evdoa" | "evdob" => "CDMA",
+            _ => continue,
+        };
+        if !out.contains(&n) {
+            out.push(n);
+        }
+    }
+    if out.is_empty() {
+        "No service".into()
+    } else {
+        out.join(", ")
+    }
+}
+
+fn own_uid() -> u32 {
+    std::fs::read_to_string("/proc/self/status")
+        .ok()
+        .and_then(|s| s.lines().find_map(|l| l.strip_prefix("Uid:")).and_then(|v| v.split_whitespace().next().and_then(|x| x.parse().ok())))
+        .unwrap_or(u32::MAX)
+}
+
+fn sound_label(path: &str) -> String {
+    let p = std::path::Path::new(path);
+    let name = p.file_name().and_then(|n| n.to_str()).unwrap_or(path);
+    let parent = p.parent().and_then(|d| d.file_name()).and_then(|n| n.to_str()).unwrap_or("");
+    if parent.is_empty() {
+        name.to_string()
+    } else {
+        format!("{name} · {parent}")
+    }
+}
 
 fn opt(st: &State, k: &str) -> String {
     if k == "lang" {
         let cur = crate::i18n::current();
         return crate::i18n::languages().iter().find(|(c, _)| *c == cur).map(|(_, n)| n.to_string()).unwrap_or_else(|| "English".into());
+    }
+    if k == "lockscreen" {
+        // old installs stored "Show all notifications"/"Don't show notifications"
+        return match st.store.data.prefs.get("lockscreen").map(|s| s.as_str()) {
+            Some("Icons only") => "Icons only",
+            Some("Hide sensitive content") => "Hide sensitive content",
+            Some("Don't show notifications") => "Don't show notifications",
+            _ => "Full list (cards)",
+        }.into();
     }
     if k == "font_size" {
         let sc = st.store.data.prefs.get("font_scale").and_then(|v| v.parse::<f32>().ok()).unwrap_or(1.0);
@@ -479,6 +602,29 @@ fn opt(st: &State, k: &str) -> String {
             "Charging & SSH Only"
         }.into();
     }
+    if k == "netmode" {
+        let live = MOBILE_MODES.with(|m| m.borrow().join("|"));
+        let pref = st.store.data.prefs.get("net_mode").cloned().unwrap_or_default();
+        let cur = if !live.is_empty() { live } else { pref };
+        return netmode_label(&cur).into();
+    }
+    if k == "apn_auth" {
+        let a = cached_apn();
+        return match a.auth.as_str() {
+            "pap" | "PAP" => "PAP",
+            "chap" | "CHAP" => "CHAP",
+            "pap,chap" | "PAP or CHAP" => "PAP or CHAP",
+            _ => "None",
+        }.into();
+    }
+    if k == "apn_ip" {
+        let a = cached_apn();
+        return match a.ip.as_str() {
+            "ipv4" | "IPv4 only" => "IPv4 only",
+            "ipv6" | "IPv6 only" => "IPv6 only",
+            _ => "IPv4/IPv6",
+        }.into();
+    }
     if let Some(v) = st.store.data.prefs.get(k) {
         return v.clone();
     }
@@ -519,7 +665,7 @@ fn opt_title(k: &str) -> &'static str {
         "lang" => "Languages",
         "lock_left" => "Left shortcut",
         "lock_right" => "Right shortcut",
-        "lockscreen" => "Notifications on the lock screen",
+        "lockscreen" => "Lock screen notifications",
         "powerapp" => "Press power twice to open",
         "nightsched" => "Night Light turns on",
         "gridcols" | "gridtab" => "Home grid",
@@ -533,6 +679,9 @@ fn opt_title(k: &str) -> &'static str {
         "dev_usb" => "Default USB configuration",
         "dev_bg" => "Background process limit",
         "dev_color" => "Simulate color space",
+        "netmode" => "Preferred network mode",
+        "apn_auth" => "APN authentication",
+        "apn_ip" => "APN protocol",
         _ => "Choose",
     }
 }
@@ -655,6 +804,14 @@ fn opt_picked(ui: &AppWindow, s: &mut State, k: &str, val: &str) {
     if k == "dev_anim" {
         let sc: f32 = if val.starts_with("Off") { 0.0 } else if val.starts_with("0.5") { 0.5 } else if val.starts_with("1.5") { 1.5 } else if val.starts_with("2") { 2.0 } else { 1.0 };
         s.store.data.prefs.insert("anim_scale".into(), format!("{sc:.1}"));
+        // keep Accessibility > Remove animations in sync with the scale
+        if sc <= 0.01 {
+            s.store.data.prefs.insert("noanim".into(), "1".into());
+            crate::controller::set_no_anim_pref(ui, true);
+        } else {
+            s.store.data.prefs.remove("noanim");
+            crate::controller::set_no_anim_pref(ui, false);
+        }
         s.store.save();
         ui.global::<Theme>().set_anim_scale(sc);
         toast(ui, &format!("Animation scale: {val}"));
@@ -682,6 +839,58 @@ fn opt_picked(ui: &AppWindow, s: &mut State, k: &str, val: &str) {
                     ui.global::<crate::GadgetsG>().invoke_toggle_hid(false);
                     ui.global::<crate::GadgetsG>().invoke_toggle_tether(false);
                 }
+            }
+        });
+    }
+    if k == "netmode" {
+        let mode = netmode_key(val).to_string();
+        let val_s = val.to_string();
+        s.store.data.prefs.insert("net_mode".into(), mode.clone());
+        s.store.save();
+        MOBILE_MODES.with(|m| *m.borrow_mut() = mode.split('|').map(String::from).collect());
+        let live = s.live;
+        busy_then("opt:netmode", move || {
+            if !live {
+                return Some(format!("Network mode: {val_s} (demo)"));
+            }
+            match crate::modem::set_allowed_modes(&mode) {
+                Ok(()) => Some(format!("Network mode set to {val_s}")),
+                Err(e) => Some(format!("Network mode not changed: {}", first_line(&e))),
+            }
+        });
+    }
+    if k == "apn_auth" || k == "apn_ip" {
+        let mut a = MOBILE.with(|m| m.borrow().as_ref().map(|i| i.apn.clone())).unwrap_or_default();
+        if k == "apn_auth" {
+            a.auth = match val {
+                "PAP" => "pap",
+                "CHAP" => "chap",
+                "PAP or CHAP" => "pap,chap",
+                _ => "none",
+            }.into();
+        } else {
+            a.ip = match val {
+                "IPv4 only" => "ipv4",
+                "IPv6 only" => "ipv6",
+                _ => "ipv4v6",
+            }.into();
+        }
+        MOBILE.with(|m| {
+            if let Some(i) = m.borrow_mut().as_mut() {
+                i.apn = a.clone();
+            }
+        });
+        let live = s.live;
+        let a2 = a.clone();
+        let what = opt_title(k);
+        let val_s = val.to_string();
+        busy_then("opt:apn", move || {
+            if !live {
+                return Some(format!("{what}: {val_s} (demo)"));
+            }
+            match crate::radios::set_apn(&a2) {
+                Ok(()) => Some(format!("{what}: {val_s}")),
+                Err(e) => Some(format!("APN not saved: {}", first_line(&e))),
             }
         });
     }
@@ -766,7 +975,14 @@ pub fn apply_lock(ui: &AppWindow, st: &State) {
     s.set_lock_right_glyph(shortcut_glyph(ui, &r));
     s.set_lock_left(l.into());
     s.set_lock_right(r.into());
-    s.set_lock_notifs(opt(st, "lockscreen") != "Don't show notifications");
+    let style = match opt(st, "lockscreen").as_str() {
+        "Icons only" => 1,
+        "Hide sensitive content" => 2,
+        "Don't show notifications" => 3,
+        _ => 0,
+    };
+    s.set_lock_notif_style(style);
+    s.set_lock_notifs(style != 3);
 }
 
 thread_local! {
@@ -810,15 +1026,16 @@ fn build(ui: &AppWindow, st: &State, page: &str) -> (String, Vec<SRow>) {
             let data_label = if state == "connected" { "Connected" } else if t("dati") { "Waiting for a data connection" } else { "Turn off data without turning off the modem" };
             v.extend([
                 // no modem: the switch could only lie, so it is shown off with the reason
-                if t("airplane") { off("Mobile data", "Airplane mode") }
+                if t("airplane") { offk("off:dati_airplane", "Mobile data", "Airplane mode") }
                 else if st.modem_ok || sys::has_cell() || !state.is_empty() { sw("t:dati", "Mobile data", data_label, t("dati")) }
-                else { off("Mobile data", "Modem not available") },
+                else { offk("off:dati_nomodem", "Mobile data", "Modem not available") },
                 sw("t:airplane", "Airplane mode", "Turns off all radios", t("airplane")),
                 sw("t:adblock", "System ad blocker", "Zero-RAM /etc/hosts ad & tracker blocking", ui.global::<Sys>().get_adblock_on()),
-                off("Hotspot", "Needs mobile data and tethering support"),
+                offk("off:hotspot", "Wi-Fi hotspot", "Not available: AP mode fails on this tablet's wcn36xx Wi-Fi (use USB tethering)"),
                 h("SIM"),
                 val("", "Carrier", if t("airplane") { "Airplane mode" } else if carrier.is_empty() { &state } else { &carrier }),
                 val("", "Signal", if signal.is_empty() { "No signal" } else { &signal }),
+                nav("nav:mobile", "SIM & mobile network", "Network mode, carriers, APN, data usage & SIM PIN", i.get_sim_f()),
             ]);
             ("Network & internet".into(), v)
         }
@@ -861,6 +1078,8 @@ fn build(ui: &AppWindow, st: &State, page: &str) -> (String, Vec<SRow>) {
             v.push(sw("usb:tether", "USB Wi-Fi tethering", "Share tablet Wi-Fi to PC over USB cable", ui.global::<Sys>().get_usb_tether()));
             v.push(sw("x:webdrop", "Wi-Fi Web File Drop", "Send & receive files via browser on port 8080", ui.global::<Sys>().get_webdrop_on()));
             v.push(sw("x:mirror", "Live Screen Mirror (Tab → PC)", "Stream & remote-control tablet in PC browser (/mirror & /pc)", ui.global::<Sys>().get_mirror_on()));
+            v.push(h("Printing"));
+            v.push(nav("nav:printing", "Printing", "Network (IPP / AirPrint) printers, print jobs & test page", i.get_doc_f()));
             ("Connected devices".into(), v)
         }
         "apps" => {
@@ -873,7 +1092,6 @@ fn build(ui: &AppWindow, st: &State, page: &str) -> (String, Vec<SRow>) {
             }
             let n = catalog().len();
             v.push(nav("nav:apps_all", &format!("See all {n} apps"), "", i.get_apps()));
-            v.push(nav("nav:android", "Android apps", "Waydroid layer", i.get_android_f()));
             ("Apps".into(), v)
         }
         "apps_all" => {
@@ -913,10 +1131,7 @@ fn build(ui: &AppWindow, st: &State, page: &str) -> (String, Vec<SRow>) {
             sw("p:dt_wake", "Double-tap to wake lock screen", "Tap twice while touch is active. After deep sleep, use the power button.", pb(st, "dt_wake", true)),
             sw("p:edge_panel", "Edge Quick Panel", "Subtle side handle for instant app switching & tools", ui.global::<Sys>().get_edge_panel()),
             sw("p:perf_hud", "Live Performance HUD", "Show floating FPS, CPU temperature, RAM & battery overlay", ui.global::<Sys>().get_perf_hud()),
-            nav("nav:aod", "Always-On Display & StandBy", "Clock styles, accent colors, media controls & pocket mode", i.get_clock_f()),
-            sw("p:nightlight", "Night Light", "Tints the screen amber, easier on the eyes", pb(st, "nightlight", false)),
-            nav("nav:nightlight", "Night Light settings", "Intensity and schedule", i.get_nightlight_f()),
-            nav("nav:gestures", "Gestures", "What pressing power twice opens", i.get_gesture_f()),
+            nav("nav:nightlight", "Night Light", "Tint, intensity and schedule", i.get_nightlight_f()),
             {
                 let d = ui.global::<Sys>().get_display_size().clamp(0, 2);
                 sl("sl:dispsize", &format!("Display size: {}", ["Small", "Default", "Large"][d as usize]), d as f32 / 2.0)
@@ -949,7 +1164,6 @@ fn build(ui: &AppWindow, st: &State, page: &str) -> (String, Vec<SRow>) {
                 sw("p:extra_dim", "Extra dim", "Dims screen below minimum brightness for dark rooms", sysg.get_extra_dim()),
                 sw("style:amoled", "High-contrast AMOLED black", "Pure black surfaces with crisp high-contrast accents", sty.get_scheme() == 5),
                 sw("t:gray", "Color correction (Monochrome)", "Grayscale filter for eye comfort & reading", sysg.get_reading_mode()),
-                nav("nav:display", "Display size & magnification", "Adjust DPI scaling, brightness & Night Light", i.get_brightness()),
                 h("Motion & interaction"),
                 sw("p:noanim", "Remove animations", "Instant 0 ms transitions across the whole system", pb(st, "noanim", false)),
                 sw("p:flat", "Reduce blur & transparency", "Flat solid surfaces for sharper contrast & 60 FPS", ui.global::<Theme>().get_flat()),
@@ -972,7 +1186,8 @@ fn build(ui: &AppWindow, st: &State, page: &str) -> (String, Vec<SRow>) {
             val("opt:lock_left", "Left shortcut", &opt(st, "lock_left")),
             val("opt:lock_right", "Right shortcut", &opt(st, "lock_right")),
             h("Notifications"),
-            val("opt:lockscreen", "On the lock screen", &opt(st, "lockscreen")),
+            val("opt:lockscreen", "Notification style", &opt(st, "lockscreen")),
+            note("Full list shows the cards with their content; Hide sensitive content hides the message text until you unlock"),
         ]),
         "location" => {
             let mode = st.store.data.prefs.get("loc_mode").cloned().unwrap_or_else(|| "high".into());
@@ -1009,38 +1224,15 @@ fn build(ui: &AppWindow, st: &State, page: &str) -> (String, Vec<SRow>) {
                 nav("nav:keyboard", "Keyboard", "Vibration, key popup", i.get_keyboard_f()),
                 nav("nav:datetime", "Date & time", &ui.global::<Settings>().get_timezone(), i.get_clock_f()),
                 nav("nav:update", "System update", "", i.get_update_f()),
-                // memory: the choice first, then what it does right now
-                h("Memory"),
-                sl("sl:zram", &format!("RAM swap: {}", mb_label(zram_steps()[zram_step(st)])), zram_step(st) as f32 / 4.0),
-                note("More apps stay open: memory they are not using is compressed in RAM. Fast, nothing written to storage"),
-                val("", "RAM", &format!("{} of {} MB in use", sysg.get_mem_used(), sysg.get_mem_total())),
-                // one line for the whole swap: the same total as the widget and recent apps
-                val("", "RAM swap now", &if zt + ft > 0 {
-                    let parts = if ft > 0 { format!(" ({zt} MB compressed in RAM + {ft} MB on storage)") } else { " (compressed in RAM)".to_string() };
-                    format!("{} of {} MB in use{parts}", zu + fu, zt + ft)
-                } else if zram_step(st) == 0 { "Off".to_string() } else { "Not running: move the slider to start it".to_string() }),
             ];
+            let _ = (zu, zt, fu, ft);
             v.extend([
                 h("Performance"),
                 if sysg.get_eco_on() {
                     val("", "Battery Saver on", &format!("{}, {}", crate::system::saver_words(), crate::i18n::tr("slower graphics, until you turn it off")))
                 } else {
-                    {
-                        let steps = cpu_steps(st);
-                        let k = cpu_khz(st, &steps);
-                        let i = steps.iter().position(|x| *x == k).unwrap_or(0);
-                        sl("sl:cpu", &format!("CPU top speed: {}{}", khz_label(k), if oc_on(st) && k > khz_list("scaling_available_frequencies").into_iter().max().unwrap_or(1190400) { " (overclock)" } else { "" }), i as f32 / (steps.len().max(2) - 1) as f32)
-                    }
+                    val("", "Processor", &sysg.get_cpu_clock())
                 },
-                if oc_available() || !st.live {
-                    sw("x:overclock", "Overclock", if std::path::Path::new("/var/lib/cheip/oc-crashed").exists() { crate::system::dev_str("Turned off: the phone restarted while testing it") } else { "Faster top speeds for this processor. Warmer, more battery; turns itself off after a crash" }, oc_on(st))
-                } else {
-                    off("Overclock", "Not available on this processor")
-                },
-                // both lived in the device tree and could stop the phone from
-                // starting before any guard ran (03/12): off until they are
-                // made safe, with the reason
-                val("", "Processor", &sysg.get_cpu_clock()),
                 val("", "Cores", &sysg.get_cores()),
                 val("", "Graphics", &sysg.get_gpu_clock()),
             ]);
@@ -1108,48 +1300,71 @@ fn build(ui: &AppWindow, st: &State, page: &str) -> (String, Vec<SRow>) {
             let sz = ui.window().size();
             let sw_dp = sz.width.min(sz.height);
             let temp_s = if sysg.get_cpu_temp() > 0 { format!(" · {}°C", sysg.get_cpu_temp()) } else { String::new() };
-            ("Developer options".into(), vec![
+            let oc_row = if oc_available() || !st.live {
+                sw("x:overclock", "Overclock", if std::path::Path::new("/var/lib/cheip/oc-crashed").exists() { crate::system::dev_str("Turned off: the phone restarted while testing it") } else { "Faster top speeds for this processor. Warmer, more battery; turns itself off after a crash" }, oc_on(st))
+            } else {
+                off("Overclock", "Not available on this processor")
+            };
+            let rows = vec![
                 h("Memory & Bug Reports"),
                 val("", "Memory (RAM & ZRAM Swap)", &format!("{} / {} MB  ·  Swap {}/{} MB", sysg.get_mem_used(), sysg.get_mem_total(), sysg.get_swap_used(), sysg.get_swap_total())),
+                sl("sl:zram", &format!("ZRAM compressed swap size: {}", mb_label(zram_steps()[zram_step(st)])), zram_step(st) as f32 / 4.0),
+                note("More apps stay open: memory they are not using is compressed in RAM. Fast, nothing written to storage"),
                 act("act:clear_ram", "Running services · Free RAM now", "Flush Linux page cache & reclaim background memory", i.get_restart()),
-                val("opt:zram", "ZRAM compressed swap size", &opt(st, "zram")),
+                nav("nav:procs", "Running processes", "Real memory (RSS) per process · stop user apps safely", i.get_tabs_f()),
+                act("act:clear_caches", "Clear app, thumbnail & shader caches", "Delete regenerable cache files in your home and report the freed space", i.get_trash_f()),
                 act("act:bugreport", "Take bug report", "Save full logs, kernel dmesg, modem & GPU stats to ~/Downloads", i.get_download()),
                 act("act:open_log", "System tracing & live logs", "Inspect live kernel, battery, Wi-Fi, USB and GPU logs", i.get_code_f()),
                 val("", "OEM unlocking (Bootloader)", "Unlocked · lk2nd Binary 6 active"),
                 h("Debugging"),
-                val("", "USB debugging (SSH / NCM)", "ssh cheip@172.16.42.1 (port 22 · pass 147147)"),
-                val("", "Wireless debugging (Wi-Fi SSH)", &if wifi_ip.is_empty() { "Connect to Wi-Fi to see LAN SSH IP".into() } else { format!("ssh cheip@{wifi_ip} (port 22)") }),
+                val("", "USB debugging (SSH / NCM)", "ssh cheip@172.16.42.1 (port 22) · use your device password"),
+                val("", "Wireless debugging (Wi-Fi SSH)", &if wifi_ip.is_empty() { "Connect to Wi-Fi to see LAN SSH IP".into() } else { format!("ssh cheip@{wifi_ip} (port 22) · use your device password") }),
                 sw("x:remote", "USB repair / root shell access", "Enable USB rescue access on next boot", std::path::Path::new("/var/lib/cheip/remote-on").exists()),
+                sw("p:stay_awake", "Stay awake while charging", "The screen never sleeps while the charger is connected", pb(st, "stay_awake", false)),
                 h("Networking"),
                 val("opt:dev_usb", "Default USB configuration", &opt(st, "dev_usb")),
-                act("act:wifirestart", "Reset Wi-Fi stack (WCNSS)", "Reload Wi-Fi interface & rescan networks cleanly", i.get_wifi_f()),
                 h("Hardware Overclock & GPU Rendering"),
+                if sysg.get_eco_on() {
+                    val("", "Battery Saver on", &format!("{}, {}", crate::system::saver_words(), crate::i18n::tr("slower graphics, until you turn it off")))
+                } else {
+                    {
+                        let steps = cpu_steps(st);
+                        let k = cpu_khz(st, &steps);
+                        let idx = steps.iter().position(|x| *x == k).unwrap_or(0);
+                        sl("sl:cpu", &format!("CPU top speed: {}{}", khz_label(k), if oc_on(st) && k > khz_list("scaling_available_frequencies").into_iter().max().unwrap_or(1190400) { " (overclock)" } else { "" }), idx as f32 / (steps.len().max(2) - 1) as f32)
+                    }
+                },
+                oc_row,
                 val("opt:dev_oc", "CPU / GPU Overclock & Frequency Lock", &opt(st, "dev_oc")),
                 val("opt:dev_gov", "CPU frequency governor", &opt(st, "dev_gov")),
                 val("opt:dev_prof", "Thermal & power profile", &opt(st, "dev_prof")),
                 val("", "Live SoC telemetry", &format!("{} · {}{}", sysg.get_cpu_clock(), sysg.get_gpu_clock(), temp_s)),
-                nav("nav:display", "Force peak refresh rate (60 Hz) & DPI", "Lock 60 FPS, adjust Display size & Edge Panel", i.get_brightness()),
+                sw("x:gpu_ui_off", "Use software (CPU) renderer for the interface", "Turn off the Skia OpenGL renderer; takes effect after a restart", std::path::Path::new("/var/lib/cheip/gpu-ui-off").exists()),
                 h("Drawing"),
                 sw("p:layout_bounds", "Show layout bounds", "Draw screen safe-area, status bar & center alignment guides", sysg.get_layout_bounds()),
+                sw("p:show_taps", "Show taps & pointer location", "Draw a dot where you touch, with live X/Y and swipe delta", pb(st, "show_taps", false)),
                 val("opt:dev_anim", "Window & transition animation scale", &opt(st, "dev_anim")),
                 val("", "Smallest width", &format!("{sw_dp} px (adjust in Display size)")),
                 val("opt:dev_color", "Simulate color space", &opt(st, "dev_color")),
                 sw("style:dark", "Override force-dark", "Force dark Material theme across the shell", ui.global::<Theme>().get_dark()),
                 h("Monitoring"),
                 sw("p:fps", "Show refresh rate (FPS overlay)", "Live Skia/GPU frame rate and frame time readout", pb(st, "fps", false)),
+                sw("p:net_speed", "Network speed indicator", "Live download/upload rate in the status bar (only while the screen is on)", pb(st, "net_speed", false)),
+                sw("p:edge_light", "Edge lighting on new notifications", "Brief coloured edge glow; off in reduced-motion mode", pb(st, "edge_light", false)),
                 h("Apps & Background Limits"),
                 val("opt:dev_bg", "Background process limit", &opt(st, "dev_bg")),
                 sw("p:standby_clean", "Don't keep background apps in Standby", "Close idle background apps 1 minute after screen off", sysg.get_standby_clean()),
                 sw("p:android_autohib", "Auto-freeze Android container when idle", "Saves RAM & battery when Android apps aren't on screen", sysg.get_android_autohib()),
                 h("Tools & Boot Modes"),
                 act("act:open_terminal", "Linux Terminal", "Open interactive bash/sh console directly", i.get_code_f()),
-                act("act:open_gadgets", "Hardware & Modem Lab (Gadgets)", "Modem AT console, port scanner, hotspot, USB HID, PC Display", i.get_dashboard_f()),
                 act("act:reboot_bl", "Reboot to Bootloader (lk2nd Fastboot)", "Restarts straight into lk2nd fastboot mode", i.get_restart()),
                 act("act:reboot_rec", "Reboot to Recovery (TWRP)", "Restarts straight into recovery mode", i.get_restart()),
                 h("Updates & Toggle"),
                 sw("ch:test", "Test updates channel", "Receive newest builds first", if st.live { crate::update::channel() == "test" } else { pb(st, "ch_test", false) }),
                 danger("act:dev_off", "Turn off Developer options", "Hide Developer options until tapping Build number 7 times again"),
-            ])
+            ];
+            let _ = sw_dp;
+            ("Developer options".into(), rows)
         }
         "devinfo" => {
             let mut rows = vec![act("act:refresh_devinfo", "Refresh", "Read current hardware values", i.get_restart())];
@@ -1176,7 +1391,7 @@ fn build(ui: &AppWindow, st: &State, page: &str) -> (String, Vec<SRow>) {
                 val("act:devname", "Device name", &device_name(st)),
                 val("", "Model", &sysg.get_model()),
                 val("", "Processor", &if cores > 0 && !top.is_empty() && top != "Not reported" { format!("{cores} cores, up to {top}") } else if cores > 0 { format!("{cores} cores") } else { "Not reported".into() }),
-                val("", "Memory", &format!("{} MB", sysg.get_mem_total())),
+                val("", "Memory", &format!("{} MB RAM · {} of {} MB in use · swap {} of {} MB in use", sysg.get_mem_total(), sysg.get_mem_used(), sysg.get_mem_total(), sysg.get_swap_used(), sysg.get_swap_total())),
                 val("", "Storage", &ui.global::<Settings>().get_storage_total()),
                 val("", "Screen", &format!("{} x {}", size.width.min(size.height), size.width.max(size.height))),
                 h("Software"),
@@ -1185,6 +1400,200 @@ fn build(ui: &AppWindow, st: &State, page: &str) -> (String, Vec<SRow>) {
                 val("", "Kernel", &sysg.get_kernel()),
                 val("act:build", "Build number", &format!("cheip-{}-mainline", crate::controller::VERSION)),
             ].into_iter().chain(credit_rows()).collect())
+        }
+        "procs" => {
+            let mut v = vec![act("act:refresh_procs", "Refresh process list", "Read live memory (RSS) from /proc", i.get_refresh())];
+            let procs = PROCS.with(|p| p.borrow().clone());
+            if procs.is_empty() {
+                v.push(note(if PROCS_BUSY.with(|b| b.get()) { "Reading processes…" } else { "No processes reported" }));
+            } else {
+                v.push(h("Processes by memory (RSS)"));
+                for (pid, name, rss, killable) in &procs {
+                    let mb = format!("{:.1} MB RSS · PID {pid}", *rss as f64 / 1048576.0);
+                    if *killable {
+                        v.push(act(&format!("kill:{pid}"), name, &format!("{mb} · tap to stop"), i.get_close()));
+                    } else {
+                        v.push(val("", name, &format!("{mb} · system")));
+                    }
+                }
+                v.push(note("Only processes owned by your user can be stopped here. System services stay protected."));
+            }
+            ("Running processes".into(), v)
+        }
+        "printing" => {
+            let busy = PRINT_BUSY.with(|b| b.get());
+            let mut v: Vec<SRow> = vec![
+                sw("p:cups", "Print service (CUPS)", "Stays off on idle boot; started when you print or open this page", CUPS_ON.with(|c| c.get())),
+                act("act:cups_scan", if busy { "Working…" } else { "Find printers on the network" }, "LAN IPP / AirPrint / mDNS printers (ippfind, lpinfo)", i.get_search()),
+            ];
+            let printers = PRINTERS.with(|p| p.borrow().clone());
+            if printers.is_empty() {
+                v.push(note("No printers added yet"));
+            } else {
+                v.push(h("Printers"));
+                for (name, state) in &printers {
+                    v.push(act("act:print_test", &format!("Test page · {name}"), &format!("{state} · tap to print a test page"), i.get_doc_f()));
+                }
+            }
+            let found = DISCOVERED.with(|d| d.borrow().clone());
+            if !found.is_empty() {
+                v.push(h("Found on the network"));
+                for uri in found.iter().take(12) {
+                    let short = uri.trim_start_matches("ipps://").trim_start_matches("ipp://").trim_start_matches("dnssd://");
+                    v.push(act(&format!("cupsadd:{uri}"), short, "Tap to add this printer", i.get_plus_f()));
+                }
+            }
+            v.push(act("act:cups_add", "Add printer by IP / IPP URL", "Example: 192.168.1.50 or ipp://192.168.1.50/ipp/print", i.get_plus_f()));
+            let jobs = JOBS.with(|j| j.borrow().clone());
+            if !jobs.is_empty() {
+                v.push(h("Print jobs"));
+                for (id, rest) in &jobs {
+                    v.push(act(&format!("cupscancel:{id}"), &format!("Cancel job {id}"), rest, i.get_close()));
+                }
+            }
+            v.push(h("Good to know"));
+            v.push(note("Driverless printing works with IPP/AirPrint network printers (most Wi-Fi printers made after 2012)."));
+            v.push(note("USB printers and older non-IPP printers need proprietary vendor drivers that cannot ship with Cheip OS."));
+            v.push(note("From Files or Share, tap Print on a PDF, image or plain text file to send it to the first added printer."));
+            ("Printing".into(), v)
+        }
+        "mobile" => {
+            let info = MOBILE.with(|m| m.borrow().clone());
+            let busy = MOBILE_BUSY.with(|b| b.get());
+            let d = info.as_ref().map(|i| i.details.clone()).unwrap_or_default();
+            let mut v: Vec<SRow> = Vec::new();
+            v.push(h("SIM & signal"));
+            v.push(val("", "Status", &format!("{} · {}", reg_label(&d.registration), tech_name(&d.tech))));
+            let carrier = if d.operator.is_empty() {
+                if d.sim_active { "SIM ready".to_string() } else { "No carrier".to_string() }
+            } else if d.operator_code.is_empty() {
+                d.operator.clone()
+            } else {
+                format!("{} ({})", d.operator, d.operator_code)
+            };
+            v.push(val("", "Carrier", &carrier));
+            let dbm = d.signal_dbm.map(|x| format!(" · {x} dBm")).unwrap_or_default();
+            let sig = if !st.live {
+                "No modem (demo)".to_string()
+            } else if info.is_some() {
+                format!("{}%{dbm}", d.signal_pct.clamp(0, 100))
+            } else {
+                "Reading…".to_string()
+            };
+            v.push(val("", "Signal", &sig));
+            v.push(val("", "Network code (MCC / MNC)", &if d.mcc.is_empty() { "Not reported".to_string() } else { format!("{} / {}", d.mcc, d.mnc) }));
+            v.push(val("", "Packet service", &if d.packet.is_empty() { "Unknown".to_string() } else { d.packet.clone() }));
+            let sim_status = if d.sim_lock.is_empty() {
+                format!("{} · PIN {}", if d.sim_active { "Active" } else { "Not active" }, if d.pin_enabled { "enabled" } else { "disabled" })
+            } else {
+                format!("Locked: {}", d.sim_lock)
+            };
+            v.push(val("", "SIM status", &sim_status));
+            v.push(val("", "ICCID", &if d.iccid.is_empty() { "Not reported".to_string() } else { d.iccid.clone() }));
+            v.push(val("", "IMSI", &if d.imsi.is_empty() { "Not reported".to_string() } else { d.imsi.clone() }));
+            v.push(val("", "IMEI", &if d.imei.is_empty() { "Not reported".to_string() } else { d.imei.clone() }));
+            v.push(note("One physical SIM. VoLTE, 5G and dual SIM are not supported by this device and modem in Cheip OS."));
+
+            v.push(h("Preferred network mode"));
+            v.push(val("opt:netmode", "Preferred network mode", &opt(st, "netmode")));
+            v.push(note("4G (LTE) carries calls and data on this modem. 2G/3G choices depend on what your carrier still serves."));
+
+            v.push(h("Carrier selection"));
+            let manual = st.store.data.prefs.get("manual_plmn").cloned().unwrap_or_default();
+            v.push(radio("reg:auto", "Automatic", manual.is_empty()));
+            let nets = MOBILE_NETS.with(|m| m.borrow().clone());
+            for n in &nets {
+                let title = if n.tech.is_empty() { n.name.clone() } else { format!("{} · {}", n.name, n.tech) };
+                v.push(radio(&format!("reg:{}", n.code), &title, manual == n.code));
+            }
+            if !manual.is_empty() && !nets.iter().any(|n| n.code == manual) {
+                v.push(radio(&format!("reg:{manual}"), &format!("Selected carrier ({manual})"), true));
+            }
+            v.push(act("act:scan", if busy { "Working…" } else { "Search for carriers" }, "Manual modem scan; picking one registers on that network", i.get_search()));
+            if nets.is_empty() && manual.is_empty() {
+                v.push(note("Tap Search for carriers to list the networks your modem can see."));
+            }
+
+            v.push(h("Mobile data"));
+            v.push(sw("p:roaming", "Data roaming", "Allow mobile data while roaming (may cost extra)", info.as_ref().map(|x| x.roaming).unwrap_or(true)));
+            let apn = info.as_ref().map(|x| x.apn.clone()).unwrap_or_default();
+            v.push(h("Access Point Name (APN)"));
+            v.push(val("act:apn_edit", "APN", if apn.apn.is_empty() { "Not set" } else { apn.apn.as_str() }));
+            v.push(val("act:apn_user", "Username", if apn.username.is_empty() { "None" } else { apn.username.as_str() }));
+            v.push(val("act:apn_pass", "Password", if apn.password.is_empty() { "None" } else { "Saved (tap to change)" }));
+            v.push(val("opt:apn_auth", "Authentication", &opt(st, "apn_auth")));
+            v.push(val("opt:apn_ip", "APN protocol", &opt(st, "apn_ip")));
+            v.push(act("act:apn_reset", "Reset APN to carrier default", "Uses serviceproviders.xml and built-in Vietnam carrier fallbacks", i.get_restart()));
+            v.push(note("Wrong APN settings stop mobile data. Change them only when your carrier asks you to."));
+
+            v.push(h("SIM PIN lock"));
+            let retries = if d.pin_retries >= 0 { d.pin_retries.to_string() } else { "unknown".to_string() };
+            v.push(val("", "SIM PIN", &format!("{} · {} tries left", if d.pin_enabled { "Enabled" } else { "Disabled" }, retries)));
+            v.push(act("act:pin_enable", "Enable SIM PIN", "Ask for the SIM PIN when the phone starts", i.get_lock_f()));
+            v.push(act("act:pin_disable", "Disable SIM PIN", "Turn off the SIM PIN request", i.get_lockopen_f()));
+            v.push(act("act:pin_change", "Change SIM PIN", "Enter the current PIN, then the new 4-8 digit PIN", i.get_keypad_f()));
+            v.push(note("Three wrong PIN entries lock the SIM until the PUK code is entered. Keep your PUK safe."));
+
+            v.push(h("Mobile data usage"));
+            let base_rx = st.store.data.prefs.get("data_rx_base").and_then(|v| v.parse::<u64>().ok()).unwrap_or(0);
+            let base_tx = st.store.data.prefs.get("data_tx_base").and_then(|v| v.parse::<u64>().ok()).unwrap_or(0);
+            let (rx, tx) = info.as_ref().map(|x| (x.rx.saturating_sub(base_rx), x.tx.saturating_sub(base_tx))).unwrap_or((0, 0));
+            v.push(val("", "Used since reset", &format!("↓ {} · ↑ {}", crate::files::human_size(rx), crate::files::human_size(tx))));
+            v.push(act("act:usage_reset", "Reset usage counter", "Counts from zero from now on", i.get_refresh()));
+
+            v.push(h("USSD"));
+            v.push(act("act:ussd", "USSD codes & account balance", "Open Phone and dial codes like *100#; reply or cancel in the popup", i.get_phone_f()));
+            ("SIM & mobile network".into(), v)
+        }
+        "ringtone" => {
+            let cur_builtin = st.store.data.prefs.get("ringtone").and_then(|v| v.parse::<i32>().ok()).unwrap_or(0);
+            let custom = st.store.data.prefs.get("ringtone_custom").cloned().unwrap_or_default();
+            let mut v: Vec<SRow> = vec![h("Built-in ringtones")];
+            for (idx, name) in ["Lakeside", "Overtake", "Lumen"].iter().enumerate() {
+                v.push(radio(&format!("ringtone:{idx}"), name, custom.is_empty() && cur_builtin == idx as i32));
+            }
+            v.push(h("Custom ringtone"));
+            if !custom.is_empty() {
+                v.push(note(&format!("Current custom ringtone: {}", sound_label(&custom))));
+                v.push(act("act:ring_reset", "Reset to built-in ringtone", "Remove the custom file and use the built-in ringtone", i.get_restart()));
+            }
+            let files = SOUND_FILES.with(|f| f.borrow().clone());
+            if files.is_empty() {
+                v.push(note("No audio files found. Copy .wav, .ogg, .mp3, .m4a or .flac files to ~/Music or ~/Downloads, or use Files > Set as ringtone."));
+            } else {
+                v.push(h("Files in Music, Downloads & Cheip sounds"));
+                for (idx, path) in files.iter().enumerate() {
+                    let current = !custom.is_empty() && custom == *path;
+                    v.push(act(&format!("snd:ring:{idx}"), &sound_label(path), if current { "Current custom ringtone · tap to preview" } else { "Tap to use as ringtone and preview" }, i.get_music()));
+                }
+            }
+            v.push(note("A custom ringtone loops until you answer or reject the call. If the file is missing or cannot be decoded, Cheip falls back to the built-in ringtone."));
+            ("Ringtone".into(), v)
+        }
+        "notifsound" => {
+            let cur_builtin = st.store.data.prefs.get("p_notif_tone").or_else(|| st.store.data.prefs.get("notif_tone")).and_then(|v| v.parse::<i32>().ok()).unwrap_or(0);
+            let custom = st.store.data.prefs.get("notif_custom").cloned().unwrap_or_default();
+            let mut v: Vec<SRow> = vec![h("Built-in notification sounds")];
+            for (idx, name) in ["Pop", "Chime", "Drop"].iter().enumerate() {
+                v.push(radio(&format!("notifsound:{idx}"), name, custom.is_empty() && cur_builtin == idx as i32));
+            }
+            v.push(h("Custom notification sound"));
+            if !custom.is_empty() {
+                v.push(note(&format!("Current custom sound: {}", sound_label(&custom))));
+                v.push(act("act:notif_reset", "Reset to built-in notification sound", "Remove the custom file and use the built-in sound", i.get_restart()));
+            }
+            let files = SOUND_FILES.with(|f| f.borrow().clone());
+            if files.is_empty() {
+                v.push(note("No audio files found. Copy .wav, .ogg, .mp3, .m4a or .flac files to ~/Music or ~/Downloads, or use Files > Set as notification sound."));
+            } else {
+                v.push(h("Files in Music, Downloads & Cheip sounds"));
+                for (idx, path) in files.iter().enumerate() {
+                    let current = !custom.is_empty() && custom == *path;
+                    v.push(act(&format!("snd:notif:{idx}"), &sound_label(path), if current { "Current custom sound · tap to preview" } else { "Tap to use as notification sound and preview" }, i.get_bell_f()));
+                }
+            }
+            v.push(note("Used for messages and general notifications. If the file is missing or cannot be decoded, Cheip falls back to the built-in sound."));
+            ("Notification sound".into(), v)
         }
         _ => (page.to_string(), vec![]),
     }
@@ -1364,6 +1773,222 @@ fn read_report(ui: &AppWindow) {
     slint::Timer::single_shot(std::time::Duration::ZERO, move || apply(sys::collect_device_info(hz)));
 }
 
+/// Redraw one generated page without touching the page stack (safe from
+/// background loaders: never calls show(), so it cannot loop)
+fn rebuild_if_page(ui: &AppWindow, page: &str) {
+    let open = crate::controller::ui_handle().map(|u| {
+        u.global::<Shell>().get_app_open()
+            && u.global::<Shell>().get_app_id() == "settings"
+            && u.global::<Settings>().get_page() == "gen"
+            && STACK.with(|s| s.borrow().last().is_some_and(|p| p == page))
+    }).unwrap_or(false);
+    if !open {
+        return;
+    }
+    if let Some(st) = shared() {
+        if let Ok(s) = st.try_borrow() {
+            let (title, rows) = build(ui, &s, page);
+            let g = ui.global::<Settings>();
+            g.set_title(crate::system::dev_text(&crate::i18n::tr(&title)).into());
+            g.set_rows(model(rows));
+        }
+    }
+}
+
+fn open_prompt(ui: &AppWindow, key: &str, title: &str, text: &str, hint: &str, secret: bool) {
+    let g = ui.global::<Settings>();
+    g.set_prompt_key(key.into());
+    g.set_prompt_title(crate::i18n::tr(title).into());
+    g.set_prompt_text(text.into());
+    g.set_prompt_hint(crate::i18n::tr(hint).into());
+    g.set_prompt_secret(secret);
+    g.set_prompt_open(true);
+}
+
+fn apply_apn(ui: &AppWindow, apn: crate::radios::Apn) {
+    let live = shared().map(|st| st.borrow().live).unwrap_or(false);
+    MOBILE.with(|m| {
+        if let Some(i) = m.borrow_mut().as_mut() {
+            i.apn = apn.clone();
+        }
+    });
+    let a = apn;
+    busy_then("act:apn", move || {
+        if !live {
+            return Some("APN saved (demo)".into());
+        }
+        match crate::radios::set_apn(&a) {
+            Ok(()) => Some("APN saved".into()),
+            Err(e) => Some(format!("APN not saved: {}", first_line(&e))),
+        }
+    });
+}
+
+fn register_carrier(ui: &AppWindow, s: &mut State, code: &str) {
+    let _ = ui;
+    let live = s.live;
+    if code.is_empty() {
+        s.store.data.prefs.remove("manual_plmn");
+    } else {
+        s.store.data.prefs.insert("manual_plmn".into(), code.to_string());
+    }
+    s.store.save();
+    let c = code.to_string();
+    busy_then("act:scan", move || {
+        if !live {
+            return Some(if c.is_empty() { "Automatic carrier selection (demo)".into() } else { format!("Selected carrier {c} (demo)") });
+        }
+        match crate::modem::register_network(&c) {
+            Ok(()) => Some(if c.is_empty() { "Carrier selection: automatic".into() } else { format!("Registered on carrier {c}") }),
+            Err(e) => Some(format!("Carrier selection failed: {}", first_line(&e))),
+        }
+    });
+}
+
+fn load_mobile(ui: &AppWindow, st: &State) {
+    if !st.live || MOBILE_BUSY.with(|b| b.replace(true)) {
+        return;
+    }
+    let weak = ui.as_weak();
+    std::thread::spawn(move || {
+        let status = crate::modem::status();
+        let details = crate::modem::details(&status);
+        let modes_raw = crate::modem::current_modes();
+        let modes: Vec<String> = modes_raw.split('|').filter(|s| !s.is_empty()).map(String::from).collect();
+        let roaming = crate::radios::roaming_allow();
+        let apn = crate::radios::apn_get();
+        let (rx, tx) = crate::radios::data_counters();
+        let info = MobileInfo { details, modes, roaming, apn, rx, tx };
+        let _ = slint::invoke_from_event_loop(move || {
+            MOBILE_BUSY.with(|b| b.set(false));
+            MOBILE_MODES.with(|m| *m.borrow_mut() = info.modes.clone());
+            MOBILE.with(|m| *m.borrow_mut() = Some(info));
+            if let Some(ui) = weak.upgrade() {
+                rebuild_if_page(&ui, "mobile");
+            }
+        });
+    });
+}
+
+fn load_procs(ui: &AppWindow, st: &State) {
+    let _ = st;
+    if PROCS_BUSY.with(|b| b.replace(true)) {
+        return;
+    }
+    let weak = ui.as_weak();
+    std::thread::spawn(move || {
+        let me = std::process::id() as i32;
+        let uid_me = own_uid();
+        let page_size = 4096u64;
+        let mut list: Vec<(i32, String, u64, bool)> = Vec::new();
+        if let Ok(rd) = std::fs::read_dir("/proc") {
+            for e in rd.flatten() {
+                let fname = e.file_name();
+                let name = fname.to_string_lossy();
+                let Ok(pid) = name.parse::<i32>() else { continue };
+                let Ok(status) = std::fs::read_to_string(e.path().join("status")) else { continue };
+                let field = |k: &str| status.lines().find_map(|l| l.strip_prefix(k)).map(|v| v.trim().to_string());
+                let comm = field("Name:").unwrap_or_else(|| format!("pid {pid}"));
+                let uid: u32 = field("Uid:").and_then(|v| v.split_whitespace().next().and_then(|x| x.parse().ok())).unwrap_or(u32::MAX);
+                let rss_pages: u64 = std::fs::read_to_string(e.path().join("statm")).ok().and_then(|s| s.split_whitespace().nth(1).and_then(|v| v.parse().ok())).unwrap_or(0);
+                let rss = rss_pages.saturating_mul(page_size);
+                let killable = uid_me != u32::MAX && uid == uid_me && pid > 1 && pid != me;
+                list.push((pid, comm, rss, killable));
+            }
+        }
+        list.sort_by(|a, b| b.2.cmp(&a.2));
+        list.truncate(80);
+        let _ = slint::invoke_from_event_loop(move || {
+            PROCS.with(|p| *p.borrow_mut() = list);
+            PROCS_BUSY.with(|b| b.set(false));
+            if let Some(ui) = weak.upgrade() {
+                rebuild_if_page(&ui, "procs");
+            }
+        });
+    });
+}
+
+fn load_printing(ui: &AppWindow, st: &State) {
+    if !st.live || PRINT_BUSY.with(|b| b.replace(true)) {
+        return;
+    }
+    let weak = ui.as_weak();
+    std::thread::spawn(move || {
+        let on = sys::helper_out(&["cups", "status"]).map(|s| s.trim() == "on").unwrap_or(false);
+        let mut printers: Vec<(String, String)> = Vec::new();
+        let mut jobs: Vec<(String, String)> = Vec::new();
+        if on {
+            if let Some(out) = sys::helper_out(&["cups", "list"]) {
+                for l in out.lines() {
+                    if let Some((n, s)) = l.split_once('|') {
+                        if !n.trim().is_empty() {
+                            printers.push((n.trim().to_string(), s.trim().to_string()));
+                        }
+                    }
+                }
+            }
+            if let Some(out) = sys::helper_out(&["cups", "jobs"]) {
+                for l in out.lines() {
+                    if let Some((id, rest)) = l.split_once('|') {
+                        if !id.trim().is_empty() {
+                            jobs.push((id.trim().to_string(), rest.trim().to_string()));
+                        }
+                    }
+                }
+            }
+        }
+        let _ = slint::invoke_from_event_loop(move || {
+            CUPS_ON.with(|c| c.set(on));
+            PRINTERS.with(|p| *p.borrow_mut() = printers);
+            JOBS.with(|j| *j.borrow_mut() = jobs);
+            PRINT_BUSY.with(|b| b.set(false));
+            if let Some(ui) = weak.upgrade() {
+                rebuild_if_page(&ui, "printing");
+            }
+        });
+    });
+}
+
+fn load_sounds(ui: &AppWindow, _st: &State) {
+    if SOUNDS_LOADED.with(|s| s.get()) != 0 {
+        return;
+    }
+    SOUNDS_LOADED.with(|s| s.set(1));
+    let weak = ui.as_weak();
+    std::thread::spawn(move || {
+        let mut files: Vec<String> = Vec::new();
+        let home = crate::files::home();
+        let dirs = [home.join(".local/share/cheip/sounds"), home.join("Music"), home.join("Downloads")];
+        for d in dirs {
+            let Ok(rd) = std::fs::read_dir(&d) else { continue };
+            let mut here: Vec<String> = Vec::new();
+            for e in rd.flatten() {
+                let p = e.path();
+                if !p.is_file() {
+                    continue;
+                }
+                let ext = p.extension().and_then(|x| x.to_str()).map(|x| x.to_ascii_lowercase()).unwrap_or_default();
+                if crate::feedback::CUSTOM_EXTS.contains(&ext.as_str()) {
+                    if let Some(s) = p.to_str() {
+                        here.push(s.to_string());
+                    }
+                }
+            }
+            here.sort();
+            files.extend(here);
+        }
+        files.truncate(60);
+        let _ = slint::invoke_from_event_loop(move || {
+            SOUND_FILES.with(|f| *f.borrow_mut() = files);
+            SOUNDS_LOADED.with(|s| s.set(2));
+            if let Some(ui) = weak.upgrade() {
+                rebuild_if_page(&ui, "ringtone");
+                rebuild_if_page(&ui, "notifsound");
+            }
+        });
+    });
+}
+
 fn show(ui: &AppWindow, st: &State) {
     let top = STACK.with(|s| s.borrow().last().cloned());
     let g = ui.global::<Settings>();
@@ -1390,6 +2015,13 @@ fn show(ui: &AppWindow, st: &State) {
                 bt_job(ui, || None);
             }
             if p == "devinfo" { read_report(ui); }
+            match p.as_str() {
+                "mobile" => load_mobile(ui, st),
+                "procs" => load_procs(ui, st),
+                "printing" => load_printing(ui, st),
+                "ringtone" | "notifsound" => load_sounds(ui, st),
+                _ => {}
+            }
             let (title, rows) = build(ui, st, &p);
             g.set_title(crate::system::dev_text(&crate::i18n::tr(&title)).into());
             g.set_rows(model(rows));
@@ -1405,6 +2037,7 @@ fn wipe(ui: &AppWindow, stack: bool) {
     let g = ui.global::<Settings>();
     g.set_choice_open(false);
     g.set_name_open(false);
+    g.set_prompt_open(false);
     g.set_lock_setup_open(false);
     g.set_lock_verify(false);
     g.set_query("".into());
@@ -1445,12 +2078,13 @@ pub fn refresh(ui: &AppWindow) {
 /// Apre una pagina dall'esterno (per esempio Info app)
 pub fn push_page(ui: &AppWindow, st: &State, page: &str) {
     wipe(ui, false);
+    SOUNDS_LOADED.with(|s| s.set(0));
     STACK.with(|s| s.borrow_mut().push(page.to_string()));
     show(ui, st);
 }
 
 /// Pages made of generated rows: their rows are searched one by one
-const GEN_PAGES: [&str; 15] = ["network", "devices", "apps", "notifications", "display", "nightlight", "security", "lockscreen", "location", "system", "gestures", "datetime", "reset", "developer", "about"];
+const GEN_PAGES: [&str; 20] = ["network", "devices", "apps", "notifications", "display", "nightlight", "security", "lockscreen", "location", "system", "gestures", "datetime", "reset", "developer", "about", "procs", "printing", "mobile", "ringtone", "notifsound"];
 /// Hand-made pages: searched by title and these words
 const CUSTOM_INDEX: [(&str, &str, &str); 12] = [
     ("devinfo", "Device Info", "soc cpu gpu ram panel camera sensors kernel bootloader battery voltage health cycles temperature fingerprint"),
@@ -1647,6 +2281,105 @@ pub fn wire(ui: &AppWindow, st: &Shared) {
             toast(&ui, &format!("This device is now {name}"));
         }
     });
+    ui.global::<Settings>().on_prompt_done({
+        let w = ui.as_weak();
+        move |t| {
+            let Some(ui) = w.upgrade() else { return };
+            let g = ui.global::<Settings>();
+            let key = g.get_prompt_key().to_string();
+            g.set_prompt_open(false);
+            g.set_prompt_text("".into());
+            g.set_prompt_key("".into());
+            let val = t.trim().to_string();
+            let Some(st) = shared() else { return };
+            let live = st.borrow().live;
+            match key.as_str() {
+                "apn:name" => {
+                    if val.is_empty() || val.len() > 100 || !val.bytes().all(|b| b.is_ascii_alphanumeric() || b".-_".contains(&b)) {
+                        toast(&ui, "Invalid APN name (letters, digits, . _ - only)");
+                        return;
+                    }
+                    let mut apn = MOBILE.with(|m| m.borrow().as_ref().map(|i| i.apn.clone())).unwrap_or_else(crate::radios::apn_get);
+                    apn.apn = val.clone();
+                    apply_apn(&ui, apn);
+                }
+                "apn:user" => {
+                    let mut apn = MOBILE.with(|m| m.borrow().as_ref().map(|i| i.apn.clone())).unwrap_or_else(crate::radios::apn_get);
+                    apn.username = val.clone();
+                    apply_apn(&ui, apn);
+                }
+                "apn:pass" => {
+                    let mut apn = MOBILE.with(|m| m.borrow().as_ref().map(|i| i.apn.clone())).unwrap_or_else(crate::radios::apn_get);
+                    apn.password = val.clone();
+                    apply_apn(&ui, apn);
+                }
+                "pin:enable" | "pin:disable" => {
+                    let enable = key == "pin:enable";
+                    busy_then("act:pin", move || {
+                        if !live {
+                            return Some("SIM PIN changed (demo)".into());
+                        }
+                        let sim = crate::modem::status().sim;
+                        match crate::modem::set_pin_enabled(&sim, &val, enable) {
+                            Ok(()) => Some(if enable { "SIM PIN enabled: asked at every boot".into() } else { "SIM PIN disabled".into() }),
+                            Err(e) => Some(format!("SIM PIN not changed: {}", first_line(&e))),
+                        }
+                    });
+                }
+                "pin:change_old" => {
+                    if val.is_empty() || !val.chars().all(|c| c.is_ascii_digit()) {
+                        toast(&ui, "Enter your current SIM PIN");
+                        return;
+                    }
+                    PIN_OLD.with(|p| *p.borrow_mut() = val);
+                    // reopen after a frame so the field is fresh and empty
+                    let w2 = ui.as_weak();
+                    slint::Timer::single_shot(std::time::Duration::from_millis(90), move || {
+                        if let Some(ui) = w2.upgrade() {
+                            open_prompt(&ui, "pin:change_new", "New SIM PIN", "", "New PIN, 4 to 8 digits", true);
+                        }
+                    });
+                }
+                "pin:change_new" => {
+                    let old = PIN_OLD.with(|p| p.borrow().clone());
+                    PIN_OLD.with(|p| p.borrow_mut().clear());
+                    busy_then("act:pin", move || {
+                        if !live {
+                            return Some("SIM PIN changed (demo)".into());
+                        }
+                        let sim = crate::modem::status().sim;
+                        match crate::modem::change_pin(&sim, &old, &val) {
+                            Ok(()) => Some("SIM PIN changed".into()),
+                            Err(e) => Some(format!("SIM PIN not changed: {}", first_line(&e))),
+                        }
+                    });
+                }
+                "cups:add" => {
+                    if val.is_empty() {
+                        return;
+                    }
+                    let uri = if val.starts_with("ipp://") || val.starts_with("ipps://") || val.starts_with("dnssd://") || val.starts_with("http://") || val.starts_with("https://") {
+                        val.clone()
+                    } else {
+                        format!("ipp://{val}/ipp/print")
+                    };
+                    let base: String = val.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).collect();
+                    let name: String = format!("cheip_{}", base.trim_matches('_')).chars().take(24).collect();
+                    busy_then("act:cups_add", move || {
+                        if !live {
+                            return Some(format!("Printer added (demo): {name}"));
+                        }
+                        match sys::helper_out(&["cups", "add", &name, &uri]) {
+                            Some(o) if o.trim().starts_with("ok|") => Some(format!("Added printer {name}")),
+                            Some(o) => Some(format!("Could not add printer: {}", first_line(&o))),
+                            None => Some("Could not add printer: helper failed".into()),
+                        }
+                    });
+                }
+                _ => {}
+            }
+        }
+    });
     ui.global::<Settings>().on_choice_picked({
         let w = ui.as_weak();
         move |k, i| {
@@ -1783,6 +2516,10 @@ pub fn wire(ui: &AppWindow, st: &Shared) {
             g.set_name_open(false);
             return;
         }
+        if g.get_prompt_open() {
+            g.set_prompt_open(false);
+            return;
+        }
         if g.get_lock_setup_open() {
             g.set_lock_setup_open(false);
             return;
@@ -1867,6 +2604,197 @@ pub fn wire(ui: &AppWindow, st: &Shared) {
         } else if key == "act:clear_ram" {
             drop(s);
             ui.global::<Sys>().invoke_clean_ram();
+        } else if key == "act:refresh_procs" {
+            load_procs(&ui, &s);
+        } else if let Some(pid) = key.strip_prefix("kill:") {
+            let pid: i32 = pid.parse().unwrap_or(0);
+            if s.live && pid > 1 && pid != std::process::id() as i32 {
+                let p = pid.to_string();
+                busy_then("act:refresh_procs", move || {
+                    let out = std::process::Command::new("kill").args(["-TERM", &p]).output();
+                    Some(match out {
+                        Ok(o) if o.status.success() => format!("Stopped process {p}"),
+                        _ => format!("Could not stop process {p}"),
+                    })
+                });
+            }
+        } else if key == "act:clear_caches" {
+            if s.live {
+                busy_then("act:clear_caches", || match sys::helper_out(&["cache-clear"]) {
+                    Some(o) if !o.trim().is_empty() => Some(format!("Cleared caches: {} freed", o.trim())),
+                    _ => Some("Cache clean finished".into()),
+                });
+            } else {
+                toast(&ui, "Caches cleared (demo)");
+            }
+        } else if key == "act:cups_scan" {
+            if s.live && !PRINT_BUSY.with(|b| b.replace(true)) {
+                show(&ui, &s);
+                busy_then("act:cups_scan", || {
+                    let mut found: Vec<String> = Vec::new();
+                    if let Some(o) = sys::helper_out(&["cups", "discover"]) {
+                        for l in o.lines() {
+                            let u = l.trim();
+                            if (u.starts_with("ipp://") || u.starts_with("ipps://") || u.starts_with("dnssd://") || u.starts_with("http://") || u.starts_with("https://")) && !found.iter().any(|x| x == u) {
+                                found.push(u.to_string());
+                            }
+                        }
+                    }
+                    found.truncate(12);
+                    let n = found.len();
+                    DISCOVERED.with(|d| *d.borrow_mut() = found);
+                    PRINT_BUSY.with(|b| b.set(false));
+                    Some(if n == 0 { "No network printers found. Make sure the printer is on the same Wi-Fi/LAN".into() } else { format!("Found {n} printer(s)") })
+                });
+            } else if !s.live {
+                toast(&ui, "Printer search needs a real network (demo)");
+            }
+        } else if key == "act:cups_add" {
+            open_prompt(&ui, "cups:add", "Add printer", "", "IP address or ipp:// URL", false);
+        } else if let Some(uri) = key.strip_prefix("cupsadd:") {
+            if s.live && !PRINT_BUSY.with(|b| b.replace(true)) {
+                let u2 = uri.to_string();
+                let base: String = uri.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).collect();
+                let name: String = format!("cheip_{}", base.trim_matches('_')).chars().take(24).collect();
+                busy_then("act:cups_add", move || {
+                    PRINT_BUSY.with(|b| b.set(false));
+                    match sys::helper_out(&["cups", "add", &name, &u2]) {
+                        Some(o) if o.trim().starts_with("ok|") => Some(format!("Added printer {name}")),
+                        Some(o) => Some(format!("Could not add printer: {}", first_line(&o))),
+                        None => Some("Could not add printer".into()),
+                    }
+                });
+            }
+        } else if key == "act:print_test" {
+            let p = PRINTERS.with(|p| p.borrow().first().map(|x| x.0.clone()));
+            if let Some(p) = p {
+                if s.live {
+                    busy_then("act:print_test", move || match sys::helper_out(&["cups", "test", &p]) {
+                        Some(o) if o.trim().starts_with("ok") => Some(format!("Test page sent to {p}")),
+                        Some(o) => Some(format!("Print failed: {}", first_line(&o))),
+                        None => Some("Print failed".into()),
+                    });
+                } else {
+                    toast(&ui, "Test page sent (demo)");
+                }
+            }
+        } else if let Some(id) = key.strip_prefix("cupscancel:") {
+            let id = id.to_string();
+            if s.live {
+                busy_then("act:cups_jobs", move || {
+                    let ok = sys::helper_out(&["cups", "cancel", &id]).is_some();
+                    Some(if ok { format!("Cancelled print job {id}") } else { format!("Could not cancel job {id}") })
+                });
+            }
+        } else if key == "act:scan" {
+            if s.live && !MOBILE_BUSY.with(|b| b.replace(true)) {
+                show(&ui, &s);
+                busy_then("act:scan", || {
+                    let res = crate::modem::scan_networks();
+                    MOBILE_BUSY.with(|b| b.set(false));
+                    match res {
+                        Ok(nets) => {
+                            let n = nets.len();
+                            MOBILE_NETS.with(|m| *m.borrow_mut() = nets);
+                            Some(format!("Found {n} carrier(s)"))
+                        }
+                        Err(e) => Some(format!("Carrier scan failed: {}", first_line(&e))),
+                    }
+                });
+            } else if !s.live {
+                toast(&ui, "Carrier scan needs the modem (demo)");
+            }
+        } else if let Some(code) = key.strip_prefix("reg:") {
+            let code = if code == "auto" { String::new() } else { code.to_string() };
+            register_carrier(&ui, &mut s, &code);
+        } else if key == "act:apn_edit" {
+            let cur = MOBILE.with(|m| m.borrow().as_ref().map(|i| i.apn.apn.clone())).unwrap_or_default();
+            open_prompt(&ui, "apn:name", "APN name", &cur, "e.g. m3-world", false);
+        } else if key == "act:apn_user" {
+            let cur = MOBILE.with(|m| m.borrow().as_ref().map(|i| i.apn.username.clone())).unwrap_or_default();
+            open_prompt(&ui, "apn:user", "APN username", &cur, "Leave empty if not needed", false);
+        } else if key == "act:apn_pass" {
+            open_prompt(&ui, "apn:pass", "APN password", "", "Leave empty if not needed", true);
+        } else if key == "act:apn_reset" {
+            if s.live {
+                busy_then("act:apn", || match crate::radios::reset_apn() {
+                    Ok(()) => Some("APN reset to carrier default".into()),
+                    Err(e) => Some(format!("APN not reset: {}", first_line(&e))),
+                });
+            } else {
+                toast(&ui, "APN reset to carrier default (demo)");
+            }
+        } else if key == "act:pin_enable" {
+            open_prompt(&ui, "pin:enable", "Enable SIM PIN", "", "Current SIM PIN", true);
+        } else if key == "act:pin_disable" {
+            open_prompt(&ui, "pin:disable", "Disable SIM PIN", "", "Current SIM PIN", true);
+        } else if key == "act:pin_change" {
+            open_prompt(&ui, "pin:change_old", "Change SIM PIN", "", "Current SIM PIN", true);
+        } else if key == "act:usage_reset" {
+            let (rx, tx) = crate::radios::data_counters();
+            s.store.data.prefs.insert("data_rx_base".into(), rx.to_string());
+            s.store.data.prefs.insert("data_tx_base".into(), tx.to_string());
+            s.store.save();
+            toast(&ui, "Mobile data usage counter reset");
+            show(&ui, &s);
+        } else if key == "act:ussd" {
+            drop(s);
+            ui.global::<Shell>().invoke_open_app("phone".into(), 180.0, 260.0, 56.0);
+            toast(&ui, "Dial a USSD code such as *100# in Phone");
+        } else if let Some(i) = key.strip_prefix("ringtone:") {
+            let i: i32 = i.parse().unwrap_or(0);
+            let sysg = ui.global::<Sys>();
+            sysg.set_ringtone(i);
+            s.store.data.prefs.insert("ringtone".into(), i.to_string());
+            s.store.data.prefs.remove("ringtone_custom");
+            s.store.save();
+            crate::feedback::stop_custom();
+            crate::controller::play_system(crate::feedback::Sound::Ring(i), sysg.get_volume().max(0.3));
+            show(&ui, &s);
+        } else if let Some(i) = key.strip_prefix("notifsound:") {
+            let i: i32 = i.parse().unwrap_or(0);
+            ui.global::<Sys>().set_notif_tone(i);
+            s.store.data.prefs.insert("notif_tone".into(), i.to_string());
+            s.store.data.prefs.insert("p_notif_tone".into(), i.to_string());
+            s.store.data.prefs.remove("notif_custom");
+            s.store.save();
+            crate::feedback::stop_custom();
+            crate::controller::play_system(crate::feedback::Sound::Tone(i), 0.7);
+            show(&ui, &s);
+        } else if let Some(rest) = key.strip_prefix("snd:") {
+            let (kind, idx) = rest.split_once(':').unwrap_or(("ring", "0"));
+            let idx: usize = idx.parse().unwrap_or(0);
+            let path = SOUND_FILES.with(|f| f.borrow().get(idx).cloned()).unwrap_or_default();
+            if !path.is_empty() {
+                let sysg = ui.global::<Sys>();
+                let vol = sysg.get_volume().max(0.3);
+                let (pref, builtin, is_ring) = if kind == "notif" {
+                    ("notif_custom", crate::feedback::Sound::Tone(sysg.get_notif_tone()), false)
+                } else {
+                    ("ringtone_custom", crate::feedback::Sound::Ring(sysg.get_ringtone()), true)
+                };
+                s.store.data.prefs.insert(pref.into(), path.clone());
+                s.store.save();
+                if crate::feedback::custom_play(&path, vol, false, builtin) {
+                    toast(&ui, if is_ring { "Ringtone set: previewing once (it loops on calls)" } else { "Notification sound set: previewing" });
+                } else {
+                    crate::controller::play_system(builtin, vol);
+                    toast(&ui, "That file cannot be played: using the built-in sound");
+                }
+                show(&ui, &s);
+            }
+        } else if key == "act:ring_reset" {
+            s.store.data.prefs.remove("ringtone_custom");
+            s.store.save();
+            crate::feedback::stop_custom();
+            toast(&ui, "Ringtone reset to built-in");
+            show(&ui, &s);
+        } else if key == "act:notif_reset" {
+            s.store.data.prefs.remove("notif_custom");
+            s.store.save();
+            crate::feedback::stop_custom();
+            toast(&ui, "Notification sound reset to built-in");
+            show(&ui, &s);
         } else if key == "act:dev_off" {
             s.store.data.prefs.insert("dev".into(), "0".into());
             s.store.save();
@@ -2137,6 +3065,22 @@ pub fn wire(ui: &AppWindow, st: &Shared) {
                 }
                 toast(&ui, if on { "Graphics overclock on from the next restart" } else { "Graphics overclock off from the next restart" });
             }
+        } else if key == "x:gpu_ui_off" {
+            let live = shared().map(|st| st.borrow().live).unwrap_or(false);
+            if live {
+                busy_then("x:gpu_ui_off", move || {
+                    let ok = sys::helper(&["gpu-ui", if on { "off" } else { "on" }]);
+                    Some(if !ok {
+                        "Could not change the interface renderer".to_string()
+                    } else if on {
+                        "Software renderer selected: restart to apply".to_string()
+                    } else {
+                        "Skia OpenGL renderer selected: restart to apply".to_string()
+                    })
+                });
+            } else {
+                toast(&ui, if on { "Software renderer selected (demo)" } else { "Skia OpenGL renderer selected (demo)" });
+            }
         } else if key == "x:remote" {
             crate::system::flag("remote-on", on);
         } else if key == "x:overclock" {
@@ -2197,6 +3141,18 @@ pub fn wire(ui: &AppWindow, st: &Shared) {
                     crate::controller::set_h24(on);
                 }
                 if k == "noanim" {
+                    // keep the animation scale preference in sync with the switch
+                    let cur = s.store.data.prefs.get("anim_scale").and_then(|v| v.parse::<f32>().ok()).unwrap_or(1.0);
+                    if on && cur > 0.01 {
+                        s.store.data.prefs.insert("anim_scale_saved".into(), format!("{cur:.1}"));
+                        s.store.data.prefs.insert("anim_scale".into(), "0.0".into());
+                        ui.global::<Theme>().set_anim_scale(0.0);
+                    } else if !on && cur <= 0.01 {
+                        let prev = s.store.data.prefs.get("anim_scale_saved").and_then(|v| v.parse::<f32>().ok()).filter(|v| *v > 0.01).unwrap_or(1.0);
+                        s.store.data.prefs.insert("anim_scale".into(), format!("{prev:.1}"));
+                        ui.global::<Theme>().set_anim_scale(prev);
+                    }
+                    s.store.save();
                     crate::controller::set_no_anim_pref(&ui, on);
                     toast(&ui, if on { "Animations removed (0 ms)" } else { "Animations restored" });
                 }
@@ -2216,6 +3172,54 @@ pub fn wire(ui: &AppWindow, st: &Shared) {
                 }
                 if k == "fps" {
                     ui.global::<Sys>().set_show_fps(on);
+                }
+                if k == "show_taps" {
+                    ui.global::<Sys>().set_show_taps(on);
+                    crate::controller::SHOW_TAPS_ON.store(on, std::sync::atomic::Ordering::Relaxed);
+                    if !on {
+                        ui.global::<Sys>().set_tap_on(false);
+                    }
+                }
+                if k == "net_speed" {
+                    ui.global::<Sys>().set_net_speed_on(on);
+                    if !on {
+                        ui.global::<Sys>().set_net_speed_text("".into());
+                    }
+                }
+                if k == "edge_light" {
+                    ui.global::<Sys>().set_edge_light_on(on);
+                    if on && !ui.global::<Theme>().get_lite() && !ui.global::<Theme>().get_no_anim() {
+                        let n = ui.global::<Sys>().get_edge_pulse();
+                        ui.global::<Sys>().set_edge_pulse(n + 1);
+                    }
+                }
+                if k == "cups" {
+                    CUPS_ON.with(|c| c.set(on));
+                    let live = s.live;
+                    if live {
+                        busy_then("p:cups", move || {
+                            let ok = sys::helper(&["cups", if on { "on" } else { "off" }]);
+                            Some(if ok {
+                                if on { "Print service on".to_string() } else { "Print service off".to_string() }
+                            } else {
+                                "Could not change the print service".to_string()
+                            })
+                        });
+                    }
+                }
+                if k == "roaming" {
+                    MOBILE.with(|m| {
+                        if let Some(i) = m.borrow_mut().as_mut() {
+                            i.roaming = on;
+                        }
+                    });
+                    let live = s.live;
+                    if live {
+                        busy_then("p:roaming", move || match crate::radios::set_roaming_allow(on) {
+                            Ok(()) => Some(if on { "Data roaming allowed".to_string() } else { "Data roaming blocked".to_string() }),
+                            Err(e) => Some(format!("Roaming not changed: {}", first_line(&e))),
+                        });
+                    }
                 }
                 if k == "aod_media" {
                     ui.global::<Sys>().set_aod_media(on);

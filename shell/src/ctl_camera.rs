@@ -110,6 +110,7 @@ fn stop_all(ui: &AppWindow, s: &mut St) {
     stop_preview(s);
     camera::set_torch(false);
     ui.global::<Cam>().set_live(false);
+    crate::ctl_audio::resume_for_camera();
 }
 
 // Start, switch and retry on a worker. CAPTURING stays set until the old
@@ -131,6 +132,11 @@ fn launch(ui: &AppWindow, s: &mut St, video: bool) {
     let qual = c.get_vid_qual();
     let mut hw = video && c.get_hw_enc() && HW_ENC_OK.load(Ordering::Relaxed);
     let mut audio = video && c.get_rec_mic() && REC_AUDIO.load(Ordering::Relaxed) && crate::perms::allowed("camera", "mic");
+    // video recording with the microphone takes over the audio path: pause
+    // music now and bring it back when recording stops (photos keep it on)
+    if video && audio {
+        crate::ctl_audio::pause_for_camera();
+    }
     let old = s.preview.take();
     let failed_path = s.rec_path.take();
     c.set_recording(false);
@@ -229,6 +235,7 @@ fn stop_recording(ui: &AppWindow, s: &mut St) {
         });
     });
     c.set_last(thumb);
+    crate::ctl_audio::resume_for_camera();
 }
 
 fn take_photo(ui: &AppWindow, s: &mut St) {
