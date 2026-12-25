@@ -7,7 +7,7 @@ msgstr ""
 msgid "Version "
 msgstr ""
 
-#: shell\ui\appopts.slint:90 shell\ui\files.slint:720 shell\ui\gadgets.slint:627
+#: shell\ui\appopts.slint:90 shell\ui\files.slint:720 shell\ui\gadgets.slint:811
 msgid "Install"
 msgstr ""
 
@@ -306,7 +306,7 @@ msgstr ""
 msgid "Stopwatch"
 msgstr ""
 
-#: shell\ui\clock.slint:552 shell\ui\gadgets.slint:218 shell\ui\gadgets.slint:539
+#: shell\ui\clock.slint:552 shell\ui\gadgets.slint:404 shell\ui\gadgets.slint:723
 msgid "Stop"
 msgstr ""
 
@@ -430,7 +430,7 @@ msgstr ""
 msgid "Nothing here"
 msgstr ""
 
-#: shell\ui\files.slint:331 shell\ui\gadgets.slint:702 shell\ui\keyboard.slint:287
+#: shell\ui\files.slint:331 shell\ui\gadgets.slint:886 shell\ui\keyboard.slint:287
 msgid "Copy"
 msgstr "Копировать"
 
@@ -510,527 +510,567 @@ msgstr ""
 msgid "Try again"
 msgstr ""
 
-#: shell\ui\gadgets.slint:67
+#: shell\ui\gadgets.slint:119
 msgid "Android Lite Studio"
 msgstr ""
 
-#: shell\ui\gadgets.slint:67
+#: shell\ui\gadgets.slint:119
 msgid "Hardware & Modem Lab"
 msgstr ""
 
-#: shell\ui\gadgets.slint:67
+#: shell\ui\gadgets.slint:119
 msgid "Gadgets & PC Tools"
 msgstr "Инструменты и ПК"
 
-#: shell\ui\gadgets.slint:92
+#: shell\ui\gadgets.slint:144
 msgid "USB HID PC Mode"
 msgstr ""
 
-#: shell\ui\gadgets.slint:99
+#: shell\ui\gadgets.slint:151
 msgid "Macro Deck"
 msgstr ""
 
-#: shell\ui\gadgets.slint:99
+#: shell\ui\gadgets.slint:151 shell\ui\settings.slint:565 shell\src\ctl_settings.rs:1009
+msgid "Keyboard"
+msgstr "Клавиатура"
+
+#: shell\ui\gadgets.slint:151
 msgid "Numpad"
 msgstr ""
 
-#: shell\ui\gadgets.slint:99
+#: shell\ui\gadgets.slint:151
 msgid "Touchpad"
 msgstr ""
 
-#: shell\ui\gadgets.slint:164
-msgid "Touchpad Surface · Slide to move cursor, tap to click"
-msgstr ""
-
 #: shell\ui\gadgets.slint:193
-msgid "Left Click"
+msgid "Ctrl"
 msgstr ""
 
 #: shell\ui\gadgets.slint:194
-msgid "Scroll Up"
+msgid "Shift"
 msgstr ""
 
 #: shell\ui\gadgets.slint:195
-msgid "Scroll Dn"
+msgid "Alt"
 msgstr ""
 
 #: shell\ui\gadgets.slint:196
+msgid "GUI"
+msgstr ""
+
+#: shell\ui\gadgets.slint:199
+msgid "Sticky modifiers: tap one or more, then a key"
+msgstr ""
+
+#: shell\ui\gadgets.slint:199
+msgid "Modifier latched: press the next key to combine"
+msgstr ""
+
+#: shell\ui\gadgets.slint:292
+msgid "Slide to move - Tap to click - Double-tap to drag"
+msgstr ""
+
+#: shell\ui\gadgets.slint:334
+msgid "Scroll"
+msgstr ""
+
+#: shell\ui\gadgets.slint:357
+msgid "Left Click"
+msgstr ""
+
+#: shell\ui\gadgets.slint:358
 msgid "Right Click"
 msgstr ""
 
-#: shell\ui\gadgets.slint:214
-msgid "Secondary Monitor (PC → Tab 60 FPS)"
+#: shell\ui\gadgets.slint:359
+msgid "Drag: ON"
 msgstr ""
 
-#: shell\ui\gadgets.slint:218
-msgid "Start 60 FPS"
+#: shell\ui\gadgets.slint:359
+msgid "Drag Lock"
 msgstr ""
 
-#: shell\ui\gadgets.slint:232
-msgid "How to use on Windows / Linux PC:"
+#: shell\ui\gadgets.slint:360 shell\ui\screens.slint:2083
+msgid "Reset"
 msgstr ""
 
-#: shell\ui\gadgets.slint:233
-msgid "1. Plug USB cable (or same Wi-Fi) & tap 'PC Installer Hub' below"
+#: shell\ui\gadgets.slint:360
+msgid "defaults"
 msgstr ""
 
-#: shell\ui\gadgets.slint:234
-msgid "2. Open http://172.16.42.1:8081/pc on PC → download Windows/Linux script"
+#: shell\ui\gadgets.slint:367
+msgid "Pointer speed"
 msgstr ""
 
-#: shell\ui\gadgets.slint:235
-msgid "3. Tap 'Start 60 FPS' above & run script on PC (keeps ADB/SSH intact)"
+#: shell\ui\gadgets.slint:375
+msgid "Scroll speed"
 msgstr ""
 
-#: shell\ui\gadgets.slint:240
-msgid "PC Installer Hub (:8081/pc)"
+#: shell\ui\gadgets.slint:400
+msgid "USB display · PC to tablet"
 msgstr ""
 
-#: shell\ui\gadgets.slint:241
-msgid "Copy Link"
+#: shell\ui\gadgets.slint:404
+msgid "Start USB"
 msgstr ""
 
-#: shell\ui\gadgets.slint:246
-msgid "Web View"
+#: shell\ui\gadgets.slint:418
+msgid "1. Connect USB. Get the sender from the ROM ZIP or:"
 msgstr ""
 
-#: shell\ui\gadgets.slint:260
-msgid "Remote Control Tab from PC (Tab → PC)"
-msgstr ""
-
-#: shell\ui\gadgets.slint:262
-msgid "Off (0 MB RAM) · View & control Tab in PC browser (no PC app needed)"
-msgstr ""
-
-#: shell\ui\gadgets.slint:271
-msgid "Copy USB Mirror URL"
-msgstr ""
-
-#: shell\ui\gadgets.slint:272
-msgid "Copy Wi-Fi URL"
-msgstr ""
-
-#: shell\ui\gadgets.slint:286 shell\src\ctl_settings.rs:862
-msgid "Wi-Fi Web File Drop"
-msgstr ""
-
-#: shell\ui\gadgets.slint:288
-msgid "Off (0 MB RAM) · Send & receive files in any PC/phone browser"
-msgstr ""
-
-#: shell\ui\gadgets.slint:297
-msgid "Copy :8080 Link"
-msgstr ""
-
-#: shell\ui\gadgets.slint:306
-msgid "USB Wi-Fi / 4G Tethering"
-msgstr ""
-
-#: shell\ui\gadgets.slint:307
-msgid "Share tablet internet to PC over USB cable (keeps SSH)"
-msgstr ""
-
-#: shell\ui\gadgets.slint:317
-msgid "PC Sensor Panel"
-msgstr ""
-
-#: shell\ui\gadgets.slint:318
-msgid "Live"
-msgstr ""
-
-#: shell\ui\gadgets.slint:318
-msgid "Waiting on :8080/api/pc-push"
-msgstr ""
-
-#: shell\ui\gadgets.slint:343
-msgid "PC Media Remote · "
-msgstr ""
-
-#: shell\ui\gadgets.slint:346
-msgid "Prev"
-msgstr ""
-
-#: shell\ui\gadgets.slint:347 shell\ui\screens.slint:149
-msgid "Play"
-msgstr ""
-
-#: shell\ui\gadgets.slint:348 shell\ui\setup.slint:130 shell\ui\setup.slint:199
-msgid "Next"
-msgstr "Далее"
-
-#: shell\ui\gadgets.slint:369
-msgid "4G LTE Wi-Fi Hotspot Router"
-msgstr ""
-
-#: shell\ui\gadgets.slint:387
-msgid "LAN Open Port Scanner (18 TCP Ports)"
-msgstr ""
-
-#: shell\ui\gadgets.slint:391 shell\ui\gadgets.slint:451 shell\ui\gadgets.slint:478
-msgid "Scanning…"
-msgstr ""
-
-#: shell\ui\gadgets.slint:391
-msgid "Scan Ports"
-msgstr ""
-
-#: shell\ui\gadgets.slint:402
-msgid "Wake-on-LAN (1-Tap Wake PC)"
-msgstr ""
-
-#: shell\ui\gadgets.slint:406
-msgid "Wake PC"
-msgstr ""
-
-#: shell\ui\gadgets.slint:417
-msgid "Ping Host / Latency Check"
-msgstr ""
-
-#: shell\ui\gadgets.slint:421 shell\ui\gadgets.slint:627
-msgid "…"
+#: shell\ui\gadgets.slint:420
+msgid "2. Tap Start USB, then run the sender. Choose T to test or select a display to share."
 msgstr ""
 
 #: shell\ui\gadgets.slint:421
-msgid "Ping"
+msgid "3. Use Extend with a second or virtual monitor. Tap the picture to stop."
 msgstr ""
 
-#: shell\ui\gadgets.slint:433
-msgid "Current Wi-Fi Credentials"
+#: shell\ui\gadgets.slint:426
+msgid "Copy USB sender link"
 msgstr ""
 
-#: shell\ui\gadgets.slint:434
-msgid "Show & Copy"
+#: shell\ui\gadgets.slint:430
+msgid "Optional web viewer URL"
 msgstr ""
 
-#: shell\ui\gadgets.slint:448
-msgid "Wi-Fi Channel & Signal Analyzer"
+#: shell\ui\gadgets.slint:431
+msgid "Web View"
 msgstr ""
 
-#: shell\ui\gadgets.slint:451
-msgid "Analyze"
+#: shell\ui\gadgets.slint:445
+msgid "Remote Control Tab from PC (Tab → PC)"
 msgstr ""
 
-#: shell\ui\gadgets.slint:475
-msgid "Home LAN Device Scanner"
+#: shell\ui\gadgets.slint:447
+msgid "Off (0 MB RAM) · View & control Tab in PC browser (no PC app needed)"
 msgstr ""
 
-#: shell\ui\gadgets.slint:476
-msgid "Local IP: "
+#: shell\ui\gadgets.slint:456
+msgid "Copy USB Mirror URL"
 msgstr ""
 
-#: shell\ui\gadgets.slint:478
-msgid "Scan LAN"
+#: shell\ui\gadgets.slint:470 shell\src\ctl_settings.rs:862
+msgid "Wi-Fi Web File Drop"
 msgstr ""
 
-#: shell\ui\gadgets.slint:493
-msgid "Selected "
+#: shell\ui\gadgets.slint:472
+msgid "Off (0 MB RAM) · Send & receive files in any PC/phone browser"
 msgstr ""
 
-#: shell\ui\gadgets.slint:508
-msgid "Waydroid Android is not installed"
+#: shell\ui\gadgets.slint:481
+msgid "Copy :8080 Link"
 msgstr ""
 
-#: shell\ui\gadgets.slint:510
-msgid "Android container was removed to keep RAM free and performance smooth on SM-T295. Native Linux apps (Firefox, Chromium, GNOME Web, Code/Terminal) run directly with zero overhead."
+#: shell\ui\gadgets.slint:490
+msgid "USB Wi-Fi / 4G Tethering"
 msgstr ""
 
-#: shell\ui\gadgets.slint:529
-msgid "Waydroid Android 13 Lite · "
+#: shell\ui\gadgets.slint:491
+msgid "Share tablet internet to PC over USB cable (keeps SSH)"
 msgstr ""
 
-#: shell\ui\gadgets.slint:538 shell\ui\main.slint:1050 shell\ui\screens.slint:2476
-msgid "Restart"
-msgstr "Перезагрузка"
-
-#: shell\ui\gadgets.slint:548
-msgid "Full Android UI"
+#: shell\ui\gadgets.slint:501
+msgid "PC Sensor Panel"
 msgstr ""
 
-#: shell\ui\gadgets.slint:548
-msgid "Launcher, Recents, Multi-App"
+#: shell\ui\gadgets.slint:502
+msgid "Live"
 msgstr ""
 
-#: shell\ui\gadgets.slint:549
-msgid "Android Settings"
+#: shell\ui\gadgets.slint:502
+msgid "Waiting on :8080/api/pc-push"
 msgstr ""
 
-#: shell\ui\gadgets.slint:549
-msgid "Dev Options, Apps, Perms"
+#: shell\ui\gadgets.slint:527
+msgid "PC Media Remote · "
 msgstr ""
+
+#: shell\ui\gadgets.slint:530
+msgid "Prev"
+msgstr ""
+
+#: shell\ui\gadgets.slint:531 shell\ui\screens.slint:149
+msgid "Play"
+msgstr ""
+
+#: shell\ui\gadgets.slint:532 shell\ui\setup.slint:130 shell\ui\setup.slint:199
+msgid "Next"
+msgstr "Далее"
 
 #: shell\ui\gadgets.slint:553
-msgid "Optimize Lite"
+msgid "4G LTE Wi-Fi Hotspot Router"
 msgstr ""
 
-#: shell\ui\gadgets.slint:553
-msgid "No Blurs, Debloat, Fast UI"
+#: shell\ui\gadgets.slint:571
+msgid "LAN Open Port Scanner (18 TCP Ports)"
 msgstr ""
 
-#: shell\ui\gadgets.slint:554
-msgid "Grant All Perms"
+#: shell\ui\gadgets.slint:575 shell\ui\gadgets.slint:635 shell\ui\gadgets.slint:662
+msgid "Scanning…"
 msgstr ""
 
-#: shell\ui\gadgets.slint:554
-msgid "Fix APK storage/media crashes"
-msgstr ""
-
-#: shell\ui\gadgets.slint:562
-msgid "Adreno 504 Hardware GPU"
-msgstr ""
-
-#: shell\ui\gadgets.slint:563
-msgid "Mesa Freedreno + SkiaGL (smooth 60 FPS)"
-msgstr ""
-
-#: shell\ui\gadgets.slint:563
-msgid "SwiftShader CPU fallback (slow, high compat)"
-msgstr ""
-
-#: shell\ui\gadgets.slint:573
-msgid "2 GB Full Android Heap (384 MB)"
-msgstr ""
-
-#: shell\ui\gadgets.slint:574
-msgid "3 apps in RAM · fixes heavy APK crashes"
-msgstr ""
-
-#: shell\ui\gadgets.slint:574
-msgid "Android Go Lite (96m/192m, min RAM)"
-msgstr ""
-
-#: shell\ui\gadgets.slint:584
-msgid "ADB over Network (Port 5555)"
+#: shell\ui\gadgets.slint:575
+msgid "Scan Ports"
 msgstr ""
 
 #: shell\ui\gadgets.slint:586
-msgid "Debug & install APKs directly from PC via ADB"
+msgid "Wake-on-LAN (1-Tap Wake PC)"
 msgstr ""
 
-#: shell\ui\gadgets.slint:599
-msgid "Android Screen Density (DPI: "
+#: shell\ui\gadgets.slint:590
+msgid "Wake PC"
+msgstr ""
+
+#: shell\ui\gadgets.slint:601
+msgid "Ping Host / Latency Check"
+msgstr ""
+
+#: shell\ui\gadgets.slint:605 shell\ui\gadgets.slint:811
+msgid "…"
+msgstr ""
+
+#: shell\ui\gadgets.slint:605
+msgid "Ping"
 msgstr ""
 
 #: shell\ui\gadgets.slint:617
-msgid "APK / XAPK Sideloader (~/Downloads)"
+msgid "Current Wi-Fi Credentials"
 msgstr ""
 
 #: shell\ui\gadgets.slint:618
-msgid "Drop .apk, .xapk or .apks in ~/Downloads"
+msgid "Show & Copy"
 msgstr ""
 
-#: shell\ui\gadgets.slint:618
-msgid "1-tap install with auto-permissions & split-APK support"
+#: shell\ui\gadgets.slint:632
+msgid "Wi-Fi Channel & Signal Analyzer"
 msgstr ""
 
-#: shell\ui\gadgets.slint:620 shell\src\ctl_settings.rs:1155
-msgid "Refresh"
+#: shell\ui\gadgets.slint:635
+msgid "Analyze"
 msgstr ""
 
-#: shell\ui\gadgets.slint:643
-msgid "Live SM-T295 Hardware Telemetry"
+#: shell\ui\gadgets.slint:659
+msgid "Home LAN Device Scanner"
 msgstr ""
 
-#: shell\ui\gadgets.slint:656
-msgid "CPU Frequency Governor ("
+#: shell\ui\gadgets.slint:660
+msgid "Local IP: "
 msgstr ""
 
-#: shell\ui\gadgets.slint:671
-msgid "4G LTE Modem · "
+#: shell\ui\gadgets.slint:662
+msgid "Scan LAN"
 msgstr ""
 
-#: shell\ui\gadgets.slint:673
-msgid "Auto 4G/3G"
+#: shell\ui\gadgets.slint:677
+msgid "Selected "
 msgstr ""
 
-#: shell\ui\gadgets.slint:673
-msgid "4G LTE Only"
+#: shell\ui\gadgets.slint:692
+msgid "Waydroid Android is not installed"
 msgstr ""
 
-#: shell\ui\gadgets.slint:673
-msgid "3G Only"
+#: shell\ui\gadgets.slint:694
+msgid "Android container was removed to keep RAM free and performance smooth on SM-T295. Native Linux apps (Firefox, Chromium, GNOME Web, Code/Terminal) run directly with zero overhead."
 msgstr ""
 
-#: shell\ui\gadgets.slint:681
-msgid "Send AT"
+#: shell\ui\gadgets.slint:713
+msgid "Waydroid Android 13 Lite · "
 msgstr ""
 
-#: shell\ui\gadgets.slint:700
-msgid "Root Quick Inspector"
+#: shell\ui\gadgets.slint:722 shell\ui\main.slint:1050 shell\ui\screens.slint:2476
+msgid "Restart"
+msgstr "Перезагрузка"
+
+#: shell\ui\gadgets.slint:732
+msgid "Full Android UI"
 msgstr ""
 
-#: shell\ui\gadgets.slint:701
-msgid "Full Terminal"
+#: shell\ui\gadgets.slint:732
+msgid "Launcher, Recents, Multi-App"
 msgstr ""
 
-#: shell\ui\gadgets.slint:743
-msgid "Tablet Telemetry"
+#: shell\ui\gadgets.slint:733
+msgid "Android Settings"
 msgstr ""
 
-#: shell\ui\gadgets.slint:744
-msgid "RAM "
+#: shell\ui\gadgets.slint:733
+msgid "Dev Options, Apps, Perms"
 msgstr ""
 
-#: shell\ui\gadgets.slint:746 shell\src\controller.rs:364
-msgid "Clean RAM"
+#: shell\ui\gadgets.slint:737
+msgid "Optimize Lite"
 msgstr ""
 
-#: shell\ui\gadgets.slint:754
-msgid "Performance Profile"
+#: shell\ui\gadgets.slint:737
+msgid "No Blurs, Debloat, Fast UI"
 msgstr ""
 
-#: shell\ui\gadgets.slint:756 shell\src\controller.rs:2362
-msgid "Cool"
+#: shell\ui\gadgets.slint:738
+msgid "Grant All Perms"
 msgstr ""
 
-#: shell\ui\gadgets.slint:756 shell\src\controller.rs:2364 shell\src\controller.rs:362
-msgid "Balanced"
+#: shell\ui\gadgets.slint:738
+msgid "Fix APK storage/media crashes"
 msgstr ""
 
-#: shell\ui\gadgets.slint:756 shell\src\controller.rs:2363
-msgid "60 FPS"
+#: shell\ui\gadgets.slint:746
+msgid "Adreno 504 Hardware GPU"
+msgstr ""
+
+#: shell\ui\gadgets.slint:747
+msgid "Mesa Freedreno + SkiaGL (smooth 60 FPS)"
+msgstr ""
+
+#: shell\ui\gadgets.slint:747
+msgid "SwiftShader CPU fallback (slow, high compat)"
+msgstr ""
+
+#: shell\ui\gadgets.slint:757
+msgid "2 GB Full Android Heap (384 MB)"
+msgstr ""
+
+#: shell\ui\gadgets.slint:758
+msgid "3 apps in RAM · fixes heavy APK crashes"
+msgstr ""
+
+#: shell\ui\gadgets.slint:758
+msgid "Android Go Lite (96m/192m, min RAM)"
 msgstr ""
 
 #: shell\ui\gadgets.slint:768
+msgid "ADB over Network (Port 5555)"
+msgstr ""
+
+#: shell\ui\gadgets.slint:770
+msgid "Debug & install APKs directly from PC via ADB"
+msgstr ""
+
+#: shell\ui\gadgets.slint:783
+msgid "Android Screen Density (DPI: "
+msgstr ""
+
+#: shell\ui\gadgets.slint:801
+msgid "APK / XAPK Sideloader (~/Downloads)"
+msgstr ""
+
+#: shell\ui\gadgets.slint:802
+msgid "Drop .apk, .xapk or .apks in ~/Downloads"
+msgstr ""
+
+#: shell\ui\gadgets.slint:802
+msgid "1-tap install with auto-permissions & split-APK support"
+msgstr ""
+
+#: shell\ui\gadgets.slint:804 shell\src\ctl_settings.rs:1155
+msgid "Refresh"
+msgstr ""
+
+#: shell\ui\gadgets.slint:827
+msgid "Live SM-T295 Hardware Telemetry"
+msgstr ""
+
+#: shell\ui\gadgets.slint:840
+msgid "CPU Frequency Governor ("
+msgstr ""
+
+#: shell\ui\gadgets.slint:855
+msgid "4G LTE Modem · "
+msgstr ""
+
+#: shell\ui\gadgets.slint:857
+msgid "Auto 4G/3G"
+msgstr ""
+
+#: shell\ui\gadgets.slint:857
+msgid "4G LTE Only"
+msgstr ""
+
+#: shell\ui\gadgets.slint:857
+msgid "3G Only"
+msgstr ""
+
+#: shell\ui\gadgets.slint:865
+msgid "Send AT"
+msgstr ""
+
+#: shell\ui\gadgets.slint:884
+msgid "Root Quick Inspector"
+msgstr ""
+
+#: shell\ui\gadgets.slint:885
+msgid "Full Terminal"
+msgstr ""
+
+#: shell\ui\gadgets.slint:927
+msgid "Tablet Telemetry"
+msgstr ""
+
+#: shell\ui\gadgets.slint:928
+msgid "RAM "
+msgstr ""
+
+#: shell\ui\gadgets.slint:930 shell\src\controller.rs:364
+msgid "Clean RAM"
+msgstr ""
+
+#: shell\ui\gadgets.slint:938
+msgid "Performance Profile"
+msgstr ""
+
+#: shell\ui\gadgets.slint:940 shell\src\controller.rs:2365
+msgid "Cool"
+msgstr ""
+
+#: shell\ui\gadgets.slint:940 shell\src\controller.rs:2367 shell\src\controller.rs:362
+msgid "Balanced"
+msgstr ""
+
+#: shell\ui\gadgets.slint:940 shell\src\controller.rs:2366
+msgid "60 FPS"
+msgstr ""
+
+#: shell\ui\gadgets.slint:952
 msgid "Battery Charge Limit Protection"
 msgstr ""
 
-#: shell\ui\gadgets.slint:770 shell\ui\settings.slint:877
+#: shell\ui\gadgets.slint:954 shell\ui\settings.slint:877
 msgid "Off (100%)"
 msgstr ""
 
-#: shell\ui\gadgets.slint:770
+#: shell\ui\gadgets.slint:954
 msgid "80%"
 msgstr ""
 
-#: shell\ui\gadgets.slint:770
+#: shell\ui\gadgets.slint:954
 msgid "85%"
 msgstr ""
 
-#: shell\ui\gadgets.slint:783
+#: shell\ui\gadgets.slint:967
 msgid "Sleep Timer · "
 msgstr ""
 
-#: shell\ui\gadgets.slint:783
+#: shell\ui\gadgets.slint:967
 msgid " min left"
 msgstr ""
 
-#: shell\ui\gadgets.slint:783
+#: shell\ui\gadgets.slint:967
 msgid "Sleep Timer (Auto Stop Audio & Sleep)"
 msgstr ""
 
-#: shell\ui\gadgets.slint:787 shell\ui\main.slint:1366 shell\ui\screens.slint:2036
+#: shell\ui\gadgets.slint:971 shell\ui\main.slint:1366 shell\ui\screens.slint:2036
 msgid "Off"
 msgstr ""
 
-#: shell\ui\gadgets.slint:799
+#: shell\ui\gadgets.slint:983
 msgid "System-wide Ad Blocker"
 msgstr ""
 
-#: shell\ui\gadgets.slint:800 shell\src\ctl_settings.rs:817
+#: shell\ui\gadgets.slint:984 shell\src\ctl_settings.rs:817
 msgid "Zero-RAM /etc/hosts ad & tracker blocking"
 msgstr ""
 
-#: shell\ui\gadgets.slint:808
+#: shell\ui\gadgets.slint:992
 msgid "StandBy Clock"
 msgstr ""
 
-#: shell\ui\gadgets.slint:808
+#: shell\ui\gadgets.slint:992
 msgid "Desk clock & media"
 msgstr ""
 
-#: shell\ui\gadgets.slint:809
+#: shell\ui\gadgets.slint:993
 msgid "Photo Frame"
 msgstr ""
 
-#: shell\ui\gadgets.slint:809
+#: shell\ui\gadgets.slint:993
 msgid "Cycle ~/Pictures"
 msgstr ""
 
-#: shell\ui\gadgets.slint:814
+#: shell\ui\gadgets.slint:998
 msgid "E-Reader: ON"
 msgstr ""
 
-#: shell\ui\gadgets.slint:814
+#: shell\ui\gadgets.slint:998
 msgid "E-Reader Mode"
 msgstr ""
 
-#: shell\ui\gadgets.slint:815
+#: shell\ui\gadgets.slint:999
 msgid "Mono + Caffeine + Vol scroll"
 msgstr ""
 
-#: shell\ui\gadgets.slint:820 shell\src\ctl_settings.rs:1145
+#: shell\ui\gadgets.slint:1004 shell\src\ctl_settings.rs:1145
 msgid "Linux Terminal"
 msgstr ""
 
-#: shell\ui\gadgets.slint:821
+#: shell\ui\gadgets.slint:1005
 msgid "Open shell in Code"
 msgstr ""
 
-#: shell\ui\gadgets.slint:829
+#: shell\ui\gadgets.slint:1013
 msgid "Close Mini Calc"
 msgstr ""
 
-#: shell\ui\gadgets.slint:829
+#: shell\ui\gadgets.slint:1013
 msgid "Floating Calculator"
 msgstr ""
 
-#: shell\ui\gadgets.slint:830
+#: shell\ui\gadgets.slint:1014
 msgid "Overlay over any app"
 msgstr ""
 
-#: shell\ui\gadgets.slint:835
+#: shell\ui\gadgets.slint:1019
 msgid "Close Mini Note"
 msgstr ""
 
-#: shell\ui\gadgets.slint:835
+#: shell\ui\gadgets.slint:1019
 msgid "Floating Quick Note"
 msgstr ""
 
-#: shell\ui\gadgets.slint:836
+#: shell\ui\gadgets.slint:1020
 msgid "Scratchpad overlay"
 msgstr ""
 
-#: shell\ui\gadgets.slint:844
+#: shell\ui\gadgets.slint:1028
 msgid "Stop Recording"
 msgstr ""
 
-#: shell\ui\gadgets.slint:844
+#: shell\ui\gadgets.slint:1028
 msgid "Screen Recorder"
 msgstr ""
 
-#: shell\ui\gadgets.slint:845
+#: shell\ui\gadgets.slint:1029
 msgid "Venus H.264 -> ~/Movies"
 msgstr ""
 
-#: shell\ui\gadgets.slint:850
+#: shell\ui\gadgets.slint:1034
 msgid "Touch Lock"
 msgstr ""
 
-#: shell\ui\gadgets.slint:851
+#: shell\ui\gadgets.slint:1035
 msgid "Lock screen for videos"
 msgstr ""
 
-#: shell\ui\gadgets.slint:869
+#: shell\ui\gadgets.slint:1053
 msgid "HID"
 msgstr ""
 
-#: shell\ui\gadgets.slint:870
+#: shell\ui\gadgets.slint:1054
 msgid "PC"
 msgstr ""
 
-#: shell\ui\gadgets.slint:871
+#: shell\ui\gadgets.slint:1055
 msgid "Net"
 msgstr ""
 
-#: shell\ui\gadgets.slint:872 shell\src\controller.rs:355
+#: shell\ui\gadgets.slint:1056 shell\src\controller.rs:355
 msgid "Android"
 msgstr ""
 
-#: shell\ui\gadgets.slint:873
+#: shell\ui\gadgets.slint:1057
 msgid "Lab"
 msgstr ""
 
-#: shell\ui\gadgets.slint:874
+#: shell\ui\gadgets.slint:1058
 msgid "Sys"
 msgstr ""
 
@@ -2058,10 +2098,6 @@ msgstr ""
 msgid "Edit tiles"
 msgstr ""
 
-#: shell\ui\screens.slint:2083
-msgid "Reset"
-msgstr ""
-
 #: shell\ui\screens.slint:2092
 msgid "Hold and drag to move · tap − to remove"
 msgstr ""
@@ -2533,10 +2569,6 @@ msgstr ""
 #: shell\ui\settings.slint:559
 msgid "A light buzz on buttons and switches"
 msgstr ""
-
-#: shell\ui\settings.slint:565 shell\src\ctl_settings.rs:1009
-msgid "Keyboard"
-msgstr "Клавиатура"
 
 #: shell\ui\settings.slint:566
 msgid "   Smart input & switching"
@@ -3023,7 +3055,7 @@ msgid "Android 10 Super Lite (legacy)"
 msgstr ""
 
 #: shell\ui\settings.slint:1023
-msgid "Fresh setup only. July 2022 image with outdated security patches. Leave off for the newer Lite image."
+msgid "Fresh setup only. July 2022 image with outdated security patches. Turn off for the newer Lite image."
 msgstr ""
 
 #: shell\ui\settings.slint:1028
@@ -4642,7 +4674,7 @@ msgstr ""
 msgid "Hold the microphone to record, let go to send"
 msgstr ""
 
-#: shell\src\controller.rs:2368 shell\src\controller.rs:363
+#: shell\src\controller.rs:2371 shell\src\controller.rs:363
 msgid "Sleep timer"
 msgstr ""
 
@@ -4654,103 +4686,103 @@ msgstr ""
 msgid "Couldn't save the screenshot"
 msgstr ""
 
-#: shell\src\controller.rs:987 shell\src\controller.rs:1140 shell\src\controller.rs:4812
+#: shell\src\controller.rs:987 shell\src\controller.rs:1140 shell\src\controller.rs:4826
 msgid "Touch unlocked"
 msgstr ""
 
-#: shell\src\controller.rs:2114
+#: shell\src\controller.rs:2117
 msgid "Charging: Battery Saver off"
 msgstr ""
 
-#: shell\src\controller.rs:3148
+#: shell\src\controller.rs:3151
 msgid "Apps updated. The screen comes back in a moment"
 msgstr ""
 
-#: shell\src\controller.rs:3307
+#: shell\src\controller.rs:3312
 msgid "The screen comes back in a moment with the new size"
 msgstr ""
 
-#: shell\src\controller.rs:3647
+#: shell\src\controller.rs:3656
 msgid "Add more keyboard languages in Settings → System → Keyboard"
 msgstr ""
 
-#: shell\src\controller.rs:3668
+#: shell\src\controller.rs:3677
 msgid "Keep at least one keyboard language enabled"
 msgstr ""
 
-#: shell\src\controller.rs:3893
+#: shell\src\controller.rs:3902
 msgid "Touch locked · Press Vol+ & Vol− to unlock"
 msgstr ""
 
-#: shell\src\controller.rs:3937
+#: shell\src\controller.rs:3946
 msgid "System ad blocker ON (0 MB RAM)"
 msgstr ""
 
-#: shell\src\controller.rs:3958
+#: shell\src\controller.rs:3967
 msgid "Turn off Airplane mode first"
 msgstr ""
 
-#: shell\src\controller.rs:4157
+#: shell\src\controller.rs:4171
 msgid "Could not change it"
 msgstr ""
 
-#: shell\src\controller.rs:4165
+#: shell\src\controller.rs:4179
 msgid "Android is not part of this system image"
 msgstr ""
 
-#: shell\src\controller.rs:4170
+#: shell\src\controller.rs:4184
 msgid "Android is busy, wait a moment"
 msgstr ""
 
-#: shell\src\controller.rs:4176
+#: shell\src\controller.rs:4190
 msgid "Downloading Android. Follow progress in notifications"
 msgstr ""
 
-#: shell\src\controller.rs:4189
+#: shell\src\controller.rs:4203
 msgid "Starting Android"
 msgstr ""
 
-#: shell\src\controller.rs:4479
+#: shell\src\controller.rs:4493
 msgid "Three at most: take one off first"
 msgstr ""
 
-#: shell\src\controller.rs:4531
+#: shell\src\controller.rs:4545
 msgid "Add the app from the Store first"
 msgstr ""
 
-#: shell\src\controller.rs:4838
+#: shell\src\controller.rs:4852
 msgid "Saved to Notes"
 msgstr ""
 
-#: shell\src\controller.rs:4927
+#: shell\src\controller.rs:4941
 msgid "Give the event a title"
 msgstr ""
 
-#: shell\src\controller.rs:4947
+#: shell\src\controller.rs:4961
 msgid "Event deleted"
 msgstr ""
 
-#: shell\src\controller.rs:5678
+#: shell\src\controller.rs:5707
 msgid "Sleep timer off"
 msgstr ""
 
-#: shell\src\controller.rs:5705
+#: shell\src\controller.rs:5734
 msgid "Sleep timer finished"
 msgstr ""
 
-#: shell\src\controller.rs:5716
+#: shell\src\controller.rs:5745
 msgid "Cleaning RAM & cooling down…"
 msgstr ""
 
-#: shell\src\controller.rs:5810
+#: shell\src\controller.rs:5839
 msgid "E-Reader ON · Grayscale + Caffeine + Vol keys scroll"
 msgstr ""
 
-#: shell\src\controller.rs:5822
+#: shell\src\controller.rs:5851
 msgid "E-Reader mode OFF"
 msgstr ""
 
-#: shell\src\controller.rs:5884
+#: shell\src\controller.rs:5913
 msgid "StandBy clock · Add photos to ~/Pictures for Photo Frame"
 msgstr ""
 
@@ -4982,55 +5014,55 @@ msgstr ""
 msgid "That name can't be used"
 msgstr ""
 
-#: shell\src\ctl_gadgets.rs:650
+#: shell\src\ctl_gadgets.rs:881
 msgid "USB HID needs kernel with CONFIG_USB_CONFIGFS_F_HID"
 msgstr ""
 
-#: shell\src\ctl_gadgets.rs:712
+#: shell\src\ctl_gadgets.rs:975
 msgid "Could not start Web File Drop server"
 msgstr ""
 
-#: shell\src\ctl_gadgets.rs:744
+#: shell\src\ctl_gadgets.rs:1007
 msgid "Could not start Live Screen Mirror"
 msgstr ""
 
-#: shell\src\ctl_gadgets.rs:762
-msgid "60 FPS PC Display Receiver ready (UDP :5600)"
+#: shell\src\ctl_gadgets.rs:1024
+msgid "USB display requires a connected tablet"
 msgstr ""
 
-#: shell\src\ctl_gadgets.rs:796
-msgid "60 FPS Display Receiver stopped"
+#: shell\src\ctl_gadgets.rs:1067
+msgid "PC sender hub ON · Open http://172.16.42.1:8081/pc on PC (copied)"
 msgstr ""
 
-#: shell\src\ctl_gadgets.rs:811
-msgid "PC Hub ON · Open http://172.16.42.1:8081/pc on PC (copied)"
-msgstr ""
-
-#: shell\src\ctl_gadgets.rs:840
+#: shell\src\ctl_gadgets.rs:1096
 msgid "USB tethering failed"
 msgstr ""
 
-#: shell\src\ctl_gadgets.rs:842
+#: shell\src\ctl_gadgets.rs:1098
 msgid "USB Wi-Fi tethering active"
 msgstr ""
 
-#: shell\src\ctl_gadgets.rs:844
+#: shell\src\ctl_gadgets.rs:1100
 msgid "USB Wi-Fi tethering off"
 msgstr ""
 
-#: shell\src\ctl_gadgets.rs:1012
+#: shell\src\ctl_gadgets.rs:1141
+msgid "Enter an optional web viewer URL, or use Start USB for PC to tablet display."
+msgstr ""
+
+#: shell\src\ctl_gadgets.rs:1269
 msgid "Wake-on-LAN packet sent!"
 msgstr ""
 
-#: shell\src\ctl_gadgets.rs:1113
+#: shell\src\ctl_gadgets.rs:1370
 msgid "Wi-Fi Hotspot stopped"
 msgstr ""
 
-#: shell\src\ctl_gadgets.rs:1118
+#: shell\src\ctl_gadgets.rs:1375
 msgid "Hotspot failed"
 msgstr ""
 
-#: shell\src\ctl_gadgets.rs:1465
+#: shell\src\ctl_gadgets.rs:1737
 msgid "Lab output copied"
 msgstr ""
 
@@ -5942,7 +5974,7 @@ msgstr ""
 msgid "Android did not answer. Open the app once and come back"
 msgstr ""
 
-#: shell\src\ctl_settings.rs:1918
+#: shell\src\ctl_settings.rs:1921
 msgid "Wi-Fi did not come back: restart the phone"
 msgstr ""
 
@@ -5990,15 +6022,15 @@ msgstr ""
 msgid "Reboot to Recovery (demo)"
 msgstr ""
 
-#: shell\src\ctl_settings.rs:1998
+#: shell\src\ctl_settings.rs:2001
 msgid "Saved Wi-Fi networks and paired devices forgotten"
 msgstr ""
 
-#: shell\src\ctl_settings.rs:2012
+#: shell\src\ctl_settings.rs:2015
 msgid "App preferences reset, some apply after a restart"
 msgstr ""
 
-#: shell\src\ctl_settings.rs:2026
+#: shell\src\ctl_settings.rs:2029
 msgid "All data erased"
 msgstr ""
 

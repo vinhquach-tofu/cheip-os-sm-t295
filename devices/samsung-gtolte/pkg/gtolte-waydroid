@@ -25,6 +25,170 @@ LEGACY = {
     'system': 'fc600f3cfa994c8d5619386b7ef764307731102a4ebd854424487f7858a04d91',
     'vendor': '4a40747f9a9a5ecdc7d881cf546232a9a8ff68b90ecd489a90f6d6499175da21',
 }
+LEGACY_SYSTEM = 'lineage-17.1-20220723-VANILLA-waydroid_arm64-system.zip'
+LEGACY_PROPS_SHA = '813aff9ea032d7c5ab09442b1b2f431b4af6b6c32361e4e8e31322b6a29b127d'
+
+
+def heap_values(original, lite):
+    if hashlib.sha256(original).hexdigest() != LEGACY_PROPS_SHA:
+        raise ValueError('Unrecognized Android 10 system properties')
+    props = original
+    for key, value in (('heapgrowthlimit', '96m' if lite else '192m'),
+                       ('heapsize', '192m' if lite else '384m')):
+        props, count = re.subn(rb'^dalvik\.vm\.' + key.encode() + rb'=\d+m$',
+                               f'dalvik.vm.{key}={value}'.encode(), props, flags=re.M)
+        if count != 1:
+            raise ValueError('Unexpected legacy heap settings')
+    return props
+
+
+def ensure_tmp(home=None):
+    # Waydroid's app manager creates waydroid_tmp as the calling desktop
+    # user inside its data directory. That directory belongs to Android's
+    # media user (1000:1000, mode 0771), so uid 10000 cannot create it and
+    # "waydroid app install" fails with EACCES. Pre-create it for that user.
+    base = Path(home) if home is not None else Path('/home/cheip')
+    data = base / '.local/share/waydroid/data'
+    for path in (base / '.local', base / '.local/share', base / '.local/share/waydroid', data):
+        if path.is_symlink():
+            raise ValueError('Refusing symlinked Waydroid data directory')
+    if data.exists() and not data.is_dir():
+        raise ValueError('Waydroid data path is not a directory')
+    geteuid = getattr(os, 'geteuid', None)
+    root = callable(geteuid) and geteuid() == 0
+    if not data.exists():
+        data.mkdir(mode=0o771, parents=True)
+        if root:
+            os.chown(data, 1000, 1000)
+    tmp = data / 'waydroid_tmp'
+    if tmp.is_symlink() or (tmp.exists() and not tmp.is_dir()):
+        raise ValueError('Refusing symlinked Waydroid temporary directory')
+    if not tmp.exists():
+        tmp.mkdir(mode=0o775)
+    os.chmod(tmp, 0o775)
+    if root:
+        gid = data.stat().st_gid
+        os.chown(tmp, 10000, gid if gid else 1000)
+    return tmp
+
+
+def legacy_heap(lite, fresh=False):
+    # On 17.1 the system property file takes precedence over waydroid.prop.
+    # Use Waydroid's persistent overlay, never write to the downloaded image.
+    release = STATE / 'android-release'
+    if not fresh and (not release.exists() or release.read_text().strip() != LEGACY_SYSTEM):
+        return
+    cfg = configparser.ConfigParser(interpolation=None)
+    cfg.read(ROOT / 'waydroid.cfg')
+    if (not cfg.getboolean('waydroid', 'mount_overlays', fallback=False)
+            or cfg.get('waydroid', 'images_path', fallback='') != str(IMAGES)):
+        raise ValueError('Expected Cheip Android 10 images and Waydroid overlays')
+    target = ROOT / 'overlay/system/build.prop'
+    if target.parent.is_symlink() or target.is_symlink() or (ROOT / 'overlay_rw/system/system/build.prop').exists():
+        raise ValueError('Custom Android property overlay present')
+    with tempfile.TemporaryDirectory(dir=ROOT) as directory:
+        subprocess.run(['mount', '-o', 'ro,noload,nodev,nosuid,noexec,loop', str(IMAGES/'system.img'), directory], check=True)
+        try:
+            original = (Path(directory)/'system/build.prop').read_bytes()
+        finally:
+            subprocess.run(['umount', directory], check=True)
+    data = heap_values(original, lite)
+    if target.exists():
+        old = target.read_bytes()
+        if old == data:
+            return
+        if old != heap_values(original, not lite):
+            raise ValueError('Refusing to overwrite custom Android properties')
+    target.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=target.parent, delete=False) as out:
+        out.write(data)
+        os.fchmod(out.fileno(), 0o644)
+    os.replace(out.name, target)
+
+# These optional Android components are redundant on the tablet. Do not touch
+# WebView, the input method, telephony, the launcher or core account services.
+OPTIONAL = (
+    'com.android.dreams.basic', 'com.android.dreams.phototable',
+    'com.android.wallpaper.livepicker', 'com.android.wallpaperbackup',
+    'com.android.printspooler', 'com.android.printservice.recommendation',
+    'com.android.bips', 'com.android.egg', 'org.lineageos.eleven',
+    'org.lineageos.recorder', 'org.lineageos.audiofx',
+)
+
+
+def guest(*args):
+    cmd = ['lxc-attach', '-P', str(ROOT / 'lxc'), '-n', 'waydroid', '--clear-env',
+           '--', '/system/bin/' + args[0], *args[1:]]
+    return subprocess.run(cmd, text=True, stdout=subprocess.PIPE, check=True, timeout=15).stdout.strip()
+
+
+def guest_profile(restore=False):
+    # This profile is for new legacy images only. The package manager records
+    # per-user state. Re-enabling a package later must survive future boots.
+    marker = STATE / 'android-lite-packages.json'
+    release = STATE / 'android-release'
+    if not release.exists() or release.read_text().strip() != LEGACY_SYSTEM:
+        return
+    if not restore and not (STATE / 'android-lite').exists():
+        return
+    if marker.exists():
+        saved = json.loads(marker.read_text())
+        if saved.get('complete') and not restore:
+            return
+    elif restore:
+        return
+    else:
+        saved = {'packages': [], 'settings': {}, 'complete': False}
+
+    def save():
+        with tempfile.NamedTemporaryFile('w', dir=STATE, delete=False) as out:
+            json.dump(saved, out, sort_keys=True)
+        os.replace(out.name, marker)
+
+    if guest('getprop', 'sys.boot_completed') != '1' or guest('getprop', 'ro.build.version.sdk') != '29':
+        raise RuntimeError('Expected a booted Android 10 guest')
+    keys = ('window_animation_scale', 'transition_animation_scale', 'animator_duration_scale')
+    def inventory(flag):
+        return {p[8:] for p in guest('cmd','package','list','packages',flag,'--user','0').splitlines()
+                if p.startswith('package:')}
+
+    if restore:
+        for name in saved['packages']:
+            if name in OPTIONAL:
+                guest('cmd','package','default-state','--user','0',name)
+        for key, value in saved['settings'].items():
+            if key in keys:
+                if value == 'null':
+                    guest('cmd','settings','delete','global',key)
+                else:
+                    guest('cmd','settings','put','global',key,value)
+        if set(saved['packages']) & inventory('-d'):
+            raise RuntimeError('Some packages remain disabled')
+        saved = {'packages': [], 'settings': {}, 'complete': True, 'restored': True}
+        save()
+        return
+    enabled = inventory('-e')
+    if 'android' not in enabled:
+        raise RuntimeError('Android package manager is unavailable')
+    for key in keys:
+        if key not in saved['settings']:
+            saved['settings'][key] = guest('cmd','settings','get','global',key)
+            save()
+        guest('cmd','settings','put','global',key,'0.5')
+        if guest('cmd','settings','get','global',key) != '0.5':
+            raise RuntimeError('Cannot apply ' + key)
+    for name in OPTIONAL:
+        if name not in enabled:
+            continue
+        if name not in saved['packages']:
+            saved['packages'].append(name)
+            save()
+        guest('cmd','package','disable-user','--user','0',name)
+    if set(saved['packages']) - inventory('-d'):
+        raise RuntimeError('Incomplete Lite package changes')
+    saved['complete'] = True
+    save()
+    print('Disabled optional Android 10 components:', ', '.join(saved['packages']))
 
 
 def candidates(kind, entries, legacy):
@@ -151,6 +315,7 @@ def install(legacy):
     if cfg.exists() or any(p.exists() and any(p.iterdir()) for p in (
             images, ROOT / 'images', Path('/usr/share/waydroid-extra/images'))):
         raise ValueError('Existing Android installation: an in-place downgrade is not supported')
+    ensure_tmp()
     feeds = {}
     for kind, suffix in FEEDS.items():
         with urllib.request.urlopen('https://ota.waydro.id/' + suffix + '.json', timeout=25) as response:
@@ -176,12 +341,15 @@ def install(legacy):
             subprocess.run(['waydroid', 'init', '-i', str(images)], check=True, timeout=240)
             configure(cfg, (STATE / 'android-soft').exists())
             subprocess.run(['waydroid', 'upgrade', '--offline'], check=True, timeout=240)
+            if legacy:
+                legacy_heap(True, fresh=True)
         except Exception:
             images.rename(stage)
             if cfg.is_file():
                 cfg.rename(cache / 'failed-init.cfg')
             raise
         (STATE / 'android-lite').touch()
+        (STATE / 'android-lite-packages.json').unlink(missing_ok=True)
         (STATE / 'android-release').write_text(pair['system']['filename'] + '\n')
         for kind, item in pair.items():
             (cache / (kind + '-' + item['id'] + '.zip')).unlink(missing_ok=True)
@@ -190,13 +358,23 @@ def install(legacy):
 if __name__ == '__main__':
     if os.uname().machine != 'aarch64' or b'samsung,gtolte' not in Path('/proc/device-tree/compatible').read_bytes().split(b'\0'):
         sys.exit('SM-T295 only')
-    if sys.argv[1:] == ['tune']:
+    if sys.argv[1:] in (['guest-lite'], ['restore-guest']):
+        import fcntl
+        with open('/run/cheip-waydroid.lock', 'a') as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            guest_profile(sys.argv[1] == 'restore-guest')
+    elif sys.argv[1:] == ['tune']:
+        ensure_tmp()
+        legacy_heap(True)
         configure(ROOT / 'waydroid.cfg', (STATE / 'android-soft').exists())
         (STATE / 'android-lite').touch()
+    elif sys.argv[1:] in (['heap', 'lite'], ['heap', 'full']):
+        ensure_tmp()
+        legacy_heap(sys.argv[2] == 'lite')
     elif sys.argv[1:] in (['current'], ['legacy10']):
         import fcntl
         with open('/run/cheip-waydroid.lock', 'a') as lock:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             install(sys.argv[1] == 'legacy10')
     else:
-        sys.exit('Usage: gtolte-waydroid current|legacy10|tune')
+        sys.exit('Usage: gtolte-waydroid current|legacy10|tune|guest-lite|restore-guest|heap {lite|full}')

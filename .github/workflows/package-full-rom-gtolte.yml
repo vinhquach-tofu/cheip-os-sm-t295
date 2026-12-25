@@ -47,8 +47,9 @@ jobs:
           gh release download gtolte-dev -D work/dl -p "gtolte-changelog.txt" || true
           (cd work/dl && sha256sum -c cheip-shell-aarch64-skia.sha256 gtolte-system-scripts.tar.gz.sha256 gtolte-kernel-7.2.8.tar.gz.sha256)
           python3 -B devices/samsung-gtolte/release/test_verify_install.py -v
+          python3 -B devices/samsung-gtolte/release/test_waydroid.py -v
           install -m 755 devices/samsung-gtolte/release/verify-install.py work/out/verify-install.py
-          python3 -B work/out/verify-install.py --make-reference work/dl > work/out/gtolte-install.json
+          test "$(tar -xOzf work/dl/gtolte-system-scripts.tar.gz ./var/lib/cheip/gtolte-source)" = "$GITHUB_SHA"
           tar -xzf work/dl/gtolte-kernel-7.2.8.tar.gz -C work/kernel
           ls -lh work/dl/
 
@@ -75,6 +76,9 @@ jobs:
           fi
 
           sudo python3 devices/samsung-gtolte/release/prepare-boot.py work/mnt_cache
+          if grep -iqE '^[[:space:]]*(kernel|linux)[[:space:]]+/Image[[:space:]]*$' work/mnt_cache/extlinux/extlinux.conf; then
+            sudo cmp work/kernel/boot/Image work/mnt_cache/Image
+          fi
 
           sudo dd if=/dev/zero of=work/mnt_cache/.zero bs=1M 2>/dev/null || true
           sudo rm -f work/mnt_cache/.zero
@@ -163,7 +167,7 @@ jobs:
             sudo mount "$LOOP_P2" work/mnt_root
             FREE_KB=$(df -Pk work/mnt_root | awk 'NR==2 {print $4}')
             echo "userdata p2 free space before patch: ${FREE_KB} KiB"
-            if [ "$FREE_KB" -lt 180000 ]; then
+            if [ "$FREE_KB" -lt 425000 ]; then
               echo "Expanding userdata.raw by +256 MiB to keep plenty of headroom..."
               sudo umount work/mnt_root
               sudo losetup -d "$LOOP_P2"
@@ -188,7 +192,7 @@ jobs:
             LOOP_P2=$(sudo losetup -f --show work/userdata.raw)
             sudo mount "$LOOP_P2" work/mnt_root
             FREE_KB=$(df -Pk work/mnt_root | awk 'NR==2 {print $4}')
-            if [ "$FREE_KB" -lt 180000 ]; then
+            if [ "$FREE_KB" -lt 425000 ]; then
               sudo umount work/mnt_root
               sudo losetup -d "$LOOP_P2"
               LOOP_P2=""
@@ -220,15 +224,44 @@ jobs:
 
           # 3. Update system scripts & PC companion scripts
           sudo tar -xzf work/dl/gtolte-system-scripts.tar.gz -C work/mnt_root
+          docker run --rm -v "$PWD/work/mnt_root:/target" \
+            -v "$PWD/devices/samsung-gtolte/release/install-native-media.sh:/install-media:ro" \
+            alpine:edge sh /install-media
+          sudo python3 -B work/out/verify-install.py --media-root work/mnt_root > work/out/gtolte-media.json
+          cp work/out/gtolte-media.json work/dl/
+          python3 -B work/out/verify-install.py --make-reference work/dl > work/out/gtolte-install.json
+          sudo install -Dm644 work/out/gtolte-install.json work/mnt_root/usr/share/cheip/gtolte-install.json
+          sudo python3 -B - "$MNT_BOOT" <<'PY'
+          from pathlib import Path
+          import hashlib, json, sys
+          root = Path('work/mnt_root')
+          manifest = json.loads((root/'usr/share/cheip/gtolte-install.json').read_bytes())
+          for key, expected in manifest['files'].items():
+              path = Path(sys.argv[1])/'vmlinuz' if key == 'boot/vmlinuz' else root/key
+              assert path.is_file() and not path.is_symlink(), key
+              with path.open('rb') as data:
+                  assert hashlib.file_digest(data, 'sha256').hexdigest() == expected, key
+          print('Verified every release manifest entry in the assembled filesystem:', len(manifest['files']))
+          PY
 
           # Check that the previous shell release was not accidentally reused.
-          for file in cheip-helper gtolte-tune gtolte-waydroid gtolte-firmware cheip-sleep; do
+          for file in cheip-helper cheip-session cheip-usb cheip-webdrop; do
             dest="work/mnt_root/usr/libexec/cheip/$file"
             test -x "$dest"
-            src="devices/samsung-gtolte/pkg/$file"
-            if [ "$file" = cheip-helper ]; then src="system/$file"; fi
-            cmp "$src" "$dest"
+            cmp "system/$file" "$dest"
           done
+          for file in gtolte-tune gtolte-waydroid gtolte-firmware cheip-sleep gtolte-pc-display gtolte-mirror; do
+            dest="work/mnt_root/usr/libexec/cheip/$file"
+            test -x "$dest"
+            cmp "devices/samsung-gtolte/pkg/$file" "$dest"
+          done
+          cmp devices/samsung-gtolte/pkg/Install-Windows-60fps.bat work/mnt_root/usr/share/cheip/pc-companion/Install-Windows-60fps.bat
+          test -x work/mnt_root/usr/share/cheip/pc-companion/Install-Linux-60fps.sh
+          cmp devices/samsung-gtolte/pkg/Install-Linux-60fps.sh work/mnt_root/usr/share/cheip/pc-companion/Install-Linux-60fps.sh
+          cmp devices/samsung-gtolte/pkg/sshd.pam work/mnt_root/etc/pam.d/sshd
+          test -x work/mnt_root/usr/libexec/cheip/verify-install.py
+          cmp devices/samsung-gtolte/release/verify-install.py work/mnt_root/usr/libexec/cheip/verify-install.py
+          cmp devices/samsung-gtolte/release/VERIFY.md work/mnt_root/usr/share/doc/cheip/VERIFY.md
           for sensor in hi846 gc2375h gc8034; do
             cmp "devices/samsung-gtolte/pkg/softisp-$sensor.yaml" "work/mnt_root/usr/share/libcamera/ipa/softisp/$sensor.yaml"
           done
@@ -249,6 +282,7 @@ jobs:
           sudo rm -f work/mnt_root/var/lib/cheip/saver
           awk '{print $1}' work/dl/cheip-shell-aarch64-skia.sha256 | sudo tee work/mnt_root/var/lib/cheip/gtolte-shell.sha256 >/dev/null
           awk '{print $1}' work/dl/gtolte-system-scripts.tar.gz.sha256 | sudo tee work/mnt_root/var/lib/cheip/gtolte-scripts.sha256 >/dev/null
+          awk '{print $1}' work/dl/gtolte-kernel-7.2.8.tar.gz.sha256 | sudo tee work/mnt_root/var/lib/cheip/gtolte-kernel.sha256 >/dev/null
           printf 'Built %s (%s)\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${GITHUB_SHA:-manual}" | sudo tee work/mnt_root/etc/cheip-full-release >/dev/null
 
           # 6. Zero unused blocks for smaller sparse/ZIP size
@@ -332,7 +366,11 @@ jobs:
           pigz -6 -c work/userdata.raw > work/twrp/payload/userdata.img.gz
           cp work/dl/lk2nd-msm8952-gtolte.img work/twrp/payload/lk2nd-msm8952-gtolte.img
           cp work/kernel/boot/dtbs/qcom/sdm429-samsung-gtolte-jd9367.dtb work/twrp/payload/sdm429-samsung-gtolte-jd9367.dtb
-          (cd work/twrp && zip -0 -q -r ../out/Cheip-OS-SM-T295-TWRP-Flashable-Latest.zip META-INF payload)
+          mkdir -p work/twrp/verification work/pc/verification
+          for target in work/twrp/verification work/pc/verification; do
+            cp work/out/verify-install.py work/out/gtolte-install.json work/out/gtolte-media.json devices/samsung-gtolte/release/VERIFY.md "$target/"
+          done
+          (cd work/twrp && zip -0 -q -r ../out/Cheip-OS-SM-T295-TWRP-Flashable-Latest.zip META-INF payload verification)
           rm -rf work/twrp work/cache.raw work/userdata.raw
 
           # 2. 1-Click PC All-in-One ZIP (Windows + Linux + Odin lk2nd/vbmeta + ready .simg files)
@@ -357,7 +395,8 @@ jobs:
             cheip-gtolte-cache.simg.xz \
             cheip-gtolte-userdata.simg.xz \
             cheip-gtolte-boot-ili9881c.img \
-            cheip-gtolte-boot-jd9367.img > SHA256SUMS-cheip.txt)
+            cheip-gtolte-boot-jd9367.img \
+            verify-install.py gtolte-install.json gtolte-media.json > SHA256SUMS-cheip.txt)
           (cd work/out && sha256sum -c SHA256SUMS-cheip.txt)
           python3 - << 'PY'
           from pathlib import Path
@@ -371,6 +410,8 @@ jobs:
                   expected = ({'META-INF/com/google/android/update-binary', 'payload/userdata.img.gz', 'payload/cache.img.gz'}
                       if 'TWRP' in path.name else {'1-Click-Install-Windows.bat', '1-Click-Install-Linux.sh', 'images/cheip-gtolte-userdata.simg', 'images/cheip-gtolte-cache.simg'})
                   assert not (expected - names), expected - names
+                  for item in ('verify-install.py', 'gtolte-install.json', 'gtolte-media.json'):
+                      assert archive.read('verification/' + item) == (Path('work/out') / item).read_bytes(), item
                   print(path.name, 'CRC and contents verified')
           PY
           ls -lh work/out/
@@ -389,6 +430,7 @@ jobs:
             work/out/cheip-gtolte-boot-jd9367.img \
             work/out/verify-install.py \
             work/out/gtolte-install.json \
+            work/out/gtolte-media.json \
             work/out/SHA256SUMS-cheip.txt \
             --clobber
 
@@ -409,7 +451,9 @@ jobs:
 
           The default panel is ILI9881C. The JD9367 panel requires its matching device tree. The optional GC8034 camera module also needs its matching device tree. Boot and hardware behavior still require testing on each variant.
 
-          The release includes Linux 7.2.8 and the Cheip Skia shell. Android apps require a separate Waydroid download. The optional Android 10 build dates from 2022 and does not supply hardware-backed attestation. See the device README for tested limits and setup details.
+          Both packages include Linux 7.2.8, Freedreno OpenGL ES settings, the Cheip shell, CJK fallback font and Waydroid Lite setup. Check [device notes](https://github.com/vinhquach-tofu/cheip-os-sm-t295/blob/__COMMIT__/devices/samsung-gtolte/README.md) before using Android. The Android 10 images date from 2022 and do not supply hardware-backed attestation.
+
+          Pipeline 4.1.0, Clapper, yt-dlp and mpv are preinstalled as native Linux software. Open Pipeline from the launcher for YouTube. Internet service is required.
 
           Change the initial device and SSH passwords after installation.
 

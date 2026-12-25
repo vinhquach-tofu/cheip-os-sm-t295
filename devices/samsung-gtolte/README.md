@@ -30,13 +30,21 @@ The `qcom-smgr-accel` and `qcom-smgr-prox` devices expose buffered IIO channels.
 
 Settings → Device Info reads the active device tree and kernel interfaces. A configured camera is not proof of a working stream. PMI632 `health` describes the battery's operating state, not wear. Compare `charge_full` with `charge_full_design` under `/sys/class/power_supply/pmi632-battery/`; the initial design copy cannot establish wear. This driver does not expose `cycle_count`.
 
-## Android apps: Lite and legacy Android 10
+## Android apps: Android 10 Super Lite default and newer Lite images
 
-Start from **Settings → Android apps** with Wi-Fi and several GB of free space. Fresh SM-T295 installations download a matched ARM64 Vanilla and Mainline pair from the Waydroid OTA catalog. The default chooses the newest common build date for LineageOS 20 or later. The optional **Android 10 Super Lite (legacy)** switch pins both LineageOS 17.1 archives to 23 July 2022. That legacy image lacks current security patches and some modern apps require newer Android versions. The installer rejects an existing installation rather than overwriting apps or downgrading data.
+Start from **Settings → Android apps** with Wi-Fi and several GB of free space. On fresh SM-T295 installations the **Android 10 Super Lite (legacy)** switch is on by default: the installer downloads the matched ARM64 LineageOS 17.1 Vanilla and Mainline pair from the Waydroid OTA catalog, pinned to 23 July 2022, and verifies both SHA-256 hashes before unpacking. Turn the switch off to choose the newest common build date for LineageOS 20 or later instead. Android 10 lacks current security patches and some modern apps require newer Android versions. The installer rejects an existing installation rather than overwriting apps or downgrading data.
 
-The installer checks the OTA SHA-256 before unpacking each image and uses Waydroid's preinstalled path to keep the pair together. Switching releases requires a separately backed-up clean installation. Automatic image upgrades are not available on the preinstalled path. No Android disk image is included in the Cheip release. Settings apply a 192 MB heap limit, 96 MB growth limit, two compiler threads and reduced effects. The software renderer fallback remains available.
+The installer checks the OTA SHA-256 before unpacking each image and uses Waydroid's preinstalled path to keep the pair together. Switching releases requires a separately backed-up clean installation. Automatic image upgrades are not available on the preinstalled path. No Android disk image is included in the Cheip release. Settings apply a 192 MB heap limit, 96 MB growth limit, two compiler threads and reduced effects. Android 10 ignores heap properties supplied only through `waydroid.prop`, so the installer writes the two heap lines to Waydroid's persistent `/system/build.prop` overlay without modifying the downloaded images. The software renderer fallback remains available.
 
 Waydroid runs in a Linux container. It cannot provide Samsung's hardware root of trust, lock the host bootloader, or guarantee Play Integrity, wallet or banking-app compatibility. No attestation status is synthesized. A successful download does not establish compatibility with the current Waydroid runtime: verify container boot, input, audio and app launches on the tablet before relying on the legacy image.
+
+On the tested SM-T295, the Android 10 pair booted to `sys.boot_completed=1` with the Lite profile, reporting `ro.config.low_ram=true`, a 96 MB heap growth limit and a 192 MB heap limit from the persistent overlay. Optional wallpaper, print, dream and media apps are disabled once through the guest package manager and can be restored; re-enabling a package is preserved across later boots. The desktop user's `waydroid_tmp` directory is prepared so APK installs do not fail with a permission error. Android guest files are created separately on first setup and are not part of the Cheip release reference.
+
+## Pipeline: native video search and playback
+
+The full SM-T295 image includes Pipeline 4.1.0-r0, the Clapper GStreamer player and its yt-dlp enhancer, Python loader, yt-dlp and mpv. Open **Pipeline** in the launcher or find it under **Video** in the Linux Store. The desktop ID and icon are `de.schmidhuberj.tubefeeder`; the executable is `tubefeeder`. Internet access and a working upstream video service are required for YouTube. Pipeline is independent of Android.
+
+On the test tablet the GTK Wayland window appeared with Cairo at about 172 MiB PSS after eight seconds. This was a launch measurement, not playback memory. The hardware GStreamer H.264 decoder returned `EIO`; `avdec_h264` and mpv decoded the 480×270 H.264 sample to the end. The mpv OpenGL Wayland test reported llvmpipe and timed out with the display off. The launcher selects Cairo and libav H.264 for Pipeline only. These results do not demonstrate accelerated video decoding or online playback.
 
 ## Boot and performance
 
@@ -44,7 +52,15 @@ The full image sets `quiet splash loglevel=3` and hides the framebuffer cursor i
 
 The Samsung unlock screen is consistent with an earlier, vendor-signed boot stage. The tablet identifies its secondary loader as `lk2nd-msm8952 next-b1a546b-20261215-dirty`. The generic Qualcomm warning in `app/aboot/aboot.c` is guarded by `VERIFIED_BOOT`; [lk2nd's project configuration](https://github.com/msm8916-mainline/lk2nd/blob/b1a546b/lk2nd/project/base.mk) rejects that setting. The exact vendor stage cannot be proven from Linux alone. This port does not modify Samsung's signed bootloader or claim to hide its warning.
 
-The tablet uses schedutil, simple_ondemand and mq-deadline when available, with stock frequency tables and the user's thermal profile. The shell sets an LZ4 zram default of 2 GiB at priority 100 on fresh setup, retaining existing active swap. The tested tablet also had a 1 GiB swapfile at priority 10. The tuned eMMC expiration targets are 100 ms for reads and 1000 ms for writes. These are queue targets, not measured latency. The boot worker skips Lumia-specific device retries and favors the shell's main thread over background jobs. A Vulkan loader was present but no Vulkan ICD was installed on the test system, so the Skia package uses OpenGL with the existing fallback paths.
+The tablet uses schedutil, simple_ondemand and mq-deadline when available, with stock frequency tables and the user's thermal profile. The shell sets an LZ4 zram default of 2 GiB at priority 100 on fresh setup, retaining existing active swap. The tested tablet also had a 1 GiB swapfile at priority 10. The tuned eMMC expiration targets are 100 ms for reads and 1000 ms for writes. These are queue targets, not measured latency. The boot worker skips Lumia-specific device retries and favors the shell's main thread over background jobs.
+
+### Renderer on the tested LTE tablet
+
+The SDM429 GPU is commonly listed as Adreno 504. The running device tree reports `qcom,adreno-505.0` and Mesa identifies the GPU as `FD505`. On kernel `7.2.8-gtolte`, Mesa 26.3.2 exposed Freedreno OpenGL ES 3.1 on GBM and surfaceless EGL. Four offscreen clears and pixel readbacks passed. The pre-update shell used `linuxkms-femtovg` on the GPU. The separate Wayland EGL probe reported llvmpipe, so a GPU-accelerated shell does not establish acceleration for every client.
+
+The signed Alpine `mesa-vulkan-freedreno` 26.3.2-r0 package was tested in isolation with `vulkan-tools` 1.4.372-r0 and loader 1.4.360. `vulkaninfo --summary` returned `VK_ERROR_INITIALIZATION_FAILED`: Turnip reported Adreno 505 as unsupported. `vkcube` found no accessible devices. [Mesa's Turnip documentation](https://docs.mesa3d.org/drivers/freedreno.html#turnip) excludes A5xx. The `mesa-vulkan-swrast` control enumerated only a CPU device (llvmpipe); the three-frame cube run timed out with the screen off. Neither driver is selected by the ROM. The release shell uses Skia OpenGL with a bounded shader cache and a FemtoVG fallback. Software rendering is reserved for recovery.
+
+The full image and script update also deliver a shared Noto Sans CJK Regular collection and its SIL Open Font License. This covers Chinese, Japanese and Korean without installing separate sets of font weights. The verifier checks the installed collection against the release.
 
 ## Mobile and Wi-Fi networks
 

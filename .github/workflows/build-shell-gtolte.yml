@@ -22,8 +22,19 @@ jobs:
           VER="$(tr -d ' \n' < RELEASE)"
           sed -i "0,/^version = .*/s//version = \"$VER\"/" shell/Cargo.toml
 
-      - name: Alpine edge aarch64 sysroot
+      - name: Alpine v3.25 aarch64 sysroot
         run: sh scripts/cross-sysroot.sh "$PWD/sysroot"
+
+      - name: Stage one shared CJK regular font and its OFL license
+        run: |
+          set -eu
+          base=https://raw.githubusercontent.com/notofonts/noto-cjk/f8d157532fbfaeda587e826d4cd5b21a49186f7c/Sans
+          curl -fsSL --retry 3 "$base/OTC/NotoSansCJK-Regular.ttc" -o NotoSansCJK-Regular.ttc
+          curl -fsSL --retry 3 "$base/LICENSE" -o OFL.txt
+          echo 'b76b0433203017ca80401b2ee0dd69350349871c4b19d504c34dbdd80541690a  NotoSansCJK-Regular.ttc' | sha256sum -c -
+          echo '6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2  OFL.txt' | sha256sum -c -
+          install -Dm644 NotoSansCJK-Regular.ttc pkgscripts/usr/share/fonts/cheip/NotoSansCJK-Regular.ttc
+          install -Dm644 OFL.txt pkgscripts/usr/share/licenses/cheip-noto-cjk/OFL.txt
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -88,12 +99,14 @@ jobs:
           cd .. && sha256sum cheip-shell-aarch64-skia > cheip-shell-aarch64-skia.sha256
           mkdir -p pkgscripts/usr/libexec/cheip pkgscripts/etc/init.d pkgscripts/usr/share/cheip/pc-companion pkgscripts/usr/share/libcamera/ipa/softisp
           install -m 755 system/cheip-helper pkgscripts/usr/libexec/cheip/cheip-helper
+          install -m 755 system/cheip-session pkgscripts/usr/libexec/cheip/cheip-session
           install -m 755 system/cheip-usb pkgscripts/usr/libexec/cheip/cheip-usb
           install -m 755 system/cheip-webdrop pkgscripts/usr/libexec/cheip/cheip-webdrop
           install -m 755 devices/samsung-gtolte/pkg/gtolte-firmware pkgscripts/usr/libexec/cheip/gtolte-firmware
           install -m 755 devices/samsung-gtolte/pkg/gtolte-waydroid pkgscripts/usr/libexec/cheip/gtolte-waydroid
           install -m 755 devices/samsung-gtolte/pkg/gtolte-tune pkgscripts/usr/libexec/cheip/gtolte-tune
           install -Dm644 devices/samsung-gtolte/pkg/shell.env pkgscripts/var/lib/cheip/shell.env
+          install -Dm644 devices/samsung-gtolte/pkg/sshd.pam pkgscripts/etc/pam.d/sshd
           touch pkgscripts/var/lib/cheip/shell-skia
           install -m 755 devices/samsung-gtolte/pkg/gtolte-firmware.initd pkgscripts/etc/init.d/gtolte-firmware
           install -m 755 devices/samsung-gtolte/pkg/cheip-sleep pkgscripts/usr/libexec/cheip/cheip-sleep
@@ -106,9 +119,53 @@ jobs:
             install -m644 "devices/samsung-gtolte/pkg/softisp-$sensor.yaml" "pkgscripts/usr/share/libcamera/ipa/softisp/$sensor.yaml"
           done
           install -m 755 system/cheip-shell.initd pkgscripts/etc/init.d/cheip-shell
+          printf '%s\n' "$GITHUB_SHA" > pkgscripts/var/lib/cheip/gtolte-source
+          install -Dm755 devices/samsung-gtolte/release/verify-install.py pkgscripts/usr/libexec/cheip/verify-install.py
+          install -Dm644 devices/samsung-gtolte/release/VERIFY.md pkgscripts/usr/share/doc/cheip/VERIFY.md
           tar --owner=0 --group=0 -czf gtolte-system-scripts.tar.gz -C pkgscripts .
           sha256sum gtolte-system-scripts.tar.gz > gtolte-system-scripts.tar.gz.sha256
-          git log -n 6 --pretty=format:"• %s (%ad)" --date=short > gtolte-changelog.txt
+          cat > gtolte-changelog.txt <<'EOF'
+Cheip OS for SM-T295 (samsung-gtolte) - gtolte-dev
+
+This update delivers the Skia shell, system scripts and changelog through
+Settings > System > Updates. The new Alpine media packages (Pipeline,
+mpv, yt-dlp, Clapper, gst-libav, py3-pillow) are preinstalled only in
+the complete ROM ZIPs; the small OTA does not add Alpine packages. The
+Android 10 Waydroid images are also delivered by the complete ROM ZIPs,
+or can be installed once through Settings > Android apps.
+
+Fixes and improvements:
+- PC to tablet USB display: the USB NCM peer address is detected
+  dynamically, the mirror/PC hub starts on port 8081, and the tablet
+  receiver accepts acknowledged JPEG frames over TCP port 5600 from the
+  matching Windows or Linux sender. Selecting an existing monitor mirrors
+  it; extending the desktop needs a separately installed trusted signed
+  virtual display driver. Sustained frame rate and audio were not verified
+  on hardware.
+- Waydroid: stopping Android no longer restarts it behind your back, the
+  Android 10 image defaults to Lite (Full needs the explicit marker), and
+  waydroid_tmp is prepared so APK installs work for the desktop user.
+- USB HID: full keyboard with F1-F12 and sticky Ctrl/Shift/Alt/GUI
+  modifiers, plus a touchpad with drag, acceleration and sensitivity and
+  scroll sliders. The touchpad uses cached hidg handles and an ordered
+  worker.
+- Wi-Fi stays off after you turn it off: radio restarts and periodic sync
+  respect the saved preference and airplane mode instead of switching
+  Wi-Fi back on.
+- RAM and process cleanup: browser links now use the tracked app launcher,
+  SSH logins no longer start extra keyring daemons, and stale PC display
+  helper processes are removed.
+
+Notes:
+- Pipeline 4.1.0-r0, yt-dlp, mpv, Clapper and the Clapper yt-dlp enhancer
+  are installed natively on SM-T295. Pipeline uses Cairo and libav H.264
+  here; accelerated video decode is not claimed.
+- The Android 10 (LineageOS 17.1 VANILLA + MAINLINE) images are an explicit
+  legacy choice and need the full ROM ZIP or one-time setup. They lack
+  current security patches and do not provide Samsung hardware attestation.
+- Hardware Freedreno OpenGL ES remains the default renderer; CPU Vulkan
+  (Lavapipe) is never enabled.
+EOF
 
       - uses: actions/upload-artifact@v4
         with:

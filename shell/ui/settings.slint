@@ -1020,7 +1020,7 @@ export component SettingsApp inherits Rectangle {
         if Sys.gtolte && !Sys.android-ready && !ap.busy: SwitchItem {
             first: true; last: true;
             label: @tr("Android 10 Super Lite (legacy)");
-            detail: @tr("Fresh setup only. July 2022 image with outdated security patches. Leave off for the newer Lite image.");
+            detail: @tr("Fresh setup only. July 2022 image with outdated security patches. Turn off for the newer Lite image.");
             on: Sys.android-legacy;
             toggled(v) => { Sys.android-legacy = v; }
         }

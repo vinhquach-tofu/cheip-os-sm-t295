@@ -1,86 +1,88 @@
 @echo off
-setlocal EnableDelayedExpansion
-title Cheip OS SM-T295 - 60 FPS Secondary Display Setup (Windows)
-
-echo ========================================================================
-echo   Cheip OS (SM-T295) - PC to Tablet 60 FPS Display Installer (Windows)
-echo   Uses USB NCM 172.16.42.1 + Virtual Display Driver (IDD) + Sunshine
-echo   Zero ADB / Zero USB driver conflict!
-echo ========================================================================
-echo.
-
-:: Check admin privileges for Virtual Display Driver (IDD) installation
-net session >nul 2>&1
-if %errorlevel% neq 0 (
-    echo [!] Please right-click this script and choose "Run as administrator".
-    echo     (Admin is needed once to install the Virtual Display Driver IDD.)
-    pause
-    exit /b 1
-)
-
-echo [1/4] Checking USB NCM connection to Samsung Tab A 8.0 (172.16.42.1)...
-ping -n 1 -w 1200 172.16.42.1 >nul 2>&1
-if %errorlevel% equ 0 (
-    echo   [OK] Tablet reachable over USB cable at 172.16.42.1!
-) else (
-    echo   [NOTE] 172.16.42.1 not responding yet. Connect USB cable and assign
-    echo          "Microsoft -> UsbNcm Host Device" in Device Manager if needed.
-)
-
-echo.
-echo [2/4] Installing Virtual Display Driver (MttVDD / IDD) and Sunshine via winget...
-where winget >nul 2>&1
-if %errorlevel% neq 0 (
-    echo   [!] winget not found. Install manually:
-    echo       1. Virtual Display Driver: https://github.com/VirtualDrivers/Virtual-Display-Driver/releases
-    echo       2. Sunshine:               https://github.com/LizardByte/Sunshine/releases
-    pause
-    exit /b 1
-)
-
-winget install --id LizardByte.Sunshine --exact --accept-package-agreements --accept-source-agreements
-echo.
-echo   Downloading latest Virtual Display Driver (IDD) option list...
-set "VDD_DIR=%SystemDrive%\IddSampleDriver"
-if not exist "%VDD_DIR%" mkdir "%VDD_DIR%"
-(
-    echo 1
-    echo 1280, 800, 60
-    echo 800, 1280, 60
-) > "%VDD_DIR%\option.txt"
-echo   [OK] Wrote SM-T295 native 1280x800@60 and 800x1280@60 modes to %VDD_DIR%\option.txt
-
-echo.
-echo [3/4] Configuring Sunshine low-latency profile for SM-T295...
-set "SUN_CFG=%ProgramFiles%\Sunshine\config\sunshine.conf"
-if exist "%ProgramFiles%\Sunshine\config" (
-    findstr /C:"cheip_gtolte" "%SUN_CFG%" >nul 2>&1 || (
-        >> "%SUN_CFG%" echo.
-        >> "%SUN_CFG%" echo # cheip_gtolte SM-T295 60 FPS low-latency preset
-        >> "%SUN_CFG%" echo min_threads = 2
-        >> "%SUN_CFG%" echo fps = [60]
-        >> "%SUN_CFG%" echo resolutions = [1280x800, 800x1280]
-        >> "%SUN_CFG%" echo lan_encryption_mode = 0
-    )
-    echo   [OK] Updated %SUN_CFG%
-) else (
-    echo   [NOTE] Start Sunshine once, then re-run or open https://localhost:47990
-)
-
-echo.
-echo [4/4] Installing Virtual Display Driver (if not installed)...
-winget install --id VirtualDrivers.Virtual-Display-Driver --accept-package-agreements --accept-source-agreements >nul 2>&1
-if %errorlevel% neq 0 (
-    echo   [NOTE] Opening Virtual-Display-Driver releases page in browser for 1-click MSI...
-    start "" "https://github.com/VirtualDrivers/Virtual-Display-Driver/releases/latest"
-)
-
-echo.
-echo ========================================================================
-echo   SETUP COMPLETE!
-echo   1. Open Sunshine Web UI: https://localhost:47990
-echo   2. Select the Virtual Display (1280x800 @ 60 Hz) in Windows Display Settings.
-echo   3. On your Tab A 8.0, open Gadgets -^> PC -^> Secondary Monitor / Start 60 FPS
-echo      (or open http://172.16.42.1:8081/mirror on PC to control the tablet!).
-echo ========================================================================
-pause
+setlocal
+set "CHEIP_SENDER=%~f0"
+set "CHEIP_TEST="
+if /i "%~1"=="test" set "CHEIP_TEST=1"
+powershell.exe -NoProfile -Command "$body = [IO.File]::ReadAllText($env:CHEIP_SENDER); & ([scriptblock]::Create(($body -split '(?m)^:PowerShell\r?$',2)[1]))"
+set "result=%errorlevel%"
+if not defined CHEIP_TEST pause
+exit /b %result%
+:PowerShell
+# The historical filename is kept for the tablet's PC companion links.
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
+Add-Type -MemberDefinition '[System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool SetProcessDPIAware();' -Name Display -Namespace Cheip
+[void][Cheip.Display]::SetProcessDPIAware()
+Write-Host 'Cheip USB display - Windows to SM-T295 (TCP 5600)'
+Write-Host 'Connect USB, then open Gadgets > PC > Start USB on the tablet.'
+Write-Host 'For Extend, install a trusted signed virtual display driver and enable Extend in Windows Display Settings first.'
+Write-Host 'Selecting an existing monitor mirrors it. Only the selected display is sent. Press Ctrl+C to end.'
+$test = $env:CHEIP_TEST -eq '1'
+if (!$test) {
+    $screens = [Windows.Forms.Screen]::AllScreens
+    for ($i=0; $i -lt $screens.Length; $i++) {
+        $s = $screens[$i]
+        Write-Host ("{0}: {1} {2} primary={3}" -f ($i+1),$s.DeviceName,$s.Bounds,$s.Primary)
+    }
+    $choice = Read-Host 'Enter a display number to share, T for a test pattern, or Enter to cancel'
+    if (!$choice) { return }
+    $test = $choice -eq 'T'
+    if (!$test) {
+        if ($choice -notmatch '^[1-9][0-9]?$' -or [int]$choice -gt $screens.Length) { throw 'Invalid display number' }
+        $screen = $screens[[int]$choice - 1]
+        $bounds = $screen.Bounds
+        $source = [Drawing.Bitmap]::new($bounds.Width,$bounds.Height)
+        $capture = [Drawing.Graphics]::FromImage($source)
+    }
+}
+if ($test) { $width=960; $height=600 } else {
+    $ratio = [Math]::Min(1.0, [Math]::Min(960.0 / [Math]::Max($bounds.Width,$bounds.Height),600.0 / [Math]::Min($bounds.Width,$bounds.Height)))
+    $width=[int]($bounds.Width*$ratio); $height=[int]($bounds.Height*$ratio)
+}
+$image = [Drawing.Bitmap]::new($width,$height)
+$graphics = [Drawing.Graphics]::FromImage($image)
+$jpeg = [IO.MemoryStream]::new()
+$tcp = [Net.Sockets.TcpClient]::new()
+$tcp.NoDelay = $true
+$tcp.SendTimeout = 5000
+$tcp.ReceiveTimeout = 5000
+try {
+    $connecting = $tcp.ConnectAsync('172.16.42.1',5600)
+    if (!$connecting.Wait(4000)) { throw 'USB display timed out' }
+    $net = $tcp.GetStream()
+    foreach ($b in [Text.Encoding]::ASCII.GetBytes("CHEIP-JPEG-1`n")) {
+        if ($net.ReadByte() -ne $b) { throw 'Incompatible receiver' }
+    }
+    Write-Host "Connected: $width x $height, up to 15 fps"
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    $frames = 0
+    while (!$test -or $frames -lt 45) {
+        $start = $clock.ElapsedMilliseconds
+        if ($test) {
+            $graphics.Clear([Drawing.Color]::Navy)
+            $graphics.FillRectangle([Drawing.Brushes]::Orange, ($frames*18), 120, 100, 360)
+        } else {
+            $active = [Windows.Forms.Screen]::AllScreens | Where-Object { $_.DeviceName -eq $screen.DeviceName }
+            if (!$active -or !$active.Bounds.Equals($bounds)) { throw 'Display layout changed; select the display again' }
+            $capture.CopyFromScreen($bounds.Location, [Drawing.Point]::Empty, $bounds.Size)
+            $graphics.DrawImage($source,0,0,$width,$height)
+        }
+        $jpeg.SetLength(0)
+        $image.Save($jpeg,[Drawing.Imaging.ImageFormat]::Jpeg)
+        if ($jpeg.Length -gt 1048576) { throw 'Frame too large' }
+        $header = [BitConverter]::GetBytes([Net.IPAddress]::HostToNetworkOrder([int]$jpeg.Length))
+        $net.Write($header,0,4)
+        $net.Write($jpeg.GetBuffer(),0,[int]$jpeg.Length)
+        if ($net.ReadByte() -ne 75) { throw 'Tablet stopped receiving' }
+        $frames++
+        $delay = 67 - ($clock.ElapsedMilliseconds - $start)
+        if ($delay -gt 0) { Start-Sleep -Milliseconds $delay }
+    }
+    Write-Host "Test passed: $frames acknowledged frames in $($clock.ElapsedMilliseconds) ms"
+} catch {
+    Write-Host 'Check USB data cable, Microsoft UsbNcm Host Device, the 172.16.42.x adapter and Start USB in Gadgets. Use the sender from the same release.'
+    throw
+} finally {
+    foreach ($object in @($tcp,$jpeg,$graphics,$image,$capture,$source)) { if ($object) { $object.Dispose() } }
+}

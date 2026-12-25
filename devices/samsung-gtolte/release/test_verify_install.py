@@ -1,6 +1,7 @@
 """Offline installation checks using synthetic releases and an isolated root."""
 import hashlib
 import io
+import json
 import os
 from pathlib import Path
 import runpy
@@ -18,7 +19,7 @@ class VerifyTests(unittest.TestCase):
         p = self.root / path
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_bytes(data)
-        if path in V['PROGRAMS'] or path == V['SHELL_PATH']:
+        if path in V['PROGRAMS'] or path in V['MEDIA_BINS'] or path == V['SHELL_PATH']:
             p.chmod(0o755)
         return p
 
@@ -53,7 +54,17 @@ class VerifyTests(unittest.TestCase):
         self.write('var/lib/cheip/gtolte-shell.sha256', self.stamp(V['SHELL']).encode())
         self.write('proc/42/comm', b'cheip-shell\n')
         os.link(binary, self.root / 'proc/42/exe')
+        for name in V['MEDIA']:
+            self.write(name, b'native files')
+        (self.download / 'gtolte-media.json').write_text(json.dumps(V['media_hashes'](self.root)))
         self.ref = V['make_reference'](self.download)
+
+    def test_native_playback_incomplete(self):
+        (self.root/'usr/lib/libpeas-2/loaders/libpythonloader.so').unlink()
+        self.write('usr/bin/tubefeeder', b'older client')
+        self.assertEqual(self.result()['counts']['FAIL'], 2)
+        with self.assertRaisesRegex(ValueError, 'Missing native media file'):
+            V['media_hashes'](self.root)
 
     def result(self):
         return V['report'](V['check'](self.root, self.ref), True)

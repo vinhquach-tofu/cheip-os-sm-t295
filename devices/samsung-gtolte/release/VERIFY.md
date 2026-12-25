@@ -4,7 +4,7 @@ Use `verify-install.py` from a computer with an existing SSH connection to the t
 
 ## Compare with a release
 
-Download `verify-install.py` and `gtolte-install.json` from the **same** `gtolte-dev` release. Run from their directory, using your normal SSH destination. On Windows replace `python3` with `python` if needed.
+Download `verify-install.py` and `gtolte-install.json` from the **same** `gtolte-dev` release or extract the `verification` folder of either full ZIP. Run from their directory, using your normal SSH destination. On Windows replace `python3` with `python` if needed.
 
 ```sh
 python3 -B verify-install.py --ssh cheip@172.16.42.1 --reference gtolte-install.json
@@ -22,15 +22,24 @@ Alternatively, on the tablet with both files already available:
 python3 -B verify-install.py --reference gtolte-install.json
 ```
 
+On a fresh full installation the matching pair is already available:
+
+```sh
+python3 -B /usr/libexec/cheip/verify-install.py --reference /usr/share/cheip/gtolte-install.json
+```
+
+Use the downloaded reference after applying a later OTA. The embedded reference describes the original full image. The reference covers the release shell, kernel and all packaged system files, including the Android installer, GLES policy, source revision marker, font, license, camera profiles, companion files and this checker. Android guest files are created separately on first setup and can change during use.
+
 Add `--json` for structured output. A plain run without a reference reports file presence and checks the binary against the local shell stamp. It cannot establish that all installed files belong to a particular release.
 
 ## Rebuild a reference on the computer
 
-Put these five files from one release into a directory called `release-files`:
+Put these six files from one release into a directory called `release-files`:
 
 - `cheip-shell-aarch64-skia.sha256`
 - `gtolte-system-scripts.tar.gz` and `gtolte-system-scripts.tar.gz.sha256`
 - `gtolte-kernel-7.2.8.tar.gz` and `gtolte-kernel-7.2.8.tar.gz.sha256`
+- `gtolte-media.json` (generated from the mounted ARM64 root, including Pipeline, desktop file, icon, GSettings schema, Clapper yt-dlp enhancer, Python loader, GStreamer libav, mpv and yt-dlp). Check this against `SHA256SUMS-cheip.txt` before use. A shell-only OTA does not install the native media packages.
 
 ```sh
 python3 -B verify-install.py --make-reference release-files > gtolte-install.json

@@ -32,6 +32,51 @@ oc_dtb() {
 	rm -f "$TMPD"/cheip-oc.dtb
 }
 
+is_gtolte() {
+	grep -qa 'samsung,gtolte' /proc/device-tree/compatible 2>/dev/null
+}
+
+# Waydroid's app manager creates waydroid_tmp as the calling desktop user,
+# but the data directory belongs to Android's media user (1000:1000, 0771)
+# and uid 10000 cannot create entries there. Pre-create it for that user;
+# never follow symlinks planted in the home directory.
+waydroid_tmp() {
+	H=$(awk -F: '$3==10000{print $6; exit}' /etc/passwd 2>/dev/null || true)
+	[ -n "${H:-}" ] || H=/home/cheip
+	D="$H/.local/share/waydroid/data"
+	for p in "$H/.local" "$H/.local/share" "$H/.local/share/waydroid" "$D"; do
+		if [ -L "$p" ]; then return 1; fi
+	done
+	if [ -e "$D" ] && [ ! -d "$D" ]; then return 1; fi
+	if [ ! -d "$(dirname "$D")" ]; then return 0; fi
+	mkdir -p "$D" 2>/dev/null || true
+	if [ ! -d "$D" ]; then return 1; fi
+	chown 1000:1000 "$D" 2>/dev/null || true
+	chmod 771 "$D" 2>/dev/null || true
+	T="$D/waydroid_tmp"
+	if [ -L "$T" ] || { [ -e "$T" ] && [ ! -d "$T" ]; }; then return 1; fi
+	mkdir -p "$T" 2>/dev/null || true
+	if [ ! -d "$T" ]; then return 1; fi
+	chown 10000:1000 "$T" 2>/dev/null || true
+	chmod 775 "$T" 2>/dev/null || true
+	return 0
+}
+
+# Stop the GPU boot watcher started by `android start` (it must never
+# restart Android behind the user's back).
+stop_android_watcher() {
+	P=/run/cheip-android-watch.pid
+	[ -s "$P" ] || return 0
+	w=$(cat "$P" 2>/dev/null || true)
+	rm -f "$P"
+	case "$w" in ''|*[!0-9]*) return 0 ;; esac
+	if [ -r "/proc/$w/cmdline" ] && tr '\0' ' ' < "/proc/$w/cmdline" 2>/dev/null | grep -q 'cheip-helper'; then
+		pkill -TERM -P "$w" 2>/dev/null || true
+		kill -TERM "$w" 2>/dev/null || true
+	fi
+	return 0
+}
+
 case "${1:-}" in
 	update)
 		# Progress for the shell: apk writes "done/total" lines to fd 3.
@@ -228,20 +273,39 @@ PY
 	wifi-restart)
 		# Settings > Network: the Wi-Fi core is not answering. The audio DSP
 		# stops (it can hold the core's memory) and stays off, then the core
-		# starts again
+		# starts again. Restore only the state the user chose: "off" must
+		# never switch Wi-Fi back on.
+		case "${2:-}" in
+			on|off) ;;
+			*) echo "uso: wifi-restart on|off" >&2; exit 2 ;;
+		esac
 		mkdir -p /var/lib/cheip; echo "turned off to restart Wi-Fi" > /var/lib/cheip/no-adsp
 		for r in /sys/class/remoteproc/remoteproc*; do
-			grep -qE "fe200000|^adsp$" "$r/name" 2>/dev/null && [ "$(cat "$r/state")" = running ] && echo stop > "$r/state"
+			if grep -qE "fe200000|^adsp$" "$r/name" 2>/dev/null && [ "$(cat "$r/state" 2>/dev/null || true)" = running ]; then
+				echo stop > "$r/state" || true
+			fi
 		done
-		modprobe qcom_wcnss_pil 2>/dev/null; modprobe wcn36xx 2>/dev/null
+		modprobe qcom_wcnss_pil 2>/dev/null || true
+		modprobe wcn36xx 2>/dev/null || true
 		for r in /sys/class/remoteproc/remoteproc*; do
 			grep -qiE "pronto|wcnss" "$r/name" "$r/firmware" 2>/dev/null || continue
-			[ "$(cat "$r/state")" = running ] && { echo stop > "$r/state"; sleep 3; }
-			echo start > "$r/state"
+			if [ "$(cat "$r/state" 2>/dev/null || true)" = running ]; then
+				echo stop > "$r/state" || true
+				sleep 3
+			fi
+			echo start > "$r/state" || true
 		done
-		for i in $(seq 1 20); do ip link show wlan0 >/dev/null 2>&1 && break; sleep 2; done
-		ip link set wlan0 up 2>/dev/null
-		nmcli radio wifi on 2>/dev/null
+		for i in $(seq 1 20); do
+			ip link show wlan0 >/dev/null 2>&1 && break
+			sleep 2
+		done
+		ip link set wlan0 up 2>/dev/null || true
+		if [ "$2" = on ]; then
+			nmcli radio wifi on 2>/dev/null || true
+		else
+			nmcli radio wifi off 2>/dev/null || true
+			rfkill block wlan 2>/dev/null || true
+		fi
 		;;
 	netreset)
 		# Settings > Reset: every saved Wi-Fi network forgotten (Bluetooth
@@ -289,10 +353,16 @@ PY
 				[ -e /sys/module/msm/parameters/vram_overflow ] && touch /var/lib/cheip/android-gpu-retry1
 				# 2 GB+ RAM devices (e.g. SM-T295) run full Android (not 1 GB Go) unless
 				# the user explicitly selects Go Lite mode (/var/lib/cheip/android-lite).
+				# On SM-T295 the matched Android 10 image defaults to Lite: full RAM
+				# mode needs an explicit /var/lib/cheip/android-full marker.
 				MEM_KB=$(awk '/^MemTotal:/ {print $2; exit}' /proc/meminfo 2>/dev/null || echo 0)
 				case "$MEM_KB" in ''|*[!0-9]*) MEM_KB=0 ;; esac
 				HIGH_RAM=0
-				[ "$MEM_KB" -ge 1400000 ] && [ ! -e /var/lib/cheip/android-lite ] && HIGH_RAM=1
+				if is_gtolte; then
+					[ -e /var/lib/cheip/android-full ] && [ ! -e /var/lib/cheip/android-lite ] && HIGH_RAM=1
+				elif [ "$MEM_KB" -ge 1400000 ] && [ ! -e /var/lib/cheip/android-lite ]; then
+					HIGH_RAM=1
+				fi
 				NEED_UPG=0
 				if [ -e /var/lib/cheip/android-soft ]; then GR=default; GL=swiftshader; else GR=gbm; GL=mesa; fi
 				if [ -f $C ] && ! grep -q "^ro.hardware.egl = $GL\$" $C; then
@@ -358,6 +428,7 @@ PY
 						mount --bind "$H/$c" "$W/media/0/$a"
 					done
 				fi
+				waydroid_tmp || echo "$(date) android: could not prepare waydroid_tmp" >> /var/log/cheip-android.txt
 				rc-service waydroid-container start
 				# Android below the shell: lower CPU priority for the container
 				# manager (lxc-start and all of Android are its children), so a
@@ -370,6 +441,11 @@ PY
 				# GPU start watched: ONLY count ticks while the container is actually RUNNING
 				# (a STOPPED container waiting for `waydroid session start` or a FROZEN container
 				# must never trigger a false fallback to SwiftShader CPU rendering!).
+				# The watcher is tracked in /run/cheip-android-watch.pid so `android stop`
+				# can end it. On SM-T295 it only logs once: it never switches graphics
+				# mode or restarts Android on its own. Other devices fall back to the
+				# CPU at most once (android-soft-tried marker).
+				stop_android_watcher
 				if [ ! -e /var/lib/cheip/android-soft ]; then
 					(
 						run_ticks=0
@@ -381,21 +457,42 @@ PY
 							run_ticks=$((run_ticks+1))
 							[ "$(timeout 8 lxc-attach -P /var/lib/waydroid/lxc -n waydroid --clear-env -- /system/bin/getprop sys.boot_completed 2>/dev/null | tr -d '\r\n ')" = 1 ] && exit 0
 							if [ $run_ticks -ge 60 ]; then
-								echo "$(date) android: no boot on GPU after 5m RUNNING, back to SwiftShader" >> /var/log/cheip-android.txt
-								touch /var/lib/cheip/android-soft
-								rc-service waydroid-container stop
-								"$0" android start
+								if is_gtolte; then
+									echo "$(date) android: still booting on the GPU after 5m RUNNING; no automatic restart on SM-T295" >> /var/log/cheip-android.txt
+								elif [ -e /var/lib/cheip/android-soft-tried ]; then
+									echo "$(date) android: still not booted after 5m RUNNING; CPU fallback already tried, no restart" >> /var/log/cheip-android.txt
+								else
+									echo "$(date) android: no boot on GPU after 5m RUNNING, back to SwiftShader" >> /var/log/cheip-android.txt
+									touch /var/lib/cheip/android-soft /var/lib/cheip/android-soft-tried
+									rc-service waydroid-container stop
+									"$0" android start
+								fi
 								exit 0
 							fi
 						done
+						rm -f /run/cheip-android-watch.pid
 					) >/dev/null 2>&1 &
+					echo $! > /run/cheip-android-watch.pid
 				fi
 				;;
-			stop) rc-service waydroid-container stop ;;
+			stop)
+				stop_android_watcher
+				rc-service waydroid-container stop >/dev/null 2>&1 || true
+				# Make sure nothing stays behind even if the service was not running.
+				waydroid container stop >/dev/null 2>&1 || true
+				waydroid session stop >/dev/null 2>&1 || true
+				ST=$(lxc-info -P /var/lib/waydroid/lxc -n waydroid -sH 2>/dev/null || true)
+				if [ -n "$ST" ] && [ "$ST" != STOPPED ]; then
+					lxc-stop -P /var/lib/waydroid/lxc -n waydroid -k >/dev/null 2>&1 || true
+				fi
+				pkill -TERM -u 10000 -f 'waydroid session start' 2>/dev/null || true
+				rm -f /run/waydroid-container.pid 2>/dev/null || true
+				;;
 			setup)
 				variant=${3:-current}
 				case "$variant" in current|legacy10) ;; *) exit 2 ;; esac
 				if grep -qa 'samsung,gtolte' /proc/device-tree/compatible 2>/dev/null; then
+					variant=${3:-legacy10}
 					P=/run/cheip-android-setup
 					if [ -s "$P.pid" ] && kill -0 "$(cat "$P.pid")" 2>/dev/null; then exit 0; fi
 					: > "$P.log"
@@ -472,6 +569,12 @@ PY
 				# second of CPU each time, polled every few seconds it lagged
 				# the whole phone while Android started
 				if [ "$(timeout 8 lxc-attach -P /var/lib/waydroid/lxc -n waydroid --clear-env -- /system/bin/getprop sys.boot_completed 2>/dev/null | tr -d '\r\n ')" = 1 ]; then
+					if grep -qa 'samsung,gtolte' /proc/device-tree/compatible 2>/dev/null; then
+						if [ -e /var/lib/cheip/android-lite ] && grep -qx 'lineage-17.1-20220723-VANILLA-waydroid_arm64-system.zip' /var/lib/cheip/android-release 2>/dev/null && ! grep -q '"complete": true' /var/lib/cheip/android-lite-packages.json 2>/dev/null; then
+							/usr/libexec/cheip/gtolte-waydroid guest-lite </dev/null >> /var/log/cheip-android.txt 2>&1 &
+						fi
+						exit 0
+					fi
 					# once per Android data, in the background: its own apps that
 					# Cheip OS does the job of (launcher, clock, gallery, contacts,
 					# camera...) and the services that only woke up at start and
@@ -544,6 +647,10 @@ PY
 				# Android filled the 738 MB and the phone swapped for minutes)
 				if grep -qa 'samsung,gtolte' /proc/device-tree/compatible 2>/dev/null; then
 					# Keep Android's permission, emergency, messaging and update services.
+					if grep -qx 'lineage-17.1-20220723-VANILLA-waydroid_arm64-system.zip' /var/lib/cheip/android-release 2>/dev/null; then
+						/usr/libexec/cheip/gtolte-waydroid guest-lite >> /var/log/cheip-android.txt 2>&1 || true
+						exit 0
+					fi
 					for key in window_animation_scale transition_animation_scale animator_duration_scale; do
 						acmd 6 settings put global "$key" 0.5 >/dev/null 2>&1 || true
 					done
@@ -630,6 +737,7 @@ PY
 					*) echo "bad apk path" >&2; exit 2 ;;
 				esac
 				[ -f "$apk" ] || { echo "apk not found" >&2; exit 1; }
+				waydroid_tmp || echo "$(date) android: could not prepare waydroid_tmp" >> /var/log/cheip-android.txt
 				if [ "$(lxc-info -P /var/lib/waydroid/lxc -n waydroid -sH 2>/dev/null || true)" = FROZEN ]; then
 					lxc-unfreeze -P /var/lib/waydroid/lxc -n waydroid >/dev/null 2>&1 || true
 				fi
@@ -676,9 +784,9 @@ PY
 			lite-tune)
 				if grep -qa 'samsung,gtolte' /proc/device-tree/compatible 2>/dev/null; then
 					[ -f /var/lib/waydroid/waydroid.cfg ] || { echo 'Set up Android first'; exit 0; }
-					/usr/libexec/cheip/gtolte-waydroid tune
-					waydroid upgrade --offline >/dev/null 2>&1
-					echo 'Lite profile saved: 192 MB heap, two compiler threads. Restart Android to apply.'
+					/usr/libexec/cheip/gtolte-waydroid tune || exit 1
+					waydroid upgrade --offline >/dev/null 2>&1 || exit 1
+					echo 'Lite profile saved. Restart Android to apply.'
 					exit 0
 				fi
 				# Custom Cheip Android Lite Optimizer: smooth 60 FPS GPU UI, no heavy Android 13
@@ -731,7 +839,11 @@ PY
 				if [ -f "$C" ] && grep -q '^ro.hardware.egl = swiftshader' "$C" 2>/dev/null; then GPU=cpu; fi
 				MEM_KB=$(awk '/^MemTotal:/ {print $2; exit}' /proc/meminfo 2>/dev/null || echo 0)
 				RAMM=lite
-				[ "${MEM_KB:-0}" -ge 1400000 ] && [ ! -e /var/lib/cheip/android-lite ] && RAMM=full
+				if is_gtolte; then
+					[ -e /var/lib/cheip/android-full ] && [ ! -e /var/lib/cheip/android-lite ] && RAMM=full
+				elif [ "${MEM_KB:-0}" -ge 1400000 ] && [ ! -e /var/lib/cheip/android-lite ]; then
+					RAMM=full
+				fi
 				ADB=off
 				[ -e /var/lib/cheip/android-adb ] && ADB=on
 				if [ -f "$C" ] && grep -qi '^auto_adb = True' "$C" 2>/dev/null; then ADB=on; fi
@@ -762,8 +874,7 @@ PY
 				fi
 				ST=$(lxc-info -P /var/lib/waydroid/lxc -n waydroid -sH 2>/dev/null || true)
 				if [ "$ST" = RUNNING ] || [ "$ST" = FROZEN ]; then
-					rc-service waydroid-container stop >/dev/null 2>&1 || true
-					"$0" android start
+					"$0" android restart
 				fi
 				;;
 			ram-mode)
@@ -771,10 +882,13 @@ PY
 				mkdir -p /var/lib/cheip
 				C=/var/lib/waydroid/waydroid.cfg
 				case "${3:-}" in
-					full) rm -f /var/lib/cheip/android-lite; LR=false; HG=192m; HS=384m; LL=700; LM=500 ;;
-					lite) touch /var/lib/cheip/android-lite; LR=true; HG=96m; HS=192m; LL=1001; LM=800 ;;
+					full) rm -f /var/lib/cheip/android-lite; touch /var/lib/cheip/android-full; LR=false; HG=192m; HS=384m; LL=700; LM=500 ;;
+					lite) touch /var/lib/cheip/android-lite; rm -f /var/lib/cheip/android-full; LR=true; HG=96m; HS=192m; LL=1001; LM=800 ;;
 					*) echo "uso: android ram-mode full|lite" >&2; exit 2 ;;
 				esac
+				if [ -f "$C" ] && is_gtolte; then
+					/usr/libexec/cheip/gtolte-waydroid heap "${3:-}" || exit 1
+				fi
 				if [ -f "$C" ]; then
 					grep -q '^\[properties\]' "$C" || printf '\n[properties]\n' >> "$C"
 					sed -i '/^ro.config.low_ram/d; /^dalvik.vm.heapgrowthlimit/d; /^dalvik.vm.heapsize/d; /^ro.lmk.low/d; /^ro.lmk.medium/d' "$C"
@@ -783,8 +897,7 @@ PY
 				fi
 				ST=$(lxc-info -P /var/lib/waydroid/lxc -n waydroid -sH 2>/dev/null || true)
 				if [ "$ST" = RUNNING ] || [ "$ST" = FROZEN ]; then
-					rc-service waydroid-container stop >/dev/null 2>&1 || true
-					"$0" android start
+					"$0" android restart
 				fi
 				;;
 			adb)
@@ -865,8 +978,7 @@ PY
 				echo "granted=$CNT"
 				;;
 			restart)
-				rc-service waydroid-container stop >/dev/null 2>&1 || lxc-stop -P /var/lib/waydroid/lxc -n waydroid -k >/dev/null 2>&1 || true
-				sleep 1
+				"$0" android stop
 				"$0" android start
 				;;
 			has|uninstall|force-stop)
@@ -1990,7 +2102,7 @@ EOF
 		esac
 		;;
 	mirror)
-		# On-demand Live Screen Mirror & Remote Control + /pc installer hub (0 MB RAM when off)
+		# On-demand Wi-Fi screen viewer, remote control and /pc companion hub (0 MB RAM when off)
 		PIDF=/run/cheip-mirror.pid
 		case "${2:-}" in
 			on|start)
@@ -2025,21 +2137,36 @@ EOF
 		esac
 		;;
 	pc-display)
-		# Tablet-side 60 FPS Secondary Display Receiver (Moonlight / GStreamer Venus H.264)
-		if [ ! -x /usr/libexec/cheip/gtolte-pc-display ]; then
-			echo "gtolte-pc-display missing" >&2; exit 1
-		fi
+		# PC to tablet display: the matching USB NCM receiver is owned by the
+		# foreground Gadgets app (Gadgets > PC > Start USB). This handler only
+		# reports its state and cleans up processes left by old installations.
+		PIDF=/run/cheip-pc-display.pid
 		case "${2:-}" in
 			start)
-				HOST="${3:-}"
-				case "$HOST" in
-					*[!A-Za-z0-9.:-]*) echo "bad host" >&2; exit 2 ;;
-				esac
-				/usr/libexec/cheip/gtolte-pc-display start "$HOST"
+				echo "Open Cheip OS Gadgets > PC > Start USB to receive the PC display." >&2
+				exit 1
 				;;
-			stop)   /usr/libexec/cheip/gtolte-pc-display stop ;;
-			status) /usr/libexec/cheip/gtolte-pc-display status ;;
-			*) echo "uso: pc-display start [host]|stop|status" >&2; exit 2 ;;
+			stop)
+				if [ -s "$PIDF" ]; then
+					P=$(cat "$PIDF" 2>/dev/null || true)
+					case "$P" in ''|*[!0-9]*) ;; *) kill "$P" 2>/dev/null || true ;; esac
+					rm -f "$PIDF"
+				fi
+				pkill -f "/usr/libexec/cheip/gtolte-pc-display" 2>/dev/null || true
+				pkill -f "udpsrc port=5600" 2>/dev/null || true
+				pkill -f "gst-launch-1.0.*5600" 2>/dev/null || true
+				echo stopped
+				;;
+			status)
+				if [ -s "$PIDF" ] && kill -0 "$(cat "$PIDF" 2>/dev/null || true)" 2>/dev/null; then
+					echo running
+				elif pgrep -f "/usr/libexec/cheip/gtolte-pc-display" >/dev/null 2>&1; then
+					echo running
+				else
+					echo stopped
+				fi
+				;;
+			*) echo "uso: pc-display stop|status (start from Gadgets > PC > Start USB)" >&2; exit 2 ;;
 		esac
 		;;
 	net)

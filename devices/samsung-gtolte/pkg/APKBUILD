@@ -1,7 +1,7 @@
 # Maintainer: vinhquach-tofu <vinhquach-tofu@users.noreply.github.com>
 pkgname=cheip-device-samsung-gtolte
 pkgver=0.2.0
-pkgrel=5
+pkgrel=7
 pkgdesc="Cheip OS device integration for Samsung Galaxy Tab A 8.0 (2019) LTE (SM-T295)"
 url="https://github.com/cheipstudio-cmyk/cheip-os"
 arch="noarch"
@@ -25,11 +25,20 @@ depends="
 	modemmanager-udev
 	networkmanager-wwan
 	mobile-broadband-provider-info
+	pipeline~4.1
+	clapper
+	clapper-enhancers
+	libpeas2-python3
+	gst-libav
+	yt-dlp
+	mpv
+	py3-pillow
 	qmi-utils
 "
 install="$pkgname.post-install $pkgname.post-upgrade"
 source="
 	shell.env
+	sshd.pam
 	cheip-shell.confd
 	cheip-sleep
 	gtolte-firmware
@@ -54,6 +63,7 @@ package() {
 		install -Dm644 "$srcdir/softisp-$sensor.yaml" "$pkgdir/usr/share/cheip/softisp/$sensor.yaml"
 	done
 	install -Dm644 "$srcdir"/shell.env "$pkgdir"/var/lib/cheip/shell.env
+	install -Dm644 "$srcdir"/sshd.pam "$pkgdir"/etc/pam.d/sshd
 	install -Dm644 "$srcdir"/cheip-shell.confd "$pkgdir"/etc/conf.d/cheip-shell
 	install -Dm755 "$srcdir"/cheip-sleep "$pkgdir"/usr/libexec/cheip/cheip-sleep
 	install -Dm755 "$srcdir"/gtolte-firmware "$pkgdir"/usr/libexec/cheip/gtolte-firmware

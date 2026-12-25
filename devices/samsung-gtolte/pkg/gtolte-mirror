@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Cheip OS (SM-T295) Live Screen Mirror & Remote Control + PC Installer Hub.
+"""Cheip OS (SM-T295) Wi-Fi screen viewer, remote control and PC companion hub.
 
 Runs strictly on-demand (0 MB RAM when stopped via `cheip-helper mirror off`):
 - http://172.16.42.1/mirror   -> Live MJPEG screen mirror + browser mouse/touch/keyboard -> /dev/uinput
-- http://172.16.42.1/pc       -> 1-click download hub for Install-Windows-60fps.bat & Install-Linux-60fps.sh
+- http://172.16.42.1/pc       -> download hub for the matching PC to tablet USB display senders
+  (Install-Windows-60fps.bat and Install-Linux-60fps.sh). Start the receiver first in
+  Gadgets > PC > Start USB on the tablet.
 Zero external Python packages required (pure Python 3 stdlib + Linux uinput ioctl).
 """
 import fcntl
@@ -221,7 +223,7 @@ small{color:var(--mut)}
   <button class="btn" onclick="hw('HW_VOLDOWN')">Vol −</button>
   <button class="btn" onclick="hw('HW_VOLUP')">Vol +</button>
   <button class="btn" onclick="hw('HW_POWER')">Power</button>
-  <a class="btn" href="/pc">PC 60 FPS Installers</a>
+  <a class="btn" href="/pc">PC USB Display Senders</a>
   <small id="st">Click/drag screen · Type on keyboard</small>
 </div>
 <div class="stage" id="stage">
@@ -278,7 +280,7 @@ def build_pc_html():
     ) or "<p>No installer scripts found in /usr/share/cheip/pc-companion.</p>"
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cheip OS · PC 60 FPS Companion Installers</title>
+<title>Cheip OS · PC Companion Hub</title>
 <style>
 body{{margin:0;background:#111318;color:#e2e2e9;font:15px/1.5 system-ui,sans-serif;padding:24px;max-width:760px;margin:auto}}
 .card{{background:#1d2024;border-radius:20px;padding:18px;margin:14px 0}}
@@ -289,8 +291,9 @@ code{{background:#282a2f;padding:2px 6px;border-radius:6px}}
 </style></head><body>
 <h1>Cheip OS (SM-T295) · PC Companion Hub</h1>
 <div class="card">
-  <h3>1-Click PC -> Tab A8 60 FPS Display Installers</h3>
-  <p>Download and run on your PC (also copied into tablet <code>~/PC-Companion/</code>):</p>
+  <h3>PC to tablet USB display senders</h3>
+  <p>On the tablet open <code>Gadgets &gt; PC &gt; Start USB</code>, then download and run the matching sender on your PC (also copied into tablet <code>~/PC-Companion/</code>):</p>
+  <p><small>Selecting an existing monitor mirrors it. Extending the desktop needs a separately installed trusted signed virtual display driver and Extend in the OS display settings.</small></p>
   {links}
 </div>
 <div class="card">

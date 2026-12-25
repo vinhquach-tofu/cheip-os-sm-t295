@@ -1914,8 +1914,11 @@ pub fn wire(ui: &AppWindow, st: &Shared) {
             }
         } else if key == "act:wifirestart" {
             if s.live && !busy_now() {
-                busy_then("act:wifirestart", || {
-                    Some(if sys::helper(&["wifi-restart"]) { "Wi-Fi restarted" } else { crate::system::dev_str("Wi-Fi did not come back: restart the phone") }.to_string())
+                // Restarting the chip must not switch Wi-Fi back on when the
+                // user has it off (or airplane mode is on).
+                let on = s.toggle_on("wifi");
+                busy_then("act:wifirestart", move || {
+                    Some(if sys::helper(&["wifi-restart", if on { "on" } else { "off" }]) { "Wi-Fi restarted" } else { crate::system::dev_str("Wi-Fi did not come back: restart the phone") }.to_string())
                 });
             }
         } else if let Some(v) = key.strip_prefix("navbtn:") {

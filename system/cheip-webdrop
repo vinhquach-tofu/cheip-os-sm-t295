@@ -158,7 +158,7 @@ input[type=text],textarea{width:100%;background:var(--hi);color:var(--fg);border
     <button class="btn sec" onclick="ls('Documents')">Documents</button>
     <button class="btn sec" onclick="ls('Movies')">Movies</button>
     <button class="btn sec" onclick="ls('Music')">Music</button>
-    <a class="btn" href="/pc" style="text-decoration:none">PC 60 FPS Installers</a>
+    <a class="btn" href="/pc" style="text-decoration:none">PC USB Display Senders</a>
   </div>
   <div id="files" class="list"></div>
 </div>
@@ -231,12 +231,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
             links = "".join(
                 f'<a href="/pc/{urllib.parse.quote(n)}" download><span>{html.escape(n)}</span><small>{fmt_size(sz)}</small></a>'
                 for n, sz in files
-            ) or "<small>No installer scripts found.</small>"
+            ) or "<small>No sender scripts found.</small>"
             page = (
                 "<!doctype html><html><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
-                "<title>Cheip OS · PC 60 FPS Installers</title><style>body{background:#111318;color:#e2e2e9;font:15px system-ui,sans-serif;padding:20px;max-width:760px;margin:auto}"
+                "<title>Cheip OS · PC Companion Hub</title><style>body{background:#111318;color:#e2e2e9;font:15px system-ui,sans-serif;padding:20px;max-width:760px;margin:auto}"
                 ".card{background:#1d2024;border-radius:18px;padding:18px;margin:14px 0}a{display:flex;justify-content:space-between;background:#282a2f;color:#a8c7fa;padding:12px 14px;border-radius:12px;text-decoration:none;margin:8px 0}</style></head>"
-                f"<body><h2>SM-T295 · PC 60 FPS Display Installers</h2><div class=card>{links}</div>"
+                f"<body><h2>SM-T295 · PC to tablet USB display senders</h2><div class=card>Open Gadgets &gt; PC &gt; Start USB on the tablet, then run the matching sender on your PC. Selecting an existing monitor mirrors it; extending the desktop needs a separately installed trusted signed virtual display driver.<br>{links}</div>"
                 "<div class=card><a href='/'>Back to Web File Drop</a></div></body></html>"
             )
             return self._send(200, page, "text/html; charset=utf-8")

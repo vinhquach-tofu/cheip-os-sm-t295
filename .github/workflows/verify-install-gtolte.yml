@@ -6,6 +6,8 @@ on:
     branches: [main]
     paths:
       - 'devices/samsung-gtolte/release/*verify*.py'
+      - 'devices/samsung-gtolte/release/test_waydroid.py'
+      - 'devices/samsung-gtolte/pkg/gtolte-waydroid'
       - '.github/workflows/verify-install-gtolte.yml'
 
 permissions:
@@ -18,4 +20,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Test partial updates, kernel and process mismatches and bad references
-        run: python3 -B devices/samsung-gtolte/release/test_verify_install.py -v
+        run: python3 -B -m unittest discover -s devices/samsung-gtolte/release -v

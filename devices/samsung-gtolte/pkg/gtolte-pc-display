@@ -1,86 +1,224 @@
-#!/bin/sh
-# Cheip OS (SM-T295) - Tablet-side 60 FPS Secondary Display Receiver
-# Prefers Moonlight (if installed & host given) or GStreamer with Qualcomm Venus
-# hardware H.264 decoding (v4l2h264dec, falling back cleanly to avdec_h264).
-set -eu
+#!/usr/bin/python3 -B
+"""One USB-only display session, owned by the foreground Gadgets window."""
+import os
+from pathlib import Path
+import re
+import select
+import shutil
+import socket
+import struct
+import subprocess
+import sys
+import threading
 
-PIDF=/run/cheip-pc-display.pid
-LOGF=/var/log/cheip-pc-display.log
-PORT="${CHEIP_DISPLAY_PORT:-5600}"
+try:
+    import io
+    from PIL import Image
+except ImportError:
+    io = None
+    Image = None
 
-stop_disp() {
-	if [ -s "$PIDF" ]; then
-		P=$(cat "$PIDF" 2>/dev/null || true)
-		[ -n "$P" ] && kill "$P" 2>/dev/null || true
-		rm -f "$PIDF"
-	fi
-	pkill -f "udpsrc port=${PORT}" 2>/dev/null || true
-}
+USB = '172.16.42.1'
+PORT = 5600
+HELLO = b'CHEIP-JPEG-1\n'
+MAX_SIZE = 1024 * 1024
+SOF_MARKERS = {0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7,
+               0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF}
 
-case "${1:-start}" in
-	start)
-		stop_disp
-		HOST="${2:-}"
-		if [ -n "$HOST" ] && command -v moonlight-qt >/dev/null 2>&1; then
-			setsid moonlight-qt stream "$HOST" Desktop --fps 60 --resolution 1280x800 --fullscreen >"$LOGF" 2>&1 &
-			echo $! > "$PIDF"
-			echo "moonlight"
-			exit 0
-		fi
-		if ! command -v gst-launch-1.0 >/dev/null 2>&1; then
-			echo "Install gstreamer-tools or moonlight-qt for native 60 FPS receiver" >&2
-			exit 1
-		fi
-		# Locate the live Cheip OS Wayland display socket so waylandsink renders inside Cheip OS
-		WL_SOCK=""
-		for s in /run/user/*/wayland-[0-9]*; do
-			case "$s" in *.lock) continue ;; esac
-			if [ -S "$s" ]; then
-				WL_SOCK="$s"
-				break
-			fi
-		done
-		RUN_AS=""
-		if [ -n "$WL_SOCK" ]; then
-			export XDG_RUNTIME_DIR="$(dirname "$WL_SOCK")"
-			export WAYLAND_DISPLAY="$(basename "$WL_SOCK")"
-			WL_UID="$(stat -c '%u' "$WL_SOCK" 2>/dev/null || echo 10000)"
-			WL_USER="$(awk -F: -v u="$WL_UID" '$3==u {print $1; exit}' /etc/passwd 2>/dev/null || true)"
-			[ -n "$WL_USER" ] && [ "$(id -u)" = 0 ] && RUN_AS="$WL_USER"
-		fi
-		# Prefer Qualcomm Venus hardware H.264 decoder (v4l2h264dec) on SM-T295
-		DEC="avdec_h264"
-		if gst-inspect-1.0 v4l2h264dec >/dev/null 2>&1; then
-			DEC="v4l2h264dec"
-		fi
-		SINK="autovideosink sync=false"
-		if [ -n "$WL_SOCK" ] && gst-inspect-1.0 waylandsink >/dev/null 2>&1; then
-			SINK="waylandsink fullscreen=true sync=false"
-		elif gst-inspect-1.0 kmssink >/dev/null 2>&1; then
-			SINK="kmssink sync=false"
-		fi
-		CMD="gst-launch-1.0 -q udpsrc port=$PORT caps='application/x-rtp,media=video,clock-rate=90000,encoding-name=H264,payload=96' ! rtpjitterbuffer latency=15 ! rtph264depay ! h264parse ! $DEC ! videoconvert ! $SINK"
-		if [ -n "$RUN_AS" ]; then
-			setsid su -s /bin/sh "$RUN_AS" -c "XDG_RUNTIME_DIR='$XDG_RUNTIME_DIR' WAYLAND_DISPLAY='$WAYLAND_DISPLAY' exec $CMD" >"$LOGF" 2>&1 &
-		else
-			setsid sh -c "exec $CMD" >"$LOGF" 2>&1 &
-		fi
-		echo $! > "$PIDF"
-		echo "gst:$DEC:${WAYLAND_DISPLAY:-kms}"
-		;;
-	stop)
-		stop_disp
-		echo "stopped"
-		;;
-	status)
-		if [ -s "$PIDF" ] && kill -0 "$(cat "$PIDF" 2>/dev/null || true)" 2>/dev/null; then
-			echo "running"
-		else
-			echo "stopped"
-		fi
-		;;
-	*)
-		echo "usage: gtolte-pc-display start [host]|stop|status" >&2
-		exit 2
-		;;
-esac
+
+def jpeg_size(payload):
+    if not payload.startswith(b'\xff\xd8') or not payload.endswith(b'\xff\xd9'):
+        raise ValueError('Invalid JPEG frame')
+    pos = 2
+    end = len(payload)
+    while pos < end:
+        if payload[pos] != 0xFF:
+            raise ValueError('Invalid JPEG marker')
+        while pos < end and payload[pos] == 0xFF:
+            pos += 1
+        if pos >= end:
+            break
+        marker = payload[pos]
+        pos += 1
+        if marker in (0x01, 0xD8, 0xD9) or 0xD0 <= marker <= 0xD7:
+            continue
+        if marker == 0xDA or pos + 2 > end:
+            break
+        length = int.from_bytes(payload[pos:pos + 2], 'big')
+        if length < 2 or pos + length > end:
+            raise ValueError('Invalid JPEG segment')
+        if marker in SOF_MARKERS:
+            if length < 7:
+                raise ValueError('Invalid JPEG frame header')
+            h = int.from_bytes(payload[pos + 3:pos + 5], 'big')
+            w = int.from_bytes(payload[pos + 5:pos + 7], 'big')
+            if min(w, h) < 16 or max(w, h) > 1280 or w * h > 1280 * 800:
+                raise ValueError('Frame exceeds display bounds')
+            return w, h
+        pos += length
+    raise ValueError('JPEG frame header missing')
+
+
+def read_exact(stream, count, timeout=8):
+    fd = stream.fileno()
+    data = bytearray()
+    deadline = timeout
+    while len(data) < count:
+        if not select.select([fd], [], [], deadline)[0]:
+            raise ValueError('JPEG decoder timed out')
+        chunk = os.read(fd, count - len(data))
+        if not chunk:
+            break
+        data.extend(chunk)
+        deadline = timeout
+    return bytes(data)
+
+
+class GstDecoder:
+    """Decode a stream of JPEG frames with the base GStreamer tools."""
+
+    def __init__(self):
+        exe = shutil.which('gst-launch-1.0')
+        if not exe:
+            raise ValueError('GStreamer JPEG decoder missing')
+        self.proc = subprocess.Popen(
+            [exe, '-q', 'fdsrc', 'fd=0', '!', 'jpegparse', '!', 'jpegdec', '!',
+             'videoconvert', '!', 'video/x-raw,format=RGB', '!', 'fdsink', 'fd=1'],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL)
+
+    def decode(self, payload):
+        proc = self.proc
+        if proc is None:
+            raise ValueError('JPEG decoder closed')
+        w, h = jpeg_size(payload)
+        size = w * h * 3
+        failed = []
+
+        def feed():
+            try:
+                proc.stdin.write(payload)
+                proc.stdin.flush()
+            except (OSError, ValueError) as error:
+                failed.append(error)
+
+        writer = threading.Thread(target=feed, daemon=True)
+        writer.start()
+        try:
+            data = read_exact(proc.stdout, size)
+        except Exception:
+            self.close()
+            raise
+        writer.join(timeout=2)
+        if writer.is_alive() or failed or len(data) != size:
+            self.close()
+            raise ValueError('JPEG decode failed')
+        return struct.pack('!HH', w, h), data
+
+    def close(self):
+        proc, self.proc = self.proc, None
+        if proc is None:
+            return
+        try:
+            if proc.stdin:
+                proc.stdin.close()
+        except OSError:
+            pass
+        try:
+            proc.wait(timeout=2)
+        except subprocess.TimeoutExpired:
+            proc.terminate()
+            try:
+                proc.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+
+
+class Decoder:
+    """PIL when present in a full ROM, otherwise base GStreamer tools."""
+
+    def __init__(self):
+        self.gst = None
+
+    def decode(self, payload):
+        if Image is not None:
+            if not payload.endswith(b'\xff\xd9'):
+                raise ValueError('Truncated JPEG')
+            with Image.open(io.BytesIO(payload), formats=['JPEG']) as frame:
+                w, h = frame.size
+                if min(w, h) < 16 or max(w, h) > 1280 or w * h > 1280 * 800:
+                    raise ValueError('Frame exceeds display bounds')
+                return struct.pack('!HH', w, h), frame.convert('RGB').tobytes()
+        if self.gst is None:
+            self.gst = GstDecoder()
+        return self.gst.decode(payload)
+
+    def close(self):
+        if self.gst is not None:
+            self.gst.close()
+            self.gst = None
+
+
+def receive(conn, output, control):
+    conn.settimeout(8)
+    conn.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+    decoder = Decoder()
+    try:
+        conn.sendall(HELLO)
+        with conn.makefile('rb') as src:
+            while True:
+                header = src.read(4)
+                if not header:
+                    return
+                if len(header) != 4:
+                    raise ValueError('Incomplete header')
+                count = int.from_bytes(header, 'big')
+                if not 0 < count <= MAX_SIZE:
+                    raise ValueError('Invalid size')
+                data = src.read(count)
+                if len(data) != count:
+                    raise ValueError('Short frame')
+                size, rgb = decoder.decode(data)
+                output.write(size)
+                output.write(rgb)
+                output.flush()
+                # Only request another frame once the UI consumed this one.
+                if not select.select([control], [], [], 5)[0] or control.read(1) != b'K':
+                    return
+                conn.sendall(b'K')
+    finally:
+        decoder.close()
+
+
+def stream():
+    if os.geteuid() == 0 or sys.stdout.isatty():
+        raise ValueError('Start the display in Gadgets as the desktop user')
+    iface = Path('/sys/kernel/config/usb_gadget/cheip/functions/ncm.cheip/ifname').read_text().strip()
+    if not re.fullmatch(r'[a-zA-Z0-9_.-]{1,15}', iface):
+        raise ValueError('No USB NCM interface')
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as server:
+        server.setsockopt(socket.SOL_SOCKET, socket.SO_BINDTODEVICE, iface.encode()+b'\0')
+        server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        server.bind((USB, PORT))
+        server.listen(1)
+        sys.stdout.buffer.write(b'USB1')
+        sys.stdout.buffer.flush()
+        if server not in select.select([server, sys.stdin], [], [], 120)[0]:
+            return
+        conn, (ip, _) = server.accept()
+        with conn:
+            if ip.startswith('172.16.42.') and ip != USB:
+                receive(conn, sys.stdout.buffer, sys.stdin.buffer)
+
+
+if __name__ == '__main__':
+    if sys.argv[1:] != ['stream']:
+        sys.exit('Use Gadgets > PC > Start USB. This receiver requires the matching shell.')
+    errors = (OSError, ValueError)
+    if Image is not None:
+        errors = errors + (Image.DecompressionBombError,)
+    try:
+        stream()
+    except errors as error:
+        sys.exit('USB display: ' + str(error))

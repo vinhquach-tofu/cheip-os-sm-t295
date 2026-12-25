@@ -1,0 +1,15 @@
+# Cheip OS (SM-T295): SSH logins must not start a second desktop keyring.
+# cheip-session already owns the single gnome-keyring daemon for the
+# graphical session; the Alpine base-session auto_start left one lingering
+# --daemonize --login process per SSH connection. Keep the base modules,
+# omit the keyring/oo7/kwallet and OpenRC user-service hooks.
+
+auth required pam_unix.so nullok
+auth required pam_nologin.so
+auth required pam_env.so
+
+account include base-account
+
+password required pam_unix.so nullok sha512 shadow
+
+session include base-session-noninteractive
